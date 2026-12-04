@@ -1,4 +1,11 @@
-# Immersive Pitstops 1.1.3: what to test
+# Immersive Pitstops 1.1.4: what to test
+
+## 1.1.4
+
+Accepting the engineer's high tyre wear offer now calls the stop. 2026-12-04 log: eng_tyre_veryhighwear_03, accepted
+(eng_vc_cnfrm_02), and the crew still weren't ready, as only eng_query_strat offers counted. Now eng_tyre_veryhighwear_*
+and eng_tyre_highwear_* count as offers too. Test: wait for the high wear call, accept it, pit that lap; the log should
+say "the new strategy accepted (eng_vc_cnfrm_NN): the crew get ready" and the stop "called".
 
 ## 1.1.3
 

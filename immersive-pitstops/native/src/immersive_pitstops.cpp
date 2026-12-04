@@ -2571,7 +2571,7 @@ const ip_link::State g_link_state{sizeof(ip_link::State), &link_car, &link_ferra
 
 SWOFTY_ON_LOAD
 {
-    swofty::log("[immersive-pitstops] loaded 1.1.3: pit box hold %s, at most %d s; the chances are on the Immersive Pitstops "
+    swofty::log("[immersive-pitstops] loaded 1.1.4: pit box hold %s, at most %d s; the chances are on the Immersive Pitstops "
                 "page; log %s", bool(hold_box) ? "on" : "off", int(max_hold), bool(pit_log) ? "on" : "off");
     find_status_request();
     hold::find();
@@ -2741,8 +2741,11 @@ SWOFTY_ON_LOAD
             // 1.0.5: a strategy the engineer proposes (eng_query_strat_NN: after damage, a puncture, the weather...)
             // and you accept (his eng_vc_cnfrm_NN within 30 s) calls the stop too (2026-11-23: front wing damage and
             // a slow puncture, both accepted, crew held)
+            // 1.1.4: the tyre wear offer (eng_tyre_veryhighwear_NN / eng_tyre_highwear_NN) asks the same way
+            // (2026-12-04: very high wear offered, accepted, crew not ready)
             static std::atomic<uint64_t> s_query_at{0};
-            if (stem.starts_with("eng_query_strat")) {
+            if (stem.starts_with("eng_query_strat") || stem.starts_with("eng_tyre_veryhighwear") ||
+                stem.starts_with("eng_tyre_highwear")) {
                 s_query_at.store(GetTickCount64());
                 return;
             }
