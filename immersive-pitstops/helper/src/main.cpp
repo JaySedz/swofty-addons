@@ -1,7 +1,8 @@
-// Immersive Pitstops launcher plugin: the "Pit Stops" page in Swofty Launcher's sidebar (1.0.42).
+// Immersive Pitstops launcher plugin: the "Immersive Pitstops" page (1.1.1; "Pit Stops" before) in Swofty Launcher's sidebar (1.0.42).
 //
 // Three tabs:
-//   Teams        a table of the teams; clicking one opens a panel with its own pit stop values (stuck wheel nut,
+//   Teams        1.1.2: the seasons down the left (the game's 2026 and 2025, then each Swofty Seasons year installed,
+//                for Progressive Career), and the chosen season's teams on the right; clicking one clicking one opens a panel with its own pit stop values (stuck wheel nut,
 //                loose wheel, wrong tyres and retirement chances, crew readiness, stop times). A team without its
 //                own values uses the addon's settings. The values apply to the team's cars, yours and the AI's.
 //   Ferrari Mode the joke mode: Off, Light or Full, and a switch for each of its features.
@@ -20,6 +21,7 @@
 #include <filesystem>
 #include <fstream>
 #include <iostream>
+#include <map>
 #include <sstream>
 #include <string>
 #include <vector>
@@ -142,6 +144,8 @@ struct Plugin {
     fs::path data_dir, cache_dir;
     J::Value config;
     std::string tab = "teams";
+    std::string season = "2026"; // 1.1.2: the season the Teams tab shows
+    bool can_list_addons = false; // the launcher answers the "addons" host call
 
     fs::path config_path() const { return data_dir / "config.json"; }
 
@@ -158,8 +162,20 @@ struct Plugin {
                 log("config.json is not valid JSON: " + err.message);
         }
         config["version"] = 1;
-        if (!config["teams"].is_object())
-            config["teams"] = J::Value::object();
+        // 1.1.2: each season's teams under "seasons"; 1.1.1's "teams" served the 2025 and 2026 cars alike, so it
+        // becomes both seasons' rows (2025 has no Cadillac)
+        if (!config["seasons"].is_object()) {
+            J::Value seasons = J::Value::object();
+            if (auto *o = config["teams"].if_object(); o && o->size()) {
+                seasons["2026"] = config["teams"];
+                J::Value y25 = config["teams"];
+                y25.erase("cadillac");
+                if (y25.size())
+                    seasons["2025"] = std::move(y25);
+            }
+            config["seasons"] = std::move(seasons);
+        }
+        config.erase("teams");
         if (!config["myteam"].is_object())
             config["myteam"] = J::Value::object();
         if (!config["ferrari"].is_object())
@@ -203,6 +219,179 @@ struct Plugin {
 };
 
 Plugin g;
+
+// ---------------------------------------------------------------------------------------------------------
+// Seasons (1.1.2)
+
+struct SeasonTeam {
+    std::string row, name, note;
+};
+struct Season {
+    std::string id, title;   // "2026", "F1 2026"
+    bool swofty = false;     // a Swofty Seasons addon's year
+    bool installed = true, on = true;
+    std::vector<SeasonTeam> teams;
+};
+
+constexpr int kFirstSwofty = 2010, kLastSwofty = 2024;
+
+// a lang.json's text for a key: English if it has it, else the "*" (every language) one
+std::string lang_text(const J::Value &lang, std::string_view key)
+{
+    std::string any;
+    if (auto *ops = lang["ops"].if_array())
+        for (auto &op : *ops) {
+            if (op["key"].as_string("") != key)
+                continue;
+            std::string_view l = op["language"].as_string("");
+            if (l == "en" || l == "english" || l == "en_gb" || l == "en-gb")
+                return std::string(op["value"].as_string(""));
+            if (any.empty() || l == "*")
+                any = std::string(op["value"].as_string(""));
+        }
+    return any;
+}
+
+// an installed addon, in the launcher's load order
+struct AddonDir {
+    std::string id;
+    fs::path dir;
+    bool on = true;
+};
+
+// a season addon's teams: its registry's team.identity keys ("sw10_force_india", in its order), named by its
+// lang.json ("lng_sw10_team_force_india" -> "Force India")
+std::vector<SeasonTeam> swofty_teams(const fs::path &dir, int year)
+{
+    std::vector<SeasonTeam> out;
+    J::Value reg = J::parse(read_file(dir / "registry" / "content.json"));
+    J::Value lang = J::parse(read_file(dir / "assets" / "lang.json"));
+    char prefix[8];
+    std::snprintf(prefix, sizeof prefix, "sw%02d_", year % 100);
+    if (auto *ti = reg["team.identity"].if_object())
+        for (auto &[key, t] : *ti) {
+            std::string k(key);
+            if (k.rfind(prefix, 0) != 0)
+                continue;
+            SeasonTeam st;
+            st.row = k.substr(5);
+            st.name = lang_text(lang, t["names"]["title"].as_string(""));
+            if (st.name.empty()) {
+                st.name = st.row;
+                for (char &c : st.name)
+                    if (c == '_')
+                        c = ' ';
+            }
+            st.note = std::string(t["names"]["code"].as_string(""));
+            out.push_back(std::move(st));
+        }
+    return out;
+}
+
+// 1.1.3: names other addons give the season teams, as SWOFTY 2012 Real Liveries does: a registry layer
+// (registry/layers.json) whose team.identity entry "swofty.swofty-seasons-2012/sw12_force_india" has its own
+// names.title, a key in that addon's lang.json. Addons that are on, in load order: the last one wins, as in game.
+// Returns "season addon id/team key" -> name.
+std::map<std::string, std::string> layer_names(const std::vector<AddonDir> &addons)
+{
+    std::map<std::string, std::string> out;
+    std::error_code ec;
+    for (auto &a : addons) {
+        if (!a.on || !fs::is_regular_file(a.dir / "registry" / "layers.json", ec))
+            continue;
+        J::Value layers = J::parse(read_file(a.dir / "registry" / "layers.json"));
+        auto *ti = layers["team.identity"].if_object();
+        if (!ti)
+            continue;
+        J::Value lang = J::parse(read_file(a.dir / "assets" / "lang.json"));
+        for (auto &[key, t] : *ti) {
+            std::string k(key);
+            if (k.rfind("swofty.swofty-seasons-", 0) != 0)
+                continue;
+            std::string_view title = t["names"]["title"].as_string("");
+            if (title.empty())
+                continue;
+            std::string name = lang_text(lang, title);
+            if (!name.empty())
+                out[k] = name;
+        }
+    }
+    return out;
+}
+
+std::vector<Season> seasons()
+{
+    std::vector<Season> out;
+    Season s26{"2026", "F1 2026"};
+    Season s25{"2025", "F1 2025"};
+    for (auto &d : kTeams) {
+        s26.teams.push_back({d.key, d.name, ""});
+        if (std::string(d.key) == "cadillac")
+            continue;
+        s25.teams.push_back({d.key, std::string(d.key) == "audi" ? "Kick Sauber" : d.name, ""});
+    }
+    out.push_back(std::move(s26));
+    out.push_back(std::move(s25));
+    // installed addons: the launcher's list (in load order, with whether each is on in this profile), else the
+    // addons folder next to this addon's data folder ($DATA/addon-data/<id> -> $DATA/addons), all taken as on
+    std::vector<AddonDir> addons;
+    if (g.can_list_addons) {
+        J::Value list = call("addons");
+        if (auto *a = list.if_array())
+            for (auto &x : *a)
+                addons.push_back({std::string(x["id"].as_string("")), from_utf8(x["dir"].as_string("")),
+                                  x["enabled"].as_bool(true)});
+    } else {
+        std::error_code ec;
+        fs::path dir = g.data_dir.parent_path().parent_path() / "addons";
+        for (auto &e : fs::directory_iterator(dir, ec))
+            if (e.is_directory(ec) && fs::is_regular_file(e.path() / "swofty.json", ec))
+                addons.push_back({e.path().filename().string(), e.path(), true});
+    }
+    std::map<std::string, std::string> renamed = layer_names(addons);
+    for (int y = kLastSwofty; y >= kFirstSwofty; --y) {
+        std::string id = "swofty.swofty-seasons-" + std::to_string(y);
+        Season s{std::to_string(y), "Swofty " + std::to_string(y)};
+        s.swofty = true;
+        const AddonDir *found = nullptr;
+        for (auto &a : addons)
+            if (a.id == id)
+                found = &a;
+        s.installed = found != nullptr;
+        if (found) {
+            s.on = found->on;
+            s.teams = swofty_teams(found->dir, y);
+            char prefix[8];
+            std::snprintf(prefix, sizeof prefix, "sw%02d_", y % 100);
+            for (auto &t : s.teams)
+                if (auto it = renamed.find(id + "/" + prefix + t.row); it != renamed.end())
+                    t.name = it->second;
+            s.installed = !s.teams.empty();
+        }
+        out.push_back(std::move(s));
+    }
+    return out;
+}
+
+bool own(const J::Value &t);
+
+size_t edited(const std::string &season)
+{
+    size_t n = 0;
+    if (auto *o = g.config["seasons"][season].if_object())
+        for (auto &[k, t] : *o)
+            n += own(t) ? 1 : 0;
+    return n;
+}
+
+size_t edited_all()
+{
+    size_t n = 0;
+    if (auto *o = g.config["seasons"].if_object())
+        for (auto &[k, s] : *o)
+            n += edited(std::string(k));
+    return n;
+}
 
 // ---------------------------------------------------------------------------------------------------------
 // Blocks
@@ -325,25 +514,67 @@ J::Value row(const std::string &id, const std::string &name, const std::string &
         {"detail", std::move(detail)}});
 }
 
+J::Value label_block(const std::string &t) { return J::Value::object({{"label", t}}); }
+
+// 1.1.2: the seasons down the left, like the launcher's Grid Editor: the game's two, then the Swofty Seasons
+// (Progressive Career) installed and on, then the rest
+J::Value season_panel(const std::vector<Season> &all)
+{
+    J::Value blocks = J::Value::array();
+    auto button = [&](const Season &s) {
+        size_t n = edited(s.id);
+        std::string label = s.title + (n ? " \xc2\xb7 " + std::to_string(n) : std::string());
+        blocks.push_back(J::Value::object({{"buttons", J::Value::array({J::Value::object({
+            {"id", "season:" + s.id}, {"label", label}, {"style", s.id == g.season ? "primary" : "ghost"}})})}}));
+    };
+    blocks.push_back(label_block("BASE GAME"));
+    for (auto &s : all)
+        if (!s.swofty)
+            button(s);
+    bool any = false, missing = false;
+    for (auto &s : all)
+        if (s.swofty && s.installed && s.on) {
+            if (!any)
+                blocks.push_back(label_block("SWOFTY SEASONS"));
+            any = true;
+            button(s);
+        }
+    for (auto &s : all)
+        if (s.swofty && !(s.installed && s.on)) {
+            if (!missing)
+                blocks.push_back(label_block("NOT INSTALLED"));
+            missing = true;
+            blocks.push_back(text_block(s.title + (s.installed ? " \xc2\xb7 off in this profile" : ""), "muted"));
+        }
+    return J::Value::object({{"card", J::Value::object({{"blocks", std::move(blocks)}})}});
+}
+
 J::Value teams_tab()
 {
+    std::vector<Season> all_seasons = seasons();
+    const Season *sel = &all_seasons[0];
+    for (auto &s : all_seasons)
+        if (s.id == g.season && s.installed && s.on)
+            sel = &s;
+    g.season = sel->id;
     Values all = all_values();
     J::Value rows = J::Value::array();
     J::Value adetail = J::Value::array();
-    adetail.push_back(text_block("Every team without its own values: their crews at their cars' stops, yours and the AI's.",
+    adetail.push_back(text_block("Every team without its own values, in every season: their crews at their cars' stops, "
+                                 "yours and the AI's.",
                                  "muted"));
     adetail.push_back(form("team:all", value_fields(all)));
     rows.push_back(row("all", "All teams", "the default for every team", all, true, "Default", std::move(adetail)));
-    for (auto &d : kTeams) {
-        const J::Value &t = g.config["teams"][d.key];
+    for (auto &d : sel->teams) {
+        const J::Value &t = g.config["seasons"][sel->id][d.row];
         bool mine = own(t);
+        std::string key = sel->id + "/" + d.row;
         J::Value detail = J::Value::array();
-        detail.push_back(text_block(std::string("The team's crew, at its cars' stops: yours and the AI's.") +
-                                        (*d.note ? std::string(" ") + d.note + "." : std::string()),
+        detail.push_back(text_block("The team's crew in " + sel->title + ", at its cars' stops: yours and the AI's.",
                                     "muted"));
-        for (auto &b : *team_panel(d.key, t).if_array())
+        for (auto &b : *team_panel(key, t).if_array())
             detail.push_back(b);
-        rows.push_back(row(d.key, d.name, *d.note ? d.note : d.key, values_of(t, all), mine,
+        rows.push_back(row(key, d.name, d.note.empty() ? sel->title : d.note, values_of(t, all), mine,
                            mine ? "Own values" : "All teams", std::move(detail)));
     }
     J::Value blocks = J::Value::array();
@@ -362,10 +593,18 @@ J::Value teams_tab()
         {"rows", std::move(rows)},
         {"search", J::Value::object({{"placeholder", "Search teams"}})}})}}));
     blocks.push_back(text_block("Click All teams to set every team's values; click a team and turn on Own values to give "
-                                "its crew its own. Grey values come from All teams. The testing switches and logging "
-                                "are in the addon's settings.",
+                                "its crew its own. Grey values come from All teams. Pick a season on the left: the "
+                                "Swofty Seasons are Progressive Career's years. The testing switches and logging are in "
+                                "the addon's settings.",
                                 "muted"));
-    return blocks;
+    J::Value right = J::Value::object({{"card", J::Value::object({
+        {"title", "Teams \xc2\xb7 " + sel->title},
+        {"subtitle", sel->swofty ? "The " + sel->id + " teams of Swofty Seasons, for Progressive Career."
+                                 : std::string("The game's ") + sel->id + " teams."},
+        {"blocks", std::move(blocks)}})}});
+    return J::Value::array({J::Value::object({{"grid", J::Value::object({
+        {"columns", J::Value::array({1, 4})},
+        {"blocks", J::Value::array({season_panel(all_seasons), std::move(right)})}})}})});
 }
 
 // 1.0.45: Extra Features: Ferrari Mode (Off / Light / Full, no separate switches) and Papaya Rules (McLaren).
@@ -401,10 +640,7 @@ J::Value myteam_tab()
 J::Value view()
 {
     g.load();
-    size_t n = 0;
-    if (auto *o = g.config["teams"].if_object())
-        for (auto &[k, t] : *o)
-            n += own(t) ? 1 : 0;
+    size_t n = edited_all();
     std::string mode(g.config["ferrari"]["mode"].as_string("off"));
     J::Value blocks = J::Value::array();
     blocks.push_back(J::Value::object({{"tabs", J::Value::object({
@@ -478,14 +714,8 @@ J::Value event(const J::Value &e)
     }
     if (e["click"].is_object()) {
         std::string id(e["click"]["id"].as_string());
-        if (id.rfind("reset:", 0) == 0) {
-            std::string key = id.substr(6);
-            if (key == "myteam")
-                g.config["myteam"] = J::Value::object();
-            else
-                g.config["teams"].erase(key);
-            if (!g.save())
-                return J::Value::object({{"notice", "Could not save config.json"}});
+        if (id.rfind("season:", 0) == 0) { // 1.1.2: the left panel
+            g.season = id.substr(7);
             return "reload";
         }
         return "reload";
@@ -496,11 +726,23 @@ J::Value event(const J::Value &e)
         if (form == "team:all") {
             apply_values(g.config["all"], values);
         } else if (form.rfind("team:", 0) == 0) {
-            std::string key = form.substr(5);
-            J::Value &t = key == "myteam" ? g.config["myteam"] : g.config["teams"][key];
-            apply_team(t, values);
-            if (key != "myteam" && t.size() == 0)
-                g.config["teams"].erase(key);
+            std::string key = form.substr(5); // "myteam" or "season/row" (1.1.2)
+            if (key == "myteam") {
+                apply_team(g.config["myteam"], values);
+            } else {
+                size_t slash = key.find('/');
+                if (slash == std::string::npos)
+                    return "reload";
+                std::string season = key.substr(0, slash), r = key.substr(slash + 1);
+                if (!g.config["seasons"][season].is_object())
+                    g.config["seasons"][season] = J::Value::object();
+                J::Value &t = g.config["seasons"][season][r];
+                apply_team(t, values);
+                if (t.size() == 0)
+                    g.config["seasons"][season].erase(r);
+                if (g.config["seasons"][season].size() == 0)
+                    g.config["seasons"].erase(season);
+            }
         } else if (form == "extras") {
             if (values["mode"].is_string()) // 1.0.45: the mode only; its parts aren't switched one by one any more
                 g.config["ferrari"] = J::Value::object({{"mode", std::string(values["mode"].as_string())}});
@@ -530,9 +772,7 @@ J::Value build(const J::Value &params)
     J::Value ops = J::Value::array({J::Value::object({{"op", "file.put"},
                                                       {"source", J::Value::object({{"root", "data"}, {"path", "config.json"}})},
                                                       {"target", std::string(kGameDir) + "config.json"}})});
-    size_t n = 0;
-    if (auto *o = g.config["teams"].if_object())
-        n = o->size();
+    size_t n = edited_all();
     std::string mode(g.config["ferrari"]["mode"].as_string("off"));
     return J::Value::object({{"ops", std::move(ops)},
                              {"lines", J::Value::array({std::to_string(n) + " team(s) with their own pit stop values, "
@@ -542,9 +782,7 @@ J::Value build(const J::Value &params)
 J::Value summary()
 {
     g.load();
-    size_t n = 0;
-    if (auto *o = g.config["teams"].if_object())
-        n = o->size();
+    size_t n = edited_all();
     std::string mode(g.config["ferrari"]["mode"].as_string("off"));
     bool papaya = g.config["mclaren"]["identical"].as_bool(false);
     if (!n && mode == "off" && !papaya)
@@ -554,7 +792,7 @@ J::Value summary()
         items.push_back(std::string("Ferrari Mode ") + (mode == "full" ? "Full" : "Light"));
     if (papaya)
         items.push_back("Papaya Rules on");
-    return J::Value::object({{"label", "PIT STOPS"}, {"items", std::move(items)}});
+    return J::Value::object({{"label", "IMMERSIVE PITSTOPS"}, {"items", std::move(items)}});
 }
 
 }  // namespace
@@ -581,6 +819,9 @@ int main()
             if (method == "hello") {
                 g.data_dir = from_utf8(p["data_dir"].as_string());
                 g.cache_dir = from_utf8(p["cache_dir"].as_string());
+                if (auto *hc = p["host_calls"].if_array())
+                    for (auto &c : *hc)
+                        g.can_list_addons = g.can_list_addons || c.as_string("") == "addons";
                 std::error_code ec;
                 fs::create_directories(g.data_dir, ec);
                 reply["result"] = J::Value::object({{"api", 1}});
@@ -595,7 +836,7 @@ int main()
             } else if (method == "tick") {
                 reply["result"] = nullptr;
             } else if (method == "command") {
-                reply["result"] = "Open the Pit Stops page in the launcher's sidebar.";
+                reply["result"] = "Open the Immersive Pitstops page in the launcher's sidebar.";
             } else {
                 reply["error"] = "unknown method " + method;
             }

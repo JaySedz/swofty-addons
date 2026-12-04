@@ -284,6 +284,7 @@ inline void decode(const uint8_t *d, size_t n)
             g.tyre_inner[order[i]] = c[34 + i];
         }
         g.drs_open = c[18];                 // drs: 0 off, 1 on
+        g.suggested_gear = int(int8_t(d[n - 1])); // 2.2.3: the packet's last byte: suggestedGear (1-8, 0 none)
         // engineTemperature @38: a u8 in the 2026 format (59 bytes a car), a u16 before (60 bytes); the launcher's
         // notes (udp_telemetry_logic.hpp) and the f1-packets 2026 spec
         if (format >= 2026 && per >= 39)
@@ -319,6 +320,7 @@ inline void decode(const uint8_t *d, size_t n)
         g.fuel_tank = rd<float>(c + 5);     // fuelInTank, kg (1.3.1)
         g.fuel_cap = rd<float>(c + 9);      // fuelCapacity, kg (1.3.1)
         g.ers_mode = c[41];                 // ersDeployMode
+        g.ers_deployed = per >= 54 ? rd<float>(c + 50) : -1.f; // ersDeployedThisLap, J (1.5.28)
         g.drs_allowed = c[22];              // drsAllowed: 0 not allowed, 1 allowed
         g.drs_distance = rd<uint16_t>(c + 23); // drsActivationDistance: metres to the next zone, 0 none
         g.fia_flag = int8_t(c[28]);         // vehicleFiaFlags

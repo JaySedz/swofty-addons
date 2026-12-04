@@ -1,0 +1,27 @@
+{
+ "id": "classic",
+ "label": "Classic",
+ "kind": "classic",
+ "release": true,
+ "_note": "2.1.0: the 1.5.5 general display, built by the classic block in tools/build_ui.py (port of 1.5.5's code). Pop-up and alert spots are 1.5.5's (mock-up pixels = canvas / 1.3047); the car is drawn over the whole canvas.",
+ "car": [
+  0,
+  0,
+  1280,
+  720
+ ],
+ "popup": [
+  461,
+  458,
+  859,
+  691
+ ],
+ "alert": [
+  23,
+  456,
+  1257,
+  694
+ ],
+ "colour_limit": 96,
+ "pages": {}
+}

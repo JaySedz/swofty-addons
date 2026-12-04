@@ -2,7 +2,7 @@
   "schema_version": 1,
   "id": "sedz.immersive-pitstops",
   "name": "Immersive Pitstops",
-  "version": "1.1.0",
+  "version": "1.1.3",
   "author": "Sedz",
   "description": "Makes pit stops less predictable: every stop's time varies, a stuck wheel nut can hold a car in its box (and sometimes end its race), a wheel left loose has to be fixed next lap or it comes off, the crew aren't ready if you come in without calling Box This Lap, and crossing the pit exit line costs a time penalty. For you and the AI teams. Needs launcher 1.10.41 or later. Tested on Steam; the EA app copy should work but is untested.",
   "license": "MIT",
@@ -37,7 +37,7 @@
     "sections": [
       {
         "id": "pitstops",
-        "title": "Pit Stops",
+        "title": "Immersive Pitstops",
         "icon": "wrench"
       }
     ],

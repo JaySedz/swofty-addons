@@ -1,0 +1,28 @@
+{
+ "screens": [
+  {
+   "id": "ferrari",
+   "label": "Ferrari",
+   "test": false,
+   "preview": "ui/ferrari/preview.png"
+  },
+  {
+   "id": "classic",
+   "label": "Classic",
+   "test": false,
+   "preview": "ui/classic/preview.png"
+  },
+  {
+   "id": "mclaren",
+   "label": "McLaren",
+   "test": false,
+   "preview": "ui/mclaren/preview.png"
+  },
+  {
+   "id": "red_bull",
+   "label": "Red Bull",
+   "test": false,
+   "preview": "ui/red_bull/preview.png"
+  }
+ ]
+}

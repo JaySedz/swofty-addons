@@ -8,6 +8,7 @@
 #include <windows.h>
 
 #include <algorithm>
+#include <array>
 #include <atomic>
 #include <mutex>
 #include <string_view>
@@ -19,7 +20,10 @@
 #include <string>
 #include <vector>
 
+#include <map>
+#include <thread>
 #include <swofty/events.hpp>
+#include <swofty/game_assets.hpp>
 #include <swofty/hooks.hpp>
 #include <swofty/hud.hpp>
 #include <swofty/career.hpp>
@@ -34,36 +38,62 @@
 #include <swofty/telemetry.hpp>
 #include <swofty/view.hpp>
 #include "ip_link.hpp"
-#include "fp_combos.hpp"
-#include "mc_combos.hpp"
-#include "me_combos.hpp"
-#include "rb_combos.hpp"
-#include "am_combos.hpp"
-#include "wi_combos.hpp"
-#include "au_combos.hpp"
-#include "hs_combos.hpp"
-#include "al_combos.hpp"
-#include "cd_combos.hpp"
-#include "vc_combos.hpp"
+#include "screens.hpp"
+#include "page_config.hpp" // 2.0.6: the settings from the Driver Display page
+#include "tp_combos.hpp" // 2.0.0: the screen's page sets
+#include "tp_shared.hpp" // 2.2.8: the switch copies shared across pages
 #include <ctime>
 
 #include "packet_values.hpp"
-#include "split_leaves.hpp"
 #include "team_logos.hpp"
 #include "udp_tap.hpp"
 
-SWOFTY_SETTING(bool, verbose, false);
-SWOFTY_SETTING(int, wear_amber, 40);
-SWOFTY_SETTING(int, wear_red, 70);
-SWOFTY_SETTING(std::string_view, delta_ref, "previous"); // the delta against the previous lap or the best one
-SWOFTY_SETTING(std::string_view, flag_screen, "brief"); // flags over the whole screen: "brief" (4 s) or "full"
-SWOFTY_SETTING(bool, undercut, true);    // 1.2.2: undercut / overcut calls
-SWOFTY_SETTING(int, undercut_window, 3); // seconds: the gap within which a stop next to you counts
-SWOFTY_SETTING(bool, radio_tags, true); // 1.2.3: the engineer's important calls as tags across the bottom row
-SWOFTY_SETTING(bool, pace_targets, true); // 1.2.7: CATCH / HOLD lap time calls
-SWOFTY_SETTING(bool, start_lights, true); // 1.2.15: the start lights screen and its GO (off: the normal page)
-SWOFTY_SETTING(std::string_view, speed_unit, "kph"); // 1.2.18: the Ferrari page's speed: "kph" or "mph"
-SWOFTY_SETTING(int, page_action, 1); // "UDP Action" number from the game's controls (any device), 0 = off
+DD_SETTING(bool, verbose, false);
+DD_SETTING(int, wear_amber, 40);
+DD_SETTING(int, wear_red, 70);
+DD_SETTING(std::string_view, shift_lights, "all"); // 2.2.10: the last five LEDs: "all" (the game's) or "progressive"
+DD_SETTING(std::string_view, side_lights, "blue"); // 2.0.8: the side lights in overtake / boost: "blue", "white" or "off"
+DD_SETTING(std::string_view, delta_ref, "previous"); // the delta against the previous lap or the best one
+// 2.2.9: the flag screen setting is gone (each screen has its own flags): brief (4 s) as its default was
+DD_SETTING(bool, undercut, true);    // 1.2.2: undercut / overcut calls
+constexpr int undercut_window = 3; // seconds: the gap within which a stop next to you counts (1.5.8: no setting)
+DD_SETTING(bool, radio_tags, true); // 1.2.3: the engineer's important calls as tags across the bottom row
+DD_SETTING(bool, pace_targets, true); // 1.2.7: CATCH / HOLD lap time calls
+DD_SETTING(bool, start_lights, true); // 1.2.15: the start lights screen and its GO (off: the normal page)
+constexpr int tyre_cold = 17; // 2.2.1: 25 -> 17 (the MFD: Australia C3, ideal 90, still blue at 68, green ~70-75); fixed (the game decides the colours); 2.0.14: a tyre shows blue this many C under its compound's ideal
+constexpr int tyre_hot = 20;  // 2.0.15: green up to this many C over it (the MFD: inters green to 90, ideal 70)
+constexpr int tyre_red = 40;  // 2.0.15: fully red from this many C over it (the MFD: ~110 on inters)
+// 2.3.1: each pop-up and alert can be turned off on the Settings page (Popups); every one on by default
+DD_SETTING(bool, pop_formation, true);
+DD_SETTING(bool, pop_red, true);
+DD_SETTING(bool, pop_sc, true);
+DD_SETTING(bool, pop_slow, true);
+DD_SETTING(bool, pop_yellow, true);
+DD_SETTING(bool, pop_blue, true);
+DD_SETTING(bool, pop_green, true);
+DD_SETTING(bool, pop_limiter, true);
+DD_SETTING(bool, pop_penalties, true);
+DD_SETTING(bool, pop_warnings, true);
+DD_SETTING(bool, pop_invalid, true);
+DD_SETTING(bool, pop_final, true);
+DD_SETTING(bool, pop_chequered, true);
+DD_SETTING(bool, pop_dnf, true);
+DD_SETTING(bool, pop_overtake, true);
+DD_SETTING(bool, pop_settings, true);
+DD_SETTING(bool, pop_pitstop, true);
+DD_SETTING(bool, pop_fastest, true);
+DD_SETTING(bool, pop_retired, true);
+DD_SETTING(bool, pop_contact, true);
+DD_SETTING(bool, pop_backmarker, true);
+DD_SETTING(bool, pop_pitwindow, true);
+DD_SETTING(bool, pop_rain, true);
+DD_SETTING(bool, pop_damage, true);
+DD_SETTING(bool, pop_tyrewear, true);
+DD_SETTING(bool, pop_puncture, true);
+DD_SETTING(bool, pop_sectors, true);
+// 2.3.2: the ERS mode pop-up back, off by default (2.0.1-2.3.1 had none: overtake changes it all the time)
+DD_SETTING(bool, pop_ers, false);
+DD_SETTING(int, page_action, 1); // "UDP Action" number from the game's controls (any device), 0 = off
 
 namespace {
 
@@ -73,6 +103,7 @@ namespace {
 struct Leaf {
     std::string path, last;
     int last_b = -1; // 0 / 1 a bool written, 2 a text written
+    bool want = false; // 2.2.8: the switch's value as last asked (put_flag_one), written or not yet
     double age = 99.0;
     int logged = 0;
     int split = -1;                  // put_flag: -1 not looked up yet, 0 a plain switch, 1 with _n / _f copies
@@ -178,7 +209,7 @@ void put(const char *, bool) = delete; // a bool goes through put_flag
 // else the setting most other cars have). The offsets are our own (from the launcher's notes and the disassembly),
 // so every read is guarded and anything unexpected leaves the game's own lights: a game patch that moves them
 // turns this off (logged once), never the rest of the dash.
-SWOFTY_SETTING(bool, real_rev_lights, true);
+constexpr bool real_rev_lights = true; // 1.5.8: always on (the setting is gone)
 namespace revlights {
 constexpr uintptr_t kEntries = 0x70, kStride = 0xA8, kCount = 0x1180, kGroups = 0x68;
 std::atomic<int> g_stable{-1};   // the player's vehicle id once steady for a second (1.2.12)
@@ -245,10 +276,12 @@ void apply(void *self)
     Triple mine{};
     if (!read3(at(uint64_t(me)), mine) || !mine.sane())
         return off("the player's LED settings don't look like LED settings");
-    // 1.2.12: only a created player driver (the career's player driver id is a created one: the launcher's career
-    // state). A real driver keeps the game's lights, his own style included (Leclerc's 49 flashes the greens: the
-    // game's, which 1.2.9-1.2.11 took for a created driver's because it isn't the common style)
-    if (!g_created.load())
+    // 1.2.12: the copy only for a created player driver (the career's player driver id is a created one: the
+    // launcher's career state). A real driver keeps the game's style, his own included (Leclerc's 49 flashes the
+    // greens: the game's, which 1.2.9-1.2.11 took for a created driver's because it isn't the common style).
+    // 2.2.10: the "progressive" shift lights setting changes any player's last group (below)
+    const bool prog = std::string_view(shift_lights) == "progressive";
+    if (!g_created.load() && !prog)
         return;
     // the player's style as the game gave it (never our own copy), read again when the game rebuilds the entry
     static uint32_t seen_gen = ~0u;
@@ -265,9 +298,9 @@ void apply(void *self)
     if (!have_created)
         return;
     // the most common real-driver style: the other cars' settings, the player's own (created) style skipped
-    Triple best{};
+    Triple best = created;
     int best_n = 0, from = -1;
-    for (uint64_t i = 0; i < count; i++) {
+    for (uint64_t i = 0; g_created.load() && i < count; i++) {
         Triple t{};
         if (int(i) == me || !read3(at(i), t) || !t.sane() || t == created)
             continue;
@@ -280,7 +313,13 @@ void apply(void *self)
         if (n > best_n)
             best = t, best_n = n, from = int(i);
     }
-    if (from < 0 || best == mine)
+    if (g_created.load() && from < 0)
+        return;
+    // 2.2.10: progressive shift lights: the last group (LEDs 11-15) fills one by one with the revs (flag bit 1, as the
+    // middle group's greens) instead of all five at once (bit 2, the game's shift light); its other bits kept
+    if (prog && (best.v[2] & 4u))
+        best.v[2] = (best.v[2] & ~4u) | 2u;
+    if (best == mine)
         return;
     if (!write3(at(uint64_t(me)), best))
         return off("the player's LED settings can't be written");
@@ -290,8 +329,63 @@ void apply(void *self)
     static int last_from = -2;
     if (from != last_from || g_applied.fetch_add(1) == 0) {
         last_from = from;
-        swofty::log("[driver-display] rev lights: created player's car %d %u/%u/%u -> %u/%u/%u (car %d's, the most common "
-                    "real-driver style)", me, created.v[0], created.v[1], created.v[2], best.v[0], best.v[1], best.v[2], from);
+        swofty::log("[driver-display] rev lights: player's car %d %u/%u/%u -> %u/%u/%u (%s%s)", me, created.v[0],
+                    created.v[1], created.v[2], best.v[0], best.v[1], best.v[2],
+                    from >= 0 ? "a created driver: the most common real-driver style" : "the game's style",
+                    prog ? ", progressive shift lights" : "");
+    }
+}
+// 2.0.8: the wheel's side lights (three each side of the screen) in overtake / boost. Static disassembly of Steam
+// 1.0.145+ (2026-11-16 build, Car_SteeringWheelLeds_Update 0x142f421b0): after the rev lights, each entry's car
+// (entry +0xA0) gets the side lights' colour as floats 0..1 at car +0xCFC / +0xD00 / +0xD04 (from the entry's state:
+// 3 yellow, else table 0x145805d98: 1 green, 2 blue, 3 magenta, 4 red; white while entry +4/+5 are set) and the left
+// and right lights' brightness at +0xD08 / +0xD0C (entry +0x1C / +0x20: 1 or 0, flipped to flash in the pits and under
+// the safety car). Written every update, so after the game's own update the player's car gets our colour and both
+// sides on, only while the game itself hasn't lit them for 1.2 s: its own flashing always wins.
+std::atomic<bool> g_side{false}; // overtake / boost on (the flow thread)
+constexpr uintptr_t kCarPtr = 0xA0, kSideRgb = 0xCFC, kSideL = 0xD08, kSideR = 0xD0C;
+// +0xCFC..+0xD04 the colour, +0xD08 / +0xD0C both sides on (its own function: __try can't share one with C++ objects)
+bool write_side(uintptr_t at, float r, float g, float b)
+{
+    __try {
+        auto *p = reinterpret_cast<volatile float *>(at);
+        p[0] = r, p[1] = g, p[2] = b, p[3] = 1.f, p[4] = 1.f;
+        return true;
+    } __except (EXCEPTION_EXECUTE_HANDLER) {
+        return false;
+    }
+}
+void side(void *self)
+{
+    if (g_off.load() || !self)
+        return;
+    static ULONGLONG game_lit = 0;
+    static bool logged = false;
+    const ULONGLONG now = GetTickCount64();
+    int me = g_stable.load();
+    uintptr_t sys = reinterpret_cast<uintptr_t>(self);
+    uint64_t count = 0;
+    if (me < 0 || !swofty::mem::read(sys + kCount, count) || uint64_t(me) >= count || count > 32)
+        return;
+    uintptr_t car = 0;
+    if (!swofty::mem::read(sys + kEntries + uint64_t(me) * kStride + kCarPtr, car) || !car || !swofty::mem::readable(car + kSideRgb, 0x14))
+        return;
+    float l = 0.f, r = 0.f;
+    if (!swofty::mem::read(car + kSideL, l) || !swofty::mem::read(car + kSideR, r))
+        return;
+    if (!(l >= 0.f && l <= 1.f && r >= 0.f && r <= 1.f))
+        return off("the side lights don't look like brightness values");
+    if (l > 0.f || r > 0.f) // the game's own (pits, safety car): this frame's values are its own, ours are only after
+        game_lit = now;
+    std::string_view colour = side_lights;
+    if (!g_side.load() || colour == "off" || now - game_lit < 1200)
+        return;
+    const float w = colour == "white" ? 1.f : 0.f;
+    if (!write_side(car + kSideRgb, w, w, 1.f))
+        return off("the side lights can't be written");
+    if (!logged) {
+        logged = true;
+        swofty::log("[driver-display] side lights: on in overtake / boost (%s) on car %d", std::string(colour).c_str(), me);
     }
 }
 void (*orig)(void *, void *, void *, void *) = nullptr;
@@ -300,6 +394,7 @@ void wrap(void *self, void *a, void *b, void *c)
 {
     apply(self);
     orig(self, a, b, c);
+    side(self); // 2.0.8: after the game's own side lights
 }
 const swofty::detail::mixin reg{"Car_SteeringWheelLeds_Update", SWOFTY_MIXIN_WRAP, 0, (void *)&wrap, (void **)&orig};
 
@@ -326,6 +421,9 @@ void frame()
     } else if ((held += g_step) >= 1.0) {
         g_stable = v;
     }
+    // 2.0.8: overtake (2026, the game's packets) or ERS mode 3 (2025 overtake, 2026 BOOST) for the side lights
+    g_side = (udp_tap::fresh(udp_tap::g.t2_tick) && udp_tap::g.ot_active == 1) ||
+             (udp_tap::fresh(udp_tap::g.status_tick) && udp_tap::g.ers_mode == 3);
     // a created player driver: the career's player driver id is a created one (a stock driver's is its stat id in the
     // high half, 0x70000; a created driver's carries its own table in the low half, 0x40001)
     swofty::career::State cs{};
@@ -340,15 +438,15 @@ void frame()
 }
 } // namespace revlights
 
-// the 2026 Ferrari is the player's car (and its correction is on): the switches in kSplitLeaves show their _f copies
-bool g_fer = false;  // the 2026 Ferrari's own pages are on (g_team == 'f')
-char g_team = 0;     // 1.2.27: whose own pages are on: 'f' the 2026 Ferrari, 'm' the 2026 McLaren, 'e' the 2026
-                     // Mercedes (1.2.31), 0 none
+bool g_fer = false;
+bool g_car26 = true; // 2.0.14: a 2026 car (its badge ends _26): the 2026 compound file, else the 2025 one  // the car is a real Ferrari, by its badge (1.5.6: not the My Team display set to Ferrari)
+char g_team = 0;     // 2.0.0: 's' once a car is loaded: the screen's pages are on
 bool g_fp = false;  // 1.2.18: a Ferrari page is showing (1.2.22: every page on the 2026 Ferrari)
 char g_fps = 0;     // 1.2.22: its layout: 'r' race, 'q' practice / qualifying, 's' race under a SC, 'd' car, 'p' pit
 
 void put_flag_one(Leaf &l, bool v)
 {
+    l.want = v;
     l.age += g_step;
     // 1.2.34: a switch that is off is never refreshed (a reset of the game's HUD data leaves it off too); that is
     // every switch of the team pages not in use, and every hidden copy, so only what shows is refreshed
@@ -363,58 +461,10 @@ void put_flag_one(Leaf &l, bool v)
     l.age = 0.0;
 }
 
-// A switch. One the layout draws in copies (kSplitLeaves) is written as <name>_n (no team's own pages), <name>_t (any
-// team's), <name>_f (the Ferrari's) and <name>_m (the McLaren's) too.
+// A switch (2.0.0: one leaf; the multi-team layouts' _n / _f / team copies are gone).
 void put_flag(const char *name, bool v) // a separate name: a char buffer would otherwise pick a bool overload over std::string (0.1.x wrote every text as true)
 {
-    // 1.2.18: the shared bottom row (its lines, ERS SOC, the mode badge) gives way to the Ferrari's own page 0;
-    // 1.2.20: these are plain switches (no bent Ferrari copies any more)
-    static const std::unordered_set<std::string_view> fp_hide{"all",      "mid_show",   "soc_ok",      "soc_low",
-                                                              "soc_b",    "badge_dark", "badge_light", "badge_n"};
-    if (g_fp && fp_hide.count(name))
-        v = false;
-    Leaf &l = leaf(name);
-    put_flag_one(l, v);
-    if (l.split < 0) {
-        static const std::unordered_set<std::string_view> split(std::begin(kSplitLeaves), std::end(kSplitLeaves));
-        l.split = split.count(name) ? 1 : 0;
-        if (l.split) {
-            l.n = &leaf(std::string(name) + "_n");
-            l.f = &leaf(std::string(name) + "_f");
-            l.t = &leaf(std::string(name) + "_t");
-            l.m = &leaf(std::string(name) + "_m");
-            l.e = &leaf(std::string(name) + "_e");
-            l.b = &leaf(std::string(name) + "_b");
-            l.am = &leaf(std::string(name) + "_am");
-            l.wi = &leaf(std::string(name) + "_wi");
-            l.au = &leaf(std::string(name) + "_au");
-            l.hs = &leaf(std::string(name) + "_hs");
-            l.al = &leaf(std::string(name) + "_al");
-            l.cd = &leaf(std::string(name) + "_cd");
-            l.vc = &leaf(std::string(name) + "_vc");
-            for (int k = 0; k < 4; k++)
-                l.g[k] = &leaf(std::string(name) + "_g" + char('1' + k));
-        }
-    }
-    if (l.split) {
-        put_flag_one(*l.n, v && !g_team);
-        put_flag_one(*l.t, v && g_team);
-        put_flag_one(*l.f, v && g_team == 'f');
-        put_flag_one(*l.m, v && g_team == 'm');
-        put_flag_one(*l.e, v && g_team == 'e');
-        put_flag_one(*l.b, v && g_team == 'b');
-        put_flag_one(*l.am, v && g_team == 'a');
-        put_flag_one(*l.wi, v && g_team == 'w');
-        put_flag_one(*l.au, v && g_team == 'u');
-        put_flag_one(*l.hs, v && g_team == 'h');
-        put_flag_one(*l.al, v && g_team == 'l');
-        put_flag_one(*l.cd, v && g_team == 'c');
-        put_flag_one(*l.vc, v && g_team == 'v');
-        put_flag_one(*l.g[0], v && (g_team == 'b' || g_team == 'w'));
-        put_flag_one(*l.g[1], v && (g_team == 'a' || g_team == 'u'));
-        put_flag_one(*l.g[2], v && (g_team == 'h' || g_team == 'c')); // 1.5.4: Haas + Cadillac again
-        put_flag_one(*l.g[3], v && (g_team == 'e' || g_team == 'm'));
-    }
+    put_flag_one(leaf(name), v);
 }
 
 // ------------------------------------------------------------------ the car's state
@@ -1061,6 +1111,11 @@ void warn(const std::string &sub, const char *title = "WARNING", double secs = 3
     g_warn_sub = sub;
     g_warn_left = secs;
 }
+void warn_if(bool on, const std::string &sub) // 2.3.1: a warning its setting may turn off
+{
+    if (on)
+        warn(sub);
+}
 
 // an infringement in a few words (the F1 25 UDP specification's list), "" for one without a short name
 const char *infringement(int i)
@@ -1098,6 +1153,26 @@ const char *infringement(int i)
     }
 }
 
+// 2.1.3: the reason at most 13 letters, for the LAP INVALID pop-up (its value is sized for 13 letters, so it stays
+// readable in a small pop-up box; tools/pop_fit.py)
+std::string short_reason(const std::string &why)
+{
+    static const std::pair<const char *, const char *> k[] = {
+        {"CAUSING A COLLISION", "COLLISION"}, {"POSITION NOT GIVEN BACK", "POSITION"}, {"LEAVING THE TRACK", "LEFT TRACK"},
+        {"CROSSING THE PIT EXIT LINE", "PIT EXIT LINE"}, {"IGNORING BLUE FLAGS", "BLUE FLAGS"},
+        {"IGNORING YELLOW FLAGS", "YELLOW FLAGS"}, {"DRIVE THROUGH NOT SERVED", "DT NOT SERVED"},
+        {"PIT LANE SPEEDING", "PIT SPEEDING"}, {"PARKED TOO LONG", "PARKED"}, {"TYRE REGULATIONS", "TYRE RULES"},
+        {"TOO MANY PENALTIES", "PENALTIES"}, {"MULTIPLE WARNINGS", "WARNINGS"},
+        {"APPROACHING DISQUALIFICATION", "DSQ WARNING"}, {"FLASHBACK USED", "FLASHBACK"}, {"RESET TO TRACK", "TRACK RESET"},
+        {"BLOCKING THE PIT LANE", "PIT BLOCKING"}, {"SAFETY CAR COLLISION", "SC COLLISION"},
+        {"OVERTAKING THE SAFETY CAR", "PASSED THE SC"}, {"SAFETY CAR PACE", "SC PACE"},
+        {"STOP-GO NOT SERVED", "SG NOT SERVED"}, {"MANDATORY PIT STOP", "PIT STOP RULE"}};
+    for (auto &p : k)
+        if (why == p.first)
+            return p.second;
+    return why.size() > 13 ? why.substr(0, 13) : why;
+}
+
 // Penalties and warnings: from the game's penalty events (the tap; they carry the reason) and, when no event came,
 // from the counters (the live state or the packets) going up. A time penalty, drive through, stop-go or a
 // disqualification takes the whole screen (white) for 4 s; a warning pops up amber in the cell, an invalidated
@@ -1110,7 +1185,7 @@ void penalties(const Reading &r, double dt)
     auto full = [&](const std::string &title, const std::string &sub) {
         g_pen_title = title;
         g_pen_sub = sub;
-        g_pen_left = 4.0;
+        g_pen_left = bool(pop_penalties) ? 4.0 : 0.0;
     };
     since_event += dt;
     uint32_t seq = G.pen_seq;
@@ -1126,10 +1201,11 @@ void penalties(const Reading &r, double dt)
         case 2: full("GRID PENALTY", secs > 0 ? std::to_string(secs) + " PLACES" : why); break;
         case 3: full("SERVE PENALTY", why); break;
         case 4: full("+" + std::to_string(secs) + " SEC PENALTY", why); break;
-        case 5: warn(why); break;
+        case 5: warn_if(bool(pop_warnings), why); break;
         case 6: full("DISQUALIFIED", why); break;
         case 10: case 11: case 12: case 13: case 14: case 15:
-            pop("LAP INVALID", why.empty() ? std::string("-") : why, 'r', 2.5);
+            if (bool(pop_invalid))
+                pop("LAP INVALID", why.empty() ? std::string("-") : short_reason(why), 'r', 2.5);
             break;
         default: break;
         }
@@ -1144,9 +1220,9 @@ void penalties(const Reading &r, double dt)
     if (quiet && sgs >= 0 && r.sg > sgs)
         full("STOP-GO PENALTY", "SERVE IT IN THE PIT LANE");
     if (quiet && tl >= 0 && r.tl > tl)
-        warn("TRACK LIMITS " + std::to_string(r.tl));
+        warn_if(bool(pop_warnings), "TRACK LIMITS " + std::to_string(r.tl));
     else if (quiet && warns >= 0 && r.warns > warns)
-        warn("WARNINGS " + std::to_string(r.warns));
+        warn_if(bool(pop_warnings), "WARNINGS " + std::to_string(r.warns));
     pen = r.pen_s;
     dts = r.dt;
     sgs = r.sg;
@@ -1172,7 +1248,7 @@ void chequered(const Reading &r, double dt)
     if (rise && r.result != 3) {
         g_chq_title = "CHEQUERED FLAG";
         g_chq_sub = "";
-        g_chq_left = 4.0;
+        g_chq_left = bool(pop_chequered) ? 4.0 : 0.0;
         swofty::log("[driver-display] chequered flag out (%s)", event ? "event" : "live state");
     }
     if (!first && last_result == 2 && r.result == 3) {
@@ -1181,7 +1257,7 @@ void chequered(const Reading &r, double dt)
         else std::snprintf(t, sizeof t, "FINISHED");
         g_chq_title = "CHEQUERED FLAG";
         g_chq_sub = t;
-        g_chq_left = 8.0;
+        g_chq_left = bool(pop_chequered) ? 8.0 : 0.0;
         swofty::log("[driver-display] finished: %s", t);
     }
     // out of the race (1.0.7): DNF, not classified, retired, white on black for 5 s (a disqualification has its
@@ -1195,7 +1271,7 @@ void chequered(const Reading &r, double dt)
     }
     if (out && r.result == 2)
         out = nullptr;
-    if (out)
+    if (out && bool(pop_dnf))
         warn("", out, 1.0);
     if (r.result >= 0)
         last_result = r.result;
@@ -1218,10 +1294,20 @@ std::string g_fl_text;
 std::string g_row_text;
 char g_row_colour = 'b';
 double g_row_left = 0.0;
-void row(const std::string &text, char colour, double secs = 3.0)
+bool g_row_big = true;
+bool g_green_fcy = false; // 2.0.1: the green flag ends a SC / VSC // 2.0.1: the two-line alert's lines fit its big size
+void row(const std::string &text, char colour, double secs = 3.0);
+void row_if(bool on, const std::string &text, char colour, double secs = 3.0) // 2.3.1: an alert its setting may turn off
+{
+    if (on)
+        row(text, colour, secs);
+}
+void row(const std::string &text, char colour, double secs)
 {
     g_row_text = text;
-    g_row_colour = colour;
+    // 2.0.1: the alert's colour: 'w' white (information: was blue), 'a' yellow (yellow flags, incidents), 'r' red
+    // (failures), 'g' green (track clear), 'f' blue (Ferrari Mode)
+    g_row_colour = colour == 'b' ? 'w' : colour;
     g_row_left = secs;
 }
 
@@ -1259,22 +1345,23 @@ const RadioTag kRadioTags[] = {
     {"eng_vc_fl_box", "BOX THIS LAP", 'b', false},
     {"eng_pit_conf", "BOX CONFIRMED", 'b', false},
     {"eng_newstrat_damage", "NEW STRATEGY  DAMAGE", 'a', false},
-    {"eng_newstrat_weather", "NEW STRATEGY  WEATHER", 'b', false},
+    {"eng_newstrat_weather", nullptr, 0, false},
     {"eng_newstrat_lowtyrewear", "NEW STRATEGY  TYRES", 'b', false},
     {"eng_newstrat_wear", "NEW STRATEGY  TYRES", 'b', false},
     {"eng_strat_lowwear", "NEW STRATEGY  TYRES", 'b', false},
     {"eng_sc_pitstrat_good", "BOX UNDER THE SC", 'b', false},
     {"eng_sc_pitstrat_bad", "STAY OUT UNDER THE SC", 'b', false},
     {"eng_sc_pitstrat", "SC PIT STRATEGY", 'b', false},
-    {"eng_tyre_weather_strat", "TYRES FOR THE WEATHER", 'b', false},
+    {"eng_tyre_weather_strat", nullptr, 0, false},
     {"eng_red_flag_entered_strat", "RED FLAG STRATEGY", 'b', false},
-    // weather
-    {"eng_rainsoon", "RAIN SOON", 'b', false},
-    {"eng_dry_rain", "RAIN STARTING", 'b', false},
-    {"eng_drysoon", "DRYING SOON", 'b', false},
-    {"eng_rain_dry", "TRACK DRYING", 'b', false},
-    {"eng_poorweather", "POOR WEATHER", 'b', false},
-    {"eng_wetness_", "TRACK CONDITIONS CHANGING", 'b', false},
+    // weather: 2.3.3 none shown (the user: a weather change brought several in a row; the dash's own RAIN IN .. MIN
+    // forecast alert and OVERTAKE DISABLED: WET TRACK stay). Kept here, untagged, so the lines aren't matched by anything else
+    {"eng_rainsoon", nullptr, 0, false},
+    {"eng_dry_rain", nullptr, 0, false},
+    {"eng_drysoon", nullptr, 0, false},
+    {"eng_rain_dry", nullptr, 0, false},
+    {"eng_poorweather", nullptr, 0, false},
+    {"eng_wetness_", nullptr, 0, false},
     // failures and faults
     {"eng_mechfailure", "MECHANICAL FAILURE", 'r', false},
     {"eng_pu_fault_mgu", "MGU FAULT", 'a', false},
@@ -1317,202 +1404,468 @@ std::string g_msg_title, g_msg_sub;
 int g_msg_tone = 6; // the blue screen: the game's overtake colour
 double g_msg_left = 0.0;
 
-// ------------------------------------------------------------------ the Ferrari's own page 0 (1.2.18)
-// The 2026 Ferrari shows Leclerc's 2026 race page (Ferrari's own layout) on page 0 in every session; the layout's
-// fp_* elements are Ferrari-only, the moved values keep their own switches. Values the other cars' page 0 also
-// shows are read back from their leaves (Leaf::last).
-// ------------------------------------------------------------------ the 2026 McLaren's own pages (1.2.27)
-// Its switches and values (the shared ones, fp_spd / fp_delta / fp_togo and the like, come from fp_page): the delta's
-// colour, the MGU-K line, the battery's 13 segments, the revs' 20, the interval list (two or three cars either side).
-void mc_page(const Reading &r, int soc, bool on)
+const char *session_name(int type); // below
+
+
+// 2.0.0: the screen (one a build, chosen by the Screen setting: the game only loads that screen). Its values are
+// the shared leaves; its switches: tp_<pages> (which pages a widget shows on), tp<page>_s<n>_<y|g|p> (a sector's
+// box), tp<page>_ls_<y|g|p> (the last sector's box), tp<page>_fu_ / _dl_<g|r|n> (the fuel / delta box: plus,
+// minus, none), tp<page>_md_<p|n> (the straight mode box), tp<page>_seg / _sob<i> (the battery, blue in the
+// overtake zone), and am_fuelpct (the fuel in the tank, %).
+bool g_tp_mode = false; // the straight mode active (set by the mode badge code)
+
+// ------------------------------------------------------------------ the installed screen (2.1.1)
+// The Screen setting is a build setting: the launcher installs one screen's files, and a plugin can't read the
+// setting. Each screen's build adds a marker texture (rd_scr_<first 4 letters of its id>, screens.hpp); the plugin
+// looks for them once through the launcher's game assets library (off the frame thread) and then runs only that
+// screen's switches. Until it knows (or if no marker is found) it runs them all, as 2.1.0 did.
+std::atomic<int> g_screen{-1};          // index into kScreens, -1 not known
+std::atomic<bool> g_screen_looked{false};
+// 2.2.9: the screen has whole-screen copies of its flag screens (a screen with its own flag area: the build's marker
+// rd_fullw0): the formation lap, retirement, final lap and chequered flag use them (the fullw_ switches)
+std::atomic<bool> g_has_whole{false};
+// 2.0.4: the custom screen's shared switch copies (built by the launcher helper from a Dash Editor layout): read from its
+// rd_tps_cust texture, a bit a pixel, "pages switch colour" lines
+std::mutex g_tps_mu;
+std::vector<std::array<std::string, 3>> g_tps;
+std::atomic<int> g_tps_ver{0};
+
+void read_custom_switches()
 {
-    char t[48];
-    const char st = g_fps;
-    auto in = [&](const char *states) { return on && st != 0 && std::strchr(states, st) != nullptr; };
-    // the delta: green gaining, red losing (race, car page), yellow behind the best (practice / qualifying)
-    const std::string &d = leaf(g_quali ? "qdelta" : "delta").last;
-    bool dneg = !d.empty() && d[0] == '-' && d != "--.--", dpos = !d.empty() && d[0] == '+';
-    put_flag("mc_dneg", in("rdq") && dneg);
-    put_flag("mc_dpos_r", in("rd") && dpos);
-    put_flag("mc_dpos_q", in("q") && dpos);
-    put_flag("mc_dnone", in("rdq") && !dneg && !dpos);
-    // the MGU-K line: orange deploying, red harvesting, grey otherwise (the car page's sits lower)
-    bool dep = false, har = false;
-    float rpm_limit = 0.f;
-    if (auto me = swofty::live::player()) {
-        if (swofty::live::has(*me, SWOFTY_LIVE_HAVE_ERS_POWER)) {
-            dep = me->ers_deploy > 1000.f;
-            har = !dep && me->ers_harvest_k > 1000.f;
+    namespace ga = swofty::game_assets;
+    ga::Image img;
+    ga::Result res = ga::rgba("eaid://ui_package/art/textures/rd_tps_cust.tif.image", 0, img);
+    if (res != ga::Result::ok || img.rgba.size() < size_t(img.width) * img.height * 4) {
+        swofty::log("[driver-display] custom screen: its shared switch list isn't readable (%s)", ga::name(res));
+        return;
+    }
+    std::vector<uint8_t> bytes((size_t(img.width) * img.height) / 8, 0);
+    for (size_t i = 0; i < bytes.size() * 8; i++)
+        if (img.rgba[i * 4 + 3] >= 128)
+            bytes[i / 8] |= uint8_t(1u << (i % 8));
+    size_t len = bytes.size() >= 2 ? size_t(bytes[0] | (bytes[1] << 8)) : 0;
+    if (len + 2 > bytes.size()) {
+        swofty::log("[driver-display] custom screen: its shared switch list is cut short");
+        return;
+    }
+    std::vector<std::array<std::string, 3>> list;
+    std::string text(bytes.begin() + 2, bytes.begin() + 2 + len), line;
+    for (char c : text) {
+        if (c != 0x0A) { // a line ends at the newline
+            line += c;
+            continue;
         }
-        if (swofty::live::has(*me, SWOFTY_LIVE_HAVE_RPM))
-            rpm_limit = me->rpm_limit;
+        std::array<std::string, 3> e;
+        size_t a = line.find(' '), b = a == std::string::npos ? a : line.find(' ', a + 1);
+        if (b != std::string::npos) {
+            e = {line.substr(0, a), line.substr(a + 1, b - a - 1), line.substr(b + 1)};
+            list.push_back(e);
+        }
+        line.clear();
     }
-    bool kl = in("rqsp"), kd = in("d");
-    put_flag("mc_k_d", kl && dep);
-    put_flag("mc_k_h", kl && har);
-    put_flag("mc_k_i", kl && !dep && !har);
-    put_flag("mc_kd_d", kd && dep);
-    put_flag("mc_kd_h", kd && har);
-    put_flag("mc_kd_i", kd && !dep && !har);
-    // the battery (13 segments, the bottom one first) and the revs (20, against the rev limit)
-    for (int i = 0; i < 13; i++) {
-        bool lit = on && r.soc >= 0 && soc > i * 100 / 13;
-        std::snprintf(t, sizeof t, "mc_seg%02d", i);
-        put_flag(t, lit && !g_overtake);
-        std::snprintf(t, sizeof t, "mc_sob%02d", i);
-        put_flag(t, lit && g_overtake);
+    {
+        std::lock_guard<std::mutex> l(g_tps_mu);
+        g_tps = std::move(list);
     }
-    float lim = rpm_limit > 3000.f ? rpm_limit : 13000.f;
-    float frac = r.rpm > 0 ? float(r.rpm) / lim : 0.f;
-    for (int i = 0; i < 20; i++) {
-        std::snprintf(t, sizeof t, "mc_rpm%02d", i);
-        put_flag(t, on && frac > i / 20.f);
-    }
-    // the interval list (race): the nearest five cars, up to three ahead, code and gap (ahead negative)
-    std::string code[5], gap[5];
-    int rows = 0;
-    if (in("r"))
-        if (auto me = swofty::live::player()) {
-            auto o = swofty::live::order();
-            int rk = o.rank_of(me->vehicle), n = int(o.ids.size());
-            auto gap_of = [](const swofty::live::Car &c) -> int {
-                return swofty::live::has(c, SWOFTY_LIVE_HAVE_GAP_AHEAD) && c.gap_ahead_ms != SWOFTY_LIVE_NO_GAP
-                           ? int(c.gap_ahead_ms) : -1;
-            };
-            if (rk >= 0) {
-                int ahead = std::min(rk, std::max(3, 5 - (n - 1 - rk)));
-                int first = rk - ahead;
-                // cumulative gaps: ahead, the player's own gap then each car's in front; behind, each car's own
-                std::vector<int> cum(size_t(n), -1);
-                cum[size_t(rk)] = 0;
-                for (int k = rk - 1; k >= 0; k--) {
-                    auto below = swofty::live::car(o.ids[size_t(k + 1)]);
-                    int g = below ? gap_of(*below) : -1;
-                    cum[size_t(k)] = (cum[size_t(k + 1)] >= 0 && g >= 0) ? cum[size_t(k + 1)] + g : -1;
-                }
-                for (int k = rk + 1; k < n; k++) {
-                    auto c = swofty::live::car(o.ids[size_t(k)]);
-                    int g = c ? gap_of(*c) : -1;
-                    cum[size_t(k)] = (cum[size_t(k - 1)] >= 0 && g >= 0) ? cum[size_t(k - 1)] + g : -1;
-                }
-                for (int k = first; k < n && rows < 5; k++) {
-                    if (k == rk)
-                        continue;
-                    code[rows] = car_code(int(o.ids[size_t(k)]));
-                    if (cum[size_t(k)] >= 0)
-                        std::snprintf(t, sizeof t, "%c%.2f", k < rk ? '-' : '+', cum[size_t(k)] / 1000.0);
-                    else
-                        std::snprintf(t, sizeof t, "-");
-                    gap[rows++] = t;
-                }
+    g_tps_ver++;
+    swofty::log("[driver-display] custom screen: %d shared switch copies", int(g_tps.size()));
+}
+
+void find_screen()
+{
+    namespace ga = swofty::game_assets;
+    int found = -1, n_found = 0;
+    std::string seen;
+    if (ga::available())
+        for (int i = 0; i < int(std::size(kScreens)); i++) {
+            size_t n = 0;
+            ga::Result res = ga::size(kScreens[i].uri, &n);
+            seen += std::string(" ") + kScreens[i].id + "=" + ga::name(res);
+            if (res == ga::Result::ok) {
+                found = i;
+                n_found++;
             }
         }
-    for (int i = 0; i < 5; i++) {
-        std::snprintf(t, sizeof t, "mc_code%d", i);
-        put(t, code[i]);
-        std::snprintf(t, sizeof t, "mc_gap%d", i);
-        put(t, gap[i]);
-        std::snprintf(t, sizeof t, "mc_row%d", i);
-        put_flag(t, i < rows);
+    {
+        size_t n = 0;
+        g_has_whole = ga::available() && ga::size("eaid://ui_package/art/textures/rd_fullw0.tif", &n) == ga::Result::ok;
     }
+    if (n_found == 1) {
+        if (std::strcmp(kScreens[found].id, "custom") == 0)
+            read_custom_switches(); // before the screen is known, so the switches start with the list
+        g_screen = found;
+    }
+    swofty::log("[driver-display] screen: %s (markers:%s)%s", n_found == 1 ? kScreens[found].id : "not known, running every screen's switches",
+                seen.empty() ? " game assets not available" : seen.c_str(), n_found > 1 ? " - more than one marker" : "");
 }
 
-// ------------------------------------------------------------------ the 2026 Mercedes's own pages (1.2.31)
-// Its switches: the header's 12 RPM lights (against the rev limit), the lit gear in the gear column, the battery's 20
-// segments, the delta's cell tint (green gaining, red losing).
-void me_page(const Reading &r, int soc, bool on)
+// which screen's switches to write: a grid screen's (the tp_ page switches, the fp_ values), the classic one's, the
+// Ferrari's mode switch. Every one while the screen isn't known.
+bool scr_kind(const char *kind)
 {
-    char t[24];
-    const char st = g_fps;
-    auto in = [&](const char *states) { return on && st != 0 && std::strchr(states, st) != nullptr; };
-    float lim = 13000.f;
-    if (auto me = swofty::live::player(); me && swofty::live::has(*me, SWOFTY_LIVE_HAVE_RPM) && me->rpm_limit > 3000.f)
-        lim = me->rpm_limit;
-    float frac = r.rpm > 0 ? float(r.rpm) / lim : 0.f;
-    for (int i = 0; i < 12; i++) {
-        std::snprintf(t, sizeof t, "me_rpm%02d", i);
-        put_flag(t, on && frac > 0.4f + i * 0.05f); // the strip covers the top 60 % of the revs
-    }
-    for (int g = 1; g <= 8; g++) {
-        std::snprintf(t, sizeof t, "me_g%d", g);
-        put_flag(t, on && r.gear == g);
-    }
-    for (int i = 0; i < 20; i++) {
-        bool lit = on && r.soc >= 0 && soc > i * 5;
-        std::snprintf(t, sizeof t, "me_seg%02d", i);
-        put_flag(t, lit && !g_overtake);
-        std::snprintf(t, sizeof t, "me_sob%02d", i);
-        put_flag(t, lit && g_overtake);
-    }
-    const std::string &d = leaf(g_quali ? "qdelta" : "delta").last;
-    bool dneg = !d.empty() && d[0] == '-' && d != "--.--", dpos = !d.empty() && d[0] == '+';
-    put_flag("me_dneg", in("rq") && dneg); // 1.2.35: not on the car page
-    put_flag("me_dpos", in("rq") && dpos);
+    if (!g_screen_looked.exchange(true))
+        std::thread(find_screen).detach();
+    int i = g_screen;
+    return i < 0 || std::strcmp(kScreens[i].kind, kind) == 0;
+}
+bool scr_grid() { return scr_kind("grid"); }
+bool scr_classic() { return scr_kind("classic"); }
+bool scr_id(const char *id)
+{
+    int i = g_screen;
+    return i < 0 || std::strcmp(kScreens[i].id, id) == 0;
 }
 
-// ------------------------------------------------------------------ the 2026 Red Bull's own pages (1.4.5 redesign)
-// Its switches: the battery column (18 segments, bottom up; green, blue in the overtake zone), the 20-light rev strip
-// (against the rev limit), the delta box (green gaining, red losing, amber before a delta), the tyre cells'
-// temperature bands (blue under 75, green to 100, orange above; grey without temperatures).
-void rb_page(const Reading &r, int soc, bool on)
+// ------------------------------------------------------------------ tyre temperature colours (2.0.14)
+// The game's own compound data (f1_2026_compounds.vcmpd / f1compounds.vcmpd, plain XML, read from the player's
+// install through the launcher's game assets library: no game files shipped, and a tyre mod's file is the one read):
+// each compound's TemperatureGrip spline (surface grip by temperature, Kelvin). The ideal is the middle of its plateau
+// (the game's own optimum). A tyre's surface temperature shows blue under ideal - tyre_cold, red over
+// ideal + tyre_hot, green between: the MFD colours by a value the game computes in code, so the margins are
+// settings, calibrated against the MFD.
+struct CompoundIdeal {
+    float front = -1.f, rear = -1.f;     // C, the carcass (TemperatureGripCarcas): the screen shows inner temperatures
+    float front_s = -1.f, rear_s = -1.f; // C, the surface (TemperatureGrip), logged
+};
+std::mutex g_cmp_mu;
+std::map<std::string, CompoundIdeal> g_cmp; // by code: USO SUP SOF MED HAR HSO INT WET
+std::atomic<int> g_cmp_year{0};             // the file loaded: 2025 / 2026, 0 none
+std::atomic<bool> g_cmp_busy{false};
+
+float spline_ideal(std::string_view block)
 {
-    char t[24];
-    const char st = g_fps;
-    auto in = [&](const char *states) { return on && st != 0 && std::strchr(states, st) != nullptr; };
-    for (int i = 0; i < 9; i++) { // 1.4.7: 9 (was 18)
-        bool lit = on && r.soc >= 0 && soc > i * 100 / 9;
-        std::snprintf(t, sizeof t, "rb_seg%02d", i);
-        put_flag(t, lit && !g_overtake);
-        std::snprintf(t, sizeof t, "rb_sob%02d", i);
-        put_flag(t, lit && g_overtake);
+    // <SplineElement x="353.15" y="1"/> ...: the middle of the points at the top
+    std::vector<std::pair<float, float>> pts;
+    size_t at = 0;
+    while ((at = block.find("<SplineElement", at)) != std::string_view::npos) {
+        size_t xs = block.find("x=\"", at), ys = block.find("y=\"", at), end = block.find("/>", at);
+        if (xs == std::string_view::npos || ys == std::string_view::npos || end == std::string_view::npos || xs > end)
+            break;
+        pts.push_back({std::strtof(std::string(block.substr(xs + 3, 16)).c_str(), nullptr),
+                       std::strtof(std::string(block.substr(ys + 3, 16)).c_str(), nullptr)});
+        at = end;
     }
-    float lim = 13000.f;
-    if (auto me = swofty::live::player(); me && swofty::live::has(*me, SWOFTY_LIVE_HAVE_RPM) && me->rpm_limit > 3000.f)
-        lim = me->rpm_limit;
-    float frac = r.rpm > 0 ? float(r.rpm) / lim : 0.f;
-    bool revs = in("rq");
-    for (int i = 0; i < 10; i++) { // 1.4.7: 10 (was 20)
-        std::snprintf(t, sizeof t, "rb_rev%02d", i);
-        put_flag(t, revs && frac > 0.55f + i * 0.45f / 10.f); // the strip spans the top 45 % of the revs
-    }
-    const std::string &d = leaf(g_quali ? "qdelta" : "delta").last;
-    bool dneg = !d.empty() && d[0] == '-' && d != "--.--", dpos = !d.empty() && d[0] == '+';
-    put_flag("rb_dneg", in("rq") && dneg);
-    put_flag("rb_dpos", in("rq") && dpos);
-    put_flag("rb_dnone", in("rq") && !dneg && !dpos);
-    static const char *cn[] = {"fl", "fr", "rl", "rr"};
-    bool cells = in("rqs");
-    bool temps = cells && udp_tap::fresh(udp_tap::g.tel_tick);
-    for (int i = 0; i < 4; i++) {
-        int c = temps ? int(udp_tap::g.tyre_inner[i]) : -1;
-        char band = c <= 0 ? 0 : c < 75 ? 'k' : c <= 100 ? 'g' : 'o';
-        for (char b : {'k', 'g', 'o'}) {
-            std::snprintf(t, sizeof t, "rb_t%s_%c", cn[i], b);
-            put_flag(t, band == b);
+    if (pts.empty())
+        return -1.f;
+    float top = -1e9f;
+    for (auto &pt : pts)
+        top = std::max(top, pt.second);
+    float lo = 1e9f, hi = -1e9f;
+    for (auto &pt : pts)
+        if (pt.second >= top - 1e-4f) {
+            lo = std::min(lo, pt.first);
+            hi = std::max(hi, pt.first);
         }
-        std::snprintf(t, sizeof t, "rb_t%s_n", cn[i]);
-        put_flag(t, cells && band == 0);
+    return (lo + hi) / 2.f - 273.15f;
+}
+
+void load_compounds(int year)
+{
+    namespace ga = swofty::game_assets;
+    const char *uri = year == 2026 ? "eaid://f1_2026_vehicle_package/tyrecompounds/f1_2026_compounds.vcmpd"
+                                   : "eaid://f1_2025_vehicle_package/tyrecompounds/f1compounds.vcmpd";
+    std::string xml;
+    ga::Result res = ga::available() ? ga::read(uri, xml) : ga::Result::unavailable;
+    std::map<std::string, CompoundIdeal> got;
+    if (res == ga::Result::ok) {
+        size_t at = 0;
+        while ((at = xml.find("<Compound name=\"", at)) != std::string::npos) {
+            size_t ne = xml.find('"', at + 16);
+            size_t end = xml.find("</Compound>", at);
+            if (ne == std::string::npos || end == std::string::npos)
+                break;
+            std::string name = xml.substr(at + 16, ne - at - 16); // F1_2026_SOFF / 2025_SOFF
+            std::string_view body(xml.data() + at, end - at);
+            auto ideal_of = [&](const char *open, const char *close) {
+                size_t a = body.find(open);
+                size_t b = a == std::string_view::npos ? a : body.find(close, a);
+                return a == std::string_view::npos || b == std::string_view::npos ? -1.f : spline_ideal(body.substr(a, b - a));
+            };
+            if (name.size() >= 4) {
+                std::string code = name.substr(name.size() - 4, 3);
+                const bool front = name.back() == 'F';
+                (front ? got[code].front : got[code].rear) = ideal_of("<TemperatureGripCarcas ", "</TemperatureGripCarcas>");
+                (front ? got[code].front_s : got[code].rear_s) = ideal_of("<TemperatureGrip ", "</TemperatureGrip>");
+            }
+            at = end;
+        }
+    }
+    std::string line;
+    for (auto &kv : got) {
+        char b[80];
+        std::snprintf(b, sizeof b, " %s %.0f/%.0f (surface %.0f/%.0f)", kv.first.c_str(), double(kv.second.front),
+                      double(kv.second.rear), double(kv.second.front_s), double(kv.second.rear_s));
+        line += b;
+    }
+    swofty::log("[driver-display] tyre ideals, carcass front/rear C (%d, %s):%s", year, ga::name(res), line.empty() ? " none" : line.c_str());
+    {
+        std::lock_guard<std::mutex> l(g_cmp_mu);
+        g_cmp = std::move(got);
+    }
+    g_cmp_year = year;
+    g_cmp_busy = false;
+}
+
+// each tyre's band: 'b' cold, 'g' ideal, then as the MFD fades to red: 'l' lime, 'y' yellow, 'a' amber, 'o' orange,
+// 'r' red; 'n' not known (FL FR RL RR). 2.0.15: the steps from the user's inter screenshots (ideal 70): green to 90,
+// lime 91-93, yellow 94-97, amber 98-103, orange 104-108, red ~110: spread between tyre_hot and tyre_red
+void tyre_bands(char out[4])
+{
+    for (int i = 0; i < 4; i++)
+        out[i] = 'n';
+    const int year = g_car26 ? 2026 : 2025;
+    if (g_cmp_year != year && !g_cmp_busy.exchange(true)) // off the frame thread (the first read indexes a package)
+        std::thread([year] { load_compounds(year); }).detach();
+    if (!udp_tap::fresh(udp_tap::g.tel_tick) || !udp_tap::fresh(udp_tap::g.status_tick))
+        return;
+    const char *code = nullptr;
+    switch (int(udp_tap::g.tyre_actual)) {
+    case 16: code = "USO"; break; // C5
+    case 17: code = "SUP"; break; // C4
+    case 18: code = "SOF"; break; // C3
+    case 19: code = "MED"; break; // C2
+    case 20: case 21: code = "HAR"; break; // C1 (C0: the hardest there is)
+    case 22: code = "HSO"; break; // C6
+    case 7: code = "INT"; break;
+    case 8: code = "WET"; break;
+    default: return;
+    }
+    CompoundIdeal ci;
+    {
+        std::lock_guard<std::mutex> l(g_cmp_mu);
+        auto it = g_cmp.find(code);
+        if (it == g_cmp.end())
+            return;
+        ci = it->second;
+    }
+    static char logged[4] = {0, 0, 0, 0};
+    static const char *wn[] = {"FL", "FR", "RL", "RR"};
+    for (int i = 0; i < 4; i++) {
+        const int t = int(udp_tap::g.tyre_inner[i]);
+        const float ideal = i < 2 ? ci.front : ci.rear;
+        if (t <= 0 || ideal <= 0.f)
+            continue;
+        const float cold = ideal - float(int(tyre_cold)), hot = ideal + float(int(tyre_hot));
+        const float red = std::max(hot + 1.f, ideal + float(int(tyre_red)));
+        const float f = (float(t) - hot) / (red - hot); // 0 at the green edge, 1 fully red
+        out[i] = t < cold ? 'b' : t <= hot ? 'g' : f <= 0.17f ? 'l' : f <= 0.37f ? 'y' : f <= 0.67f ? 'a' : f < 0.95f ? 'o' : 'r';
+        if (out[i] != logged[i]) { // the band changes, for calibrating against the MFD
+            static const char *bn[] = {"blue", "green", "lime", "yellow", "amber", "orange", "red"};
+            const char *nm = bn[std::string_view("bglyaor").find(out[i])];
+            swofty::log("[driver-display] tyre %s %d C: %s (%s ideal %.0f, blue under %.0f, green to %.0f, red from %.0f)",
+                        wn[i], t, nm, code, double(ideal), double(cold), double(hot), double(red));
+            logged[i] = out[i];
+        }
     }
 }
 
-// ------------------------------------------------------------------ the 2026 Aston Martin's own pages (1.3.1)
-// Its switches: the 30-light rev strip (against the rev limit), the fuel bar (32 segments: the fuel in the tank
-// against the capacity from the game's packets, else against the most this session has seen), the battery (32,
-// green; blue in the overtake zone), the tyres' side bars (temperature bands), the SC / VSC name.
-void am_page(const Reading &r, int soc, bool on)
+void tp_page(const Reading &r, int soc)
 {
-    char t[24];
     const char st = g_fps;
-    auto in = [&](const char *states) { return on && st != 0 && std::strchr(states, st) != nullptr; };
-    float lim = 13000.f;
-    if (auto me = swofty::live::player(); me && swofty::live::has(*me, SWOFTY_LIVE_HAVE_RPM) && me->rpm_limit > 3000.f)
-        lim = me->rpm_limit;
-    float frac = r.rpm > 0 ? float(r.rpm) / lim : 0.f;
-    for (int i = 0; i < 15; i++) { // 1.4.7: 15 (was 30)
-        std::snprintf(t, sizeof t, "am_rpm%02d", i);
-        put_flag(t, on && frac > i / 15.f);
+    const bool on = st != 0;
+    put("soc_pct", r.soc >= 0 ? std::to_string(soc) + "%" : std::string("-"));
+    { // 2.2.7: the battery % dark on the bar from 60 %, white below it (the Ferrari's: the dark track behind it),
+      // one copy for all pages (tp_socc_d / _w)
+        static Leaf *sd = &leaf("tp_socc_d"), *sw = &leaf("tp_socc_w");
+        const bool hi = r.soc < 0 || soc >= 60;
+        put_flag_one(*sd, on && hi);
+        put_flag_one(*sw, on && !hi);
     }
-    // fuel: the tank against its capacity (else the most seen this session)
+    // 2.1.1: the page-set switches' leaves looked up once
+    static std::vector<std::pair<const char *, Leaf *>> combos;
+    if (combos.empty())
+        for (const char *c : kTpCombos)
+            combos.push_back({c, &leaf(std::string("tp_") + c)});
+    for (auto &cl : combos)
+        put_flag_one(*cl.second, on && std::strchr(cl.first, st) != nullptr);
+    auto sign = [](const std::string &v) {
+        return v.empty() ? 'n' : v[0] == '+' ? 'g' : (v[0] == '-' && v.size() > 1 && v != "--.--") ? 'r' : 'n';
+    };
+    const char fu = sign(leaf("fuel").last);
+    const std::string &dv = leaf("fp_delta").last;
+    const char dl = dv.empty() ? 'n' : dv[0] == '-' && dv != "--.--" ? 'g' : dv[0] == '+' ? 'r' : 'n';
+    int last = -1;
+    for (int i = 0; i < 3; i++)
+        if (udp_tap::g.sector_ms[i] > 0)
+            last = i;
+    const int lcol = last >= 0 && udp_tap::fresh(udp_tap::g.lap_tick) ? int(udp_tap::g.sector_col[last]) : -1;
+    static const char tags[] = {'y', 'g', 'p'};
+    char t[40];
+    // the next tyres' compound (a screen's tyre box takes its colour)
+    char ty = 0;
+    {
+        const std::string &tn = leaf("tyre").last;
+        ty = tn == "SOFT" ? 's' : tn == "MEDIUM" ? 'm' : tn == "HARD" ? 'h' : tn == "INTER" ? 'i' : tn == "WET" ? 'w' : 0;
+    }
+    char bands[4];
+    tyre_bands(bands);
+    // 2.1.1: the per-page switches' leaves looked up once (2.0.0-2.1.0 built each name as text every frame)
+    static const char pgs[] = {'r', 'q', 's', 'd', 'e', 'p', 't'};
+    struct PageLeaves {
+        Leaf *sec[3][3], *ls[3], *fu[3], *dl[3], *md[2], *ty[6], *tb[4][9], *wb[4][5];
+    };
+    static PageLeaves pl[7];
+    static bool pl_ready = false;
+    static const char gr[] = {'g', 'r', 'n'};
+    static const char tys[] = {'s', 'm', 'h', 'i', 'w', 'n'};
+    static const char *tw[] = {"tfl", "tfr", "trl", "trr"};
+    static const char tbc[] = {'b', 'g', 'l', 'y', 'a', 'o', 'r', 'n', 'k'};
+    static const char wbc[] = {'g', 'a', 'r', 'n', 'k'};
+    static const char *wn[] = {"wfl", "wfr", "wrl", "wrr"};
+    if (!pl_ready) {
+        for (int k = 0; k < 7; k++) {
+            PageLeaves &L = pl[k];
+            const char pg = pgs[k];
+            for (int i = 0; i < 3; i++)
+                for (int c = 0; c < 3; c++) {
+                    std::snprintf(t, sizeof t, "tp%c_s%d_%c", pg, i + 1, tags[c]);
+                    L.sec[i][c] = &leaf(t);
+                }
+            for (int c = 0; c < 3; c++) {
+                std::snprintf(t, sizeof t, "tp%c_ls_%c", pg, tags[c]);
+                L.ls[c] = &leaf(t);
+                std::snprintf(t, sizeof t, "tp%c_fu_%c", pg, gr[c]);
+                L.fu[c] = &leaf(t);
+                std::snprintf(t, sizeof t, "tp%c_dl_%c", pg, gr[c]);
+                L.dl[c] = &leaf(t);
+            }
+            std::snprintf(t, sizeof t, "tp%c_md_p", pg);
+            L.md[0] = &leaf(t);
+            std::snprintf(t, sizeof t, "tp%c_md_n", pg);
+            L.md[1] = &leaf(t);
+            for (int c = 0; c < 6; c++) {
+                std::snprintf(t, sizeof t, "tp%c_ty_%c", pg, tys[c]);
+                L.ty[c] = &leaf(t);
+            }
+            for (int i = 0; i < 4; i++)
+                for (int c = 0; c < 9; c++) {
+                    std::snprintf(t, sizeof t, "tp%c_%s_%c", pg, tw[i], tbc[c]);
+                    L.tb[i][c] = &leaf(t);
+                }
+            for (int i = 0; i < 4; i++)
+                for (int c = 0; c < 5; c++) {
+                    std::snprintf(t, sizeof t, "tp%c_%s_%c", pg, wn[i], wbc[c]);
+                    L.wb[i][c] = &leaf(t);
+                }
+        }
+        pl_ready = true;
+    }
+    for (int k = 0; k < 7; k++) {
+        const char pg = pgs[k];
+        const bool here = on && pg == st;
+        PageLeaves &L = pl[k];
+        // 2.2.0: the tyre wear's band per corner (the wear limits in the settings), the number black on its cell
+        for (int i = 0; i < 4; i++) {
+            const float w = r.wear[i];
+            const char wb = w < 0.f ? 'n' : w >= float(int(wear_red)) ? 'r' : w >= float(int(wear_amber)) ? 'a' : 'g';
+            for (int c = 0; c < 4; c++)
+                put_flag_one(*L.wb[i][c], here && wb == wbc[c]);
+            put_flag_one(*L.wb[i][4], here && wb != 'n');
+        }
+        for (int i = 0; i < 3; i++) {
+            int col = udp_tap::g.sector_ms[i] > 0 ? int(udp_tap::g.sector_col[i]) : -1;
+            for (int c = 0; c < 3; c++)
+                put_flag_one(*L.sec[i][c], here && col == c);
+        }
+        for (int c = 0; c < 3; c++) {
+            put_flag_one(*L.ls[c], here && lcol == c);
+            put_flag_one(*L.fu[c], here && fu == gr[c]);
+            put_flag_one(*L.dl[c], here && dl == gr[c]);
+        }
+        put_flag_one(*L.md[0], here && g_tp_mode);
+        put_flag_one(*L.md[1], here && !g_tp_mode);
+        for (int c = 0; c < 6; c++)
+            put_flag_one(*L.ty[c], here && (ty ? ty == tys[c] : tys[c] == 'n'));
+        for (int i = 0; i < 4; i++) {
+            for (int c = 0; c < 8; c++) // the cell's colour (2.0.15), the MFD's steps
+                put_flag_one(*L.tb[i][c], here && bands[i] == tbc[c]);
+            put_flag_one(*L.tb[i][8], here && bands[i] != 'n'); // black number on a coloured cell
+        }
+    }
+    { // 2.2.8: the switch copies shared across pages (tp_shared.hpp): on while one of their pages shows and that
+      // page's own copy is asked on
+        struct Sh {
+            Leaf *out, *src[7];
+            std::string pages;
+        };
+        static std::vector<Sh> sh;
+        static int sh_ver = -1;
+        if (sh_ver != g_tps_ver) { // 2.0.4: again once the custom screen's own list is read
+            sh_ver = g_tps_ver;
+            sh.clear();
+            std::vector<std::array<std::string, 3>> all;
+            for (const TpShared &e : kTpShared)
+                if (*e.pages)
+                    all.push_back({e.pages, e.sw, e.c});
+            {
+                std::lock_guard<std::mutex> l(g_tps_mu);
+                all.insert(all.end(), g_tps.begin(), g_tps.end());
+            }
+            for (const auto &e : all) {
+                Sh x{};
+                x.pages = e[0];
+                x.out = &leaf("tp" + e[0] + "_" + e[1] + "_" + e[2]);
+                for (int k = 0; k < 7; k++)
+                    x.src[k] = &leaf(std::string("tp") + pgs[k] + "_" + e[1] + "_" + e[2]);
+                sh.push_back(x);
+            }
+        }
+        int ki = -1;
+        for (int k = 0; k < 7; k++)
+            if (pgs[k] == st)
+                ki = k;
+        for (Sh &x : sh)
+            put_flag_one(*x.out, on && ki >= 0 && x.pages.find(st) != std::string::npos && x.src[ki]->want);
+    }
+    // the battery: a segment is named by the % it lights from (tp<page>_b<pp> / _o<pp>, any segment count).
+    // 2.0.13: every page's copy is written every tick (the page showing lit to the charge, the rest off). 2.0.0-2.0.12
+    // cleared the page before only once, at the page change; a clear past that tick's write budget was never retried,
+    // so the old page's segments stayed lit over the bar (stray green past the charge, the end segment stuck on).
+    // Unchanged switches cost a compare (their leaves cached once).
+    static Leaf *seg[7][2][100] = {};
+    static const char pages[] = {'r', 'q', 's', 'd', 'e', 'p', 't'};
+    if (!seg[0][0][0])
+        for (int k = 0; k < 7; k++)
+            for (int pp = 0; pp < 100; pp++) {
+                std::snprintf(t, sizeof t, "tp%c_b%02d", pages[k], pp);
+                seg[k][0][pp] = &leaf(t);
+                std::snprintf(t, sizeof t, "tp%c_o%02d", pages[k], pp);
+                seg[k][1][pp] = &leaf(t);
+            }
+    for (int k = 0; k < 7; k++) {
+        const bool here = on && pages[k] == st;
+        for (int pp = 0; pp < 100; pp++) {
+            const bool lit = here && r.soc >= 0 && soc > pp;
+            put_flag_one(*seg[k][0][pp], lit && !g_overtake);
+            put_flag_one(*seg[k][1][pp], lit && g_overtake);
+        }
+    }
+    { // 2.0.2: the Dash Editor's overtake light (tp<page>_ot_<o on | a available | n off>) and its ERS % that turns
+      // blue in overtake (tp<page>_otv_<b | n>), a copy a page, every page written every tick like the battery
+        static Leaf *otl[7][3] = {}, *otv[7][2] = {};
+        static const char ots[] = {'o', 'a', 'n'};
+        if (!otl[0][0])
+            for (int k = 0; k < 7; k++) {
+                for (int c = 0; c < 3; c++) {
+                    std::snprintf(t, sizeof t, "tp%c_ot_%c", pages[k], ots[c]);
+                    otl[k][c] = &leaf(t);
+                }
+                std::snprintf(t, sizeof t, "tp%c_otv_b", pages[k]);
+                otv[k][0] = &leaf(t);
+                std::snprintf(t, sizeof t, "tp%c_otv_n", pages[k]);
+                otv[k][1] = &leaf(t);
+            }
+        const bool t2o = udp_tap::fresh(udp_tap::g.t2_tick);
+        const char ost = t2o && udp_tap::g.ot_active == 1 ? 'o' : t2o && udp_tap::g.ot_available == 1 ? 'a' : 'n';
+        for (int k = 0; k < 7; k++) {
+            const bool here = on && pages[k] == st;
+            for (int c = 0; c < 3; c++)
+                put_flag_one(*otl[k][c], here && ost == ots[c]);
+            put_flag_one(*otv[k][0], here && g_overtake);
+            put_flag_one(*otv[k][1], here && !g_overtake);
+        }
+    }
+    // the fuel in the tank against its capacity (else the most seen this session)
     static uint32_t gen = ~0u;
     static float most = 0.f;
     auto ses = swofty::live::session();
@@ -1526,354 +1879,33 @@ void am_page(const Reading &r, int soc, bool on)
     float full = cap > 1.f ? cap : most;
     int pct = tank >= 0.f && full > 1.f ? std::clamp(int(std::lround(tank / full * 100.f)), 0, 100) : -1;
     put("am_fuelpct", pct >= 0 ? std::to_string(pct) + "%" : std::string("-"));
-    for (int i = 0; i < 16; i++) { // 1.4.7: 16 (was 32)
-        std::snprintf(t, sizeof t, "am_fuel%02d", i);
-        put_flag(t, on && pct > i * 100 / 16);
-    }
-    for (int i = 0; i < 16; i++) { // 1.4.7: 16 (was 32)
-        bool lit = on && r.soc >= 0 && soc > i * 100 / 16;
-        std::snprintf(t, sizeof t, "am_seg%02d", i);
-        put_flag(t, lit && !g_overtake);
-        std::snprintf(t, sizeof t, "am_sob%02d", i);
-        put_flag(t, lit && g_overtake);
-    }
-    static const char *cn[] = {"fl", "fr", "rl", "rr"};
-    bool temps = in("rqs") && udp_tap::fresh(udp_tap::g.tel_tick);
-    for (int i = 0; i < 4; i++) {
-        int c = temps ? int(udp_tap::g.tyre_inner[i]) : -1;
-        char band = c <= 0 ? 0 : c < 75 ? 'k' : c <= 100 ? 'g' : 'o';
-        for (char b : {'k', 'g', 'o'}) {
-            std::snprintf(t, sizeof t, "am_t%s_%c", cn[i], b);
-            put_flag(t, band == b);
-        }
-    }
-}
-
-// ------------------------------------------------------------------ the 2026 Williams's own pages (1.3.4)
-// Its switches: the battery's 12 segments (mint; blue in the overtake zone), the delta's colour (mint gaining,
-// salmon losing). Colour is scarce, so a row of values is one widget whose text is picked here for the layout.
-void wi_page(const Reading &r, int soc, bool on)
-{
-    char t[24];
-    const char st = g_fps;
-    auto in = [&](const char *states) { return on && st != 0 && std::strchr(states, st) != nullptr; };
-    for (int i = 0; i < 12; i++) {
-        bool lit = on && r.soc >= 0 && soc > i * 100 / 12;
-        std::snprintf(t, sizeof t, "wi_seg%02d", i);
-        put_flag(t, lit && !g_overtake);
-        std::snprintf(t, sizeof t, "wi_sob%02d", i);
-        put_flag(t, lit && g_overtake);
-    }
-    const std::string &d = leaf(g_quali ? "qdelta" : "delta").last;
-    bool dneg = !d.empty() && d[0] == '-' && d != "--.--", dpos = !d.empty() && d[0] == '+';
-    put_flag("wi_dneg", in("rq") && dneg);
-    put_flag("wi_dpos", in("rq") && dpos);
-    put_flag("wi_dnone", in("rq") && !dneg && !dpos);
-    if (!on || st == 0)
-        return;
-    auto L = [](const char *n) -> std::string { return leaf(n).last.empty() ? std::string("-") : leaf(n).last; };
-    // the top: the position (race), the session (practice / qualifying), PIT (pit page), and its subtitle
-    int ty = udp_tap::g.session_type;
-    put("wi_top", st == 'q' ? L("fp_sess") : st == 'p' ? std::string("PIT") : L("pos"));
-    put("wi_sub", st == 'p'   ? "STRATEGY"
-                  : st == 'q' ? (ty >= 1 && ty <= 4 ? "PRACTICE" : ty == 18 ? "TIME TRIAL" : "QUALIFYING")
-                              : "RACE");
-    // the strip
-    put("wi_sl", st == 'q' ? L("fp_last") : st == 'p' ? L("pst") : L("cur"));
-    put("wi_sm", st == 'p' ? L("lap") : L("pos"));
-    put("wi_sr", st == 'q' ? L("fp_togo") : st == 'p' ? L("rejoin") : L("lap"));
-    // the rows: race / practice (four), SC / car / pit page (three), the tyres (temperatures, wear on the pit page)
-    bool rc = st == 'r';
-    put("wi_l0", rc ? L("fp_gap0") : L("s1"));
-    put("wi_l1", rc ? L("fp_gap1") : L("s2"));
-    put("wi_l2", rc ? L("fuel") : L("s3"));
-    put("wi_m0", st == 'd' ? L("mix") : st == 'p' ? L("fp_stint") : L("fuel"));
-    put("wi_m1", st == 'd' ? L("diff") : st == 'p' ? L("fp_wing") : L("pw"));
-    put("wi_m2", L("bbal"));
-    static const char *cn[] = {"fl", "fr", "rl", "rr"};
-    for (int i = 0; i < 4; i++) {
-        std::snprintf(t, sizeof t, "%c_%s", st == 'p' ? 'w' : 't', cn[i]);
-        std::string v = L(t);
-        std::snprintf(t, sizeof t, "wi_t%d", i);
-        put(t, v);
-    }
-}
-
-// ------------------------------------------------------------------ the 2026 Audi's own pages (1.3.7)
-// Its switches: the battery's 24 segments, left to right (green; blue in the overtake zone).
-void au_page(const Reading &r, int soc, bool on)
-{
-    char t[24];
-    for (int i = 0; i < 12; i++) { // 1.4.7: 12 (was 24)
-        bool lit = on && r.soc >= 0 && soc > i * 100 / 12;
-        std::snprintf(t, sizeof t, "au_seg%02d", i);
-        put_flag(t, lit && !g_overtake);
-        std::snprintf(t, sizeof t, "au_sob%02d", i);
-        put_flag(t, lit && g_overtake);
-    }
-}
-
-// ------------------------------------------------------------------ the 2026 Haas's own pages (1.5.3 redesign)
-// Its switches: the battery bar along the bottom (12 pieces, left to right; green, blue in the overtake zone), the
-// revs column (20 lights against the rev limit), the delta's cell (green gaining, red losing); its values: the lap
-// or the session top right, the pit limiter, the intervals to the four cars around (race, SC: the place, the code,
-// the gap: + ahead, - behind).
-void hs_page(const Reading &r, int soc, bool on)
-{
-    char t[32];
-    const char st = g_fps;
-    auto in = [&](const char *states) { return on && st != 0 && std::strchr(states, st) != nullptr; };
-    for (int i = 0; i < 12; i++) {
-        bool lit = on && r.soc >= 0 && soc > i * 100 / 12;
-        std::snprintf(t, sizeof t, "hs_seg%02d", i);
-        put_flag(t, lit && !g_overtake);
-        std::snprintf(t, sizeof t, "hs_sob%02d", i);
-        put_flag(t, lit && g_overtake);
-    }
-    float lim = 13000.f;
-    if (auto me = swofty::live::player(); me && swofty::live::has(*me, SWOFTY_LIVE_HAVE_RPM) && me->rpm_limit > 3000.f)
-        lim = me->rpm_limit;
-    float frac = r.rpm > 0 ? float(r.rpm) / lim : 0.f;
-    for (int i = 0; i < 20; i++) {
-        std::snprintf(t, sizeof t, "hs_rev%02d", i);
-        put_flag(t, on && frac > i / 20.f);
-    }
-    const std::string &d = leaf(g_quali ? "qdelta" : "delta").last;
-    bool dneg = !d.empty() && d[0] == '-' && d != "--.--", dpos = !d.empty() && d[0] == '+';
-    put_flag("hs_dneg", in("rq") && dneg);
-    put_flag("hs_dpos", in("rq") && dpos);
-    // the intervals: two cars ahead and two behind (more on one side at the front or the back of the field)
-    std::string pos[4], code[4], gap[4];
-    int rows = 0;
-    if (in("rs"))
-        if (auto me = swofty::live::player()) {
-            auto o = swofty::live::order();
-            int rk = o.rank_of(me->vehicle), n = int(o.ids.size());
-            auto gap_of = [](const swofty::live::Car &c) -> int {
-                return swofty::live::has(c, SWOFTY_LIVE_HAVE_GAP_AHEAD) && c.gap_ahead_ms != SWOFTY_LIVE_NO_GAP
-                           ? int(c.gap_ahead_ms) : -1;
-            };
-            if (rk >= 0) {
-                int ahead = std::min(rk, std::max(2, 4 - (n - 1 - rk)));
-                std::vector<int> cum(size_t(n), -1);
-                cum[size_t(rk)] = 0;
-                for (int k = rk - 1; k >= 0; k--) {
-                    auto below = swofty::live::car(o.ids[size_t(k + 1)]);
-                    int g = below ? gap_of(*below) : -1;
-                    cum[size_t(k)] = (cum[size_t(k + 1)] >= 0 && g >= 0) ? cum[size_t(k + 1)] + g : -1;
-                }
-                for (int k = rk + 1; k < n; k++) {
-                    auto c = swofty::live::car(o.ids[size_t(k)]);
-                    int g = c ? gap_of(*c) : -1;
-                    cum[size_t(k)] = (cum[size_t(k - 1)] >= 0 && g >= 0) ? cum[size_t(k - 1)] + g : -1;
-                }
-                for (int k = rk - ahead; k < n && rows < 4; k++) {
-                    if (k == rk)
-                        continue;
-                    std::snprintf(t, sizeof t, "P%02d", k + 1);
-                    pos[rows] = t;
-                    code[rows] = car_code(int(o.ids[size_t(k)]));
-                    if (cum[size_t(k)] >= 0)
-                        std::snprintf(t, sizeof t, "%c%.3f", k < rk ? '+' : '-', cum[size_t(k)] / 1000.0);
-                    else
-                        std::snprintf(t, sizeof t, "-");
-                    gap[rows++] = t;
-                }
+    // 2.2.0: the fuel gauge (the McLaren's): segments named by the % they light from, a copy a page, every page's
+    // written every tick (as the battery's)
+    static Leaf *fseg[7][100] = {};
+    static const char fpg[] = {'r', 'q', 's', 'd', 'e', 'p', 't'};
+    if (!fseg[0][0])
+        for (int k = 0; k < 7; k++)
+            for (int pp = 0; pp < 100; pp++) {
+                char n[16];
+                std::snprintf(n, sizeof n, "tp%c_f%02d", fpg[k], pp);
+                fseg[k][pp] = &leaf(n);
             }
-        }
-    for (int i = 0; i < 4; i++) {
-        std::snprintf(t, sizeof t, "hs_ivp%d", i);
-        put(t, pos[i]);
-        std::snprintf(t, sizeof t, "hs_ivc%d", i);
-        put(t, code[i]);
-        std::snprintf(t, sizeof t, "hs_ivg%d", i);
-        put(t, gap[i]);
-        std::snprintf(t, sizeof t, "hs_ivr%d", i);
-        put_flag(t, i < rows);
-    }
-    if (!on)
-        return;
-    const std::string &lap = leaf("lap").last;
-    put("hs_tr", st == 'q' ? leaf("fp_sess").last : "LAP " + (lap.empty() ? std::string("-") : lap));
-    bool lim_on = udp_tap::fresh(udp_tap::g.status_tick) && udp_tap::g.pit_limiter == 1;
-    put("hs_lim", udp_tap::fresh(udp_tap::g.status_tick) ? (lim_on ? "ON" : "OFF") : "-");
+    for (int k = 0; k < 7; k++)
+        for (int pp = 0; pp < 100; pp++)
+            put_flag_one(*fseg[k][pp], on && fpg[k] == st && pct > pp);
 }
-
-// ------------------------------------------------------------------ the 2026 Alpine's own pages (1.3.10)
-// Its switches: the battery column (32 segments, bottom up; green, blue in the overtake zone). (1.4.1: the clock
-// box is the lap time now, the user's choice.)
-void al_page(const Reading &r, int soc, bool on)
-{
-    char t[24];
-    for (int i = 0; i < 16; i++) { // 1.4.7: 16 (was 32)
-        bool lit = on && r.soc >= 0 && soc > i * 100 / 16;
-        std::snprintf(t, sizeof t, "al_seg%02d", i);
-        put_flag(t, lit && !g_overtake);
-        std::snprintf(t, sizeof t, "al_sob%02d", i);
-        put_flag(t, lit && g_overtake);
-    }
-}
-
-// ------------------------------------------------------------------ the 2026 Cadillac's own pages (1.4.2)
-// Its switches: the battery bar (24 segments, left to right; green, blue in the overtake zone), the practice /
-// qualifying sector times' colours (the game's: purple, green, yellow; white until known); its value: the top right
-// (the lap, or the session and its time left).
-void cd_page(const Reading &r, int soc, bool on)
-{
-    char t[32];
-    for (int i = 0; i < 12; i++) { // 1.4.7: 12 (was 24)
-        bool lit = on && r.soc >= 0 && soc > i * 100 / 12;
-        std::snprintf(t, sizeof t, "cd_seg%02d", i);
-        put_flag(t, lit && !g_overtake);
-        std::snprintf(t, sizeof t, "cd_sob%02d", i);
-        put_flag(t, lit && g_overtake);
-    }
-    const bool q = on && g_fps == 'q';
-    static const char tags[] = {'y', 'g', 'p'};
-    for (int i = 0; i < 3; i++) {
-        int col = udp_tap::g.sector_ms[i] > 0 ? int(udp_tap::g.sector_col[i]) : -1;
-        for (int k = 0; k < 3; k++) {
-            std::snprintf(t, sizeof t, "cd_s%d_%c", i + 1, tags[k]);
-            put_flag(t, q && col == k);
-        }
-        std::snprintf(t, sizeof t, "cd_s%d_n", i + 1);
-        put_flag(t, q && (col < 0 || col > 2));
-    }
-    if (!on)
-        return;
-    const std::string &lap = leaf("lap").last;
-    if (g_fps == 'q')
-        put("cd_tr", leaf("fp_sess").last + "  " + leaf("fp_togo").last);
-    else
-        put("cd_tr", "LAP " + (lap.empty() ? std::string("-") : lap));
-}
-
-// ------------------------------------------------------------------ the 2026 Racing Bulls' own pages (1.4.3)
-// Its switches: the battery bar (20 segments, bottom up; green, blue in the overtake zone), the practice /
-// qualifying sector names' boxes in the sector's colour (the game's: purple, green, yellow; grey until known).
-void vc_page(const Reading &r, int soc, bool on)
-{
-    char t[32];
-    for (int i = 0; i < 10; i++) { // 1.4.7: 10 (was 20)
-        bool lit = on && r.soc >= 0 && soc > i * 10;
-        std::snprintf(t, sizeof t, "vc_seg%02d", i);
-        put_flag(t, lit && !g_overtake);
-        std::snprintf(t, sizeof t, "vc_sob%02d", i);
-        put_flag(t, lit && g_overtake);
-    }
-    const bool q = on && g_fps == 'q';
-    static const char tags[] = {'y', 'g', 'p'};
-    for (int i = 0; i < 3; i++) {
-        int col = udp_tap::g.sector_ms[i] > 0 ? int(udp_tap::g.sector_col[i]) : -1;
-        for (int k = 0; k < 3; k++) {
-            std::snprintf(t, sizeof t, "vc_s%d_%c", i + 1, tags[k]);
-            put_flag(t, q && col == k);
-        }
-        std::snprintf(t, sizeof t, "vc_s%d_n", i + 1);
-        put_flag(t, q && (col < 0 || col > 2));
-    }
-}
-
-const char *session_name(int type); // below
-
-bool g_team_was[128] = {}; // 1.4.4: a team's pages showed at the last update
 
 void fp_page(const Reading &r, int soc)
 {
     char t[64];
     const char st = g_fps;
     auto in = [st](const char *states) { return st != 0 && std::strchr(states, st) != nullptr; };
-    // the layout sets (fp_combos.hpp): fp_<states> on while the Ferrari's layout is one of them
-    const bool F = g_team == 'f', MC = g_team == 'm';
-    for (const char *c : kFpCombos)
-        put_flag((std::string("fp_") + c).c_str(), F && in(c));
-    // 1.4.4: a team's switches are set only while its pages show, and once more after to clear them (all eleven
-    // every update built ~150 names and ran ten pages that weren't showing)
-    if (MC || g_team_was['m']) {
-        for (const char *c : kMcCombos)
-            put_flag((std::string("mc_") + c).c_str(), MC && in(c));
-        mc_page(r, soc, MC);
-    }
-    g_team_was['m'] = MC;
-    const bool ME = g_team == 'e';
-    if (ME || g_team_was['e']) {
-        for (const char *c : kMeCombos)
-            put_flag((std::string("me_") + c).c_str(), ME && in(c));
-        me_page(r, soc, ME);
-    }
-    g_team_was['e'] = ME;
-    const bool RB = g_team == 'b';
-    if (RB || g_team_was['b']) {
-        for (const char *c : kRbCombos)
-            put_flag((std::string("rb_") + c).c_str(), RB && in(c));
-        rb_page(r, soc, RB);
-    }
-    g_team_was['b'] = RB;
-    const bool AM = g_team == 'a';
-    if (AM || g_team_was['a']) {
-        for (const char *c : kAmCombos)
-            put_flag((std::string("am_") + c).c_str(), AM && in(c));
-        am_page(r, soc, AM);
-    }
-    g_team_was['a'] = AM;
-    const bool WI = g_team == 'w';
-    if (WI || g_team_was['w']) {
-        for (const char *c : kWiCombos)
-            put_flag((std::string("wi_") + c).c_str(), WI && in(c));
-        wi_page(r, soc, WI);
-    }
-    g_team_was['w'] = WI;
-    const bool AU = g_team == 'u';
-    if (AU || g_team_was['u']) {
-        for (const char *c : kAuCombos)
-            put_flag((std::string("au_") + c).c_str(), AU && in(c));
-        au_page(r, soc, AU);
-    }
-    g_team_was['u'] = AU;
-    const bool HS = g_team == 'h';
-    if (HS || g_team_was['h']) {
-        for (const char *c : kHsCombos)
-            put_flag((std::string("hs_") + c).c_str(), HS && in(c));
-        hs_page(r, soc, HS);
-    }
-    g_team_was['h'] = HS;
-    const bool AL = g_team == 'l';
-    if (AL || g_team_was['l']) {
-        for (const char *c : kAlCombos)
-            put_flag((std::string("al_") + c).c_str(), AL && in(c));
-        al_page(r, soc, AL);
-    }
-    g_team_was['l'] = AL;
-    const bool CD = g_team == 'c';
-    if (CD || g_team_was['c']) {
-        for (const char *c : kCdCombos)
-            put_flag((std::string("cd_") + c).c_str(), CD && in(c));
-        cd_page(r, soc, CD);
-    }
-    g_team_was['c'] = CD;
-    const bool VC = g_team == 'v';
-    if (VC || g_team_was['v']) {
-        for (const char *c : kVcCombos)
-            put_flag((std::string("vc_") + c).c_str(), VC && in(c));
-        vc_page(r, soc, VC);
-    }
-    g_team_was['v'] = VC;
-    if (!g_fp) { // everything Ferrari-only off
-        for (const char *k : {"fp_sec_on", "fp_sec_p", "fp_sec_g", "fp_sec_y", "fp_k_dep", "fp_k_har", "fp_gaps",
-                              "fp_dneg", "fp_dpos", "fp_dnone", "fp_dsc"})
-            put_flag(k, false);
-        for (int i = 0; i < 20; i++) {
-            std::snprintf(t, sizeof t, "fp_seg%02d", i);
-            put_flag(t, false);
-            std::snprintf(t, sizeof t, "fp_sob%02d", i);
-            put_flag(t, false);
-        }
+    tp_page(r, soc); // 2.0.0: the screen's switches
+    if (!g_fp)
         return;
-    }
-    // speed in the setting's unit, revs as a number
-    bool mph = std::string_view(speed_unit) == "mph";
+    // speed in km/h (2.2.9: the speed unit setting is gone: the screens show the game's own speed and unit), revs
     int kmh = r.speed_kmh < 0 ? 0 : r.speed_kmh;
-    put("fp_spd", std::to_string(mph ? int(std::lround(kmh * 0.621371)) : kmh));
+    put("fp_spd", std::to_string(kmh));
     put("fp_rev", std::to_string(r.rpm < 0 ? 0 : r.rpm));
     // the lap alone, laps to go (race) or the session's time left (practice / qualifying)
     put("fp_lap", std::to_string(r.lap >= 0 ? r.lap + 1 : 0));
@@ -1887,12 +1919,6 @@ void fp_page(const Reading &r, int soc)
     // box green gaining, red losing, grey before there is one, yellow under a SC
     const std::string &d = leaf(g_quali ? "qdelta" : "delta").last;
     put("fp_delta", d.empty() ? std::string("--.--") : d);
-    bool dneg = !d.empty() && d[0] == '-' && d != "--.--", dpos = !d.empty() && d[0] == '+';
-    bool dset = F && in("rdq");
-    put_flag("fp_dneg", dset && dneg);
-    put_flag("fp_dpos", dset && dpos);
-    put_flag("fp_dnone", dset && !dneg && !dpos);
-    put_flag("fp_dsc", F && st == 's');
     put("fp_scname", r.sc == 2 ? "VIRTUAL SAFETY CAR" : "SAFETY CAR");
     put("fp_scshort", r.sc == 2 ? "VSC" : "SC"); // 1.4.4: here (was the Aston's page): shared by the team pages
     // the sector just finished and its colour (the game's lap packets: 0 yellow, 1 green, 2 purple): race, car page
@@ -1901,13 +1927,10 @@ void fp_page(const Reading &r, int soc)
         for (int i = 0; i < 3; i++)
             if (udp_tap::g.sector_ms[i] > 0)
                 last = i;
-        bool on = F && in("rd") && last >= 0 && udp_tap::fresh(udp_tap::g.lap_tick);
+        bool on = in("rqdse") && last >= 0 && udp_tap::fresh(udp_tap::g.lap_tick);
         int col = on ? int(udp_tap::g.sector_col[last]) : -1;
         put("fp_sec", on ? "S" + std::to_string(last + 1) : std::string("-"));
-        put_flag("fp_sec_on", on);
-        put_flag("fp_sec_y", on && col == 0);
-        put_flag("fp_sec_g", on && col == 1);
-        put_flag("fp_sec_p", on && col == 2);
+        (void)col;
     }
     // practice / qualifying: the session (FP2, Q1), the laps on these tyres, the best lap
     {
@@ -1918,29 +1941,18 @@ void fp_page(const Reading &r, int soc)
         else if (sn == "ONE-SHOT") sn = "OSQ";
         else if (sn.size() > 4) sn = sn.substr(0, 4);
         put("fp_sess", sn);
+        // 1.5.6: the page's name on the teams that print one (was PRACTICE in qualifying too)
+        const int ty = udp_tap::g.session_type;
+        put("fp_word", ty >= 1 && ty <= 4    ? "PRACTICE"
+                       : ty >= 10 && ty <= 13 ? "SHOOTOUT"
+                       : ty >= 5 && ty <= 14  ? "QUALIFYING"
+                       : ty == 18             ? "TIME TRIAL"
+                                              : "");
         put("fp_stint", r.tyre_age >= 0 ? std::to_string(r.tyre_age) : std::string("-"));
         float best = g_game.best_s > 0.f ? g_game.best_s : g_laps.best_s;
         put("fp_pb", best > 0.f ? laptime(best) : std::string("-:--.---"));
     }
-    // the MGU-K: deploying (blue) or harvesting (red) from the live state's ERS power, nothing when idle
-    {
-        bool dep = false, har = false;
-        if (auto me = swofty::live::player(); me && swofty::live::has(*me, SWOFTY_LIVE_HAVE_ERS_POWER)) {
-            dep = me->ers_deploy > 1000.f;              // W
-            har = !dep && me->ers_harvest_k > 1000.f;   // the MGU-K's own harvest
-        }
-        put_flag("fp_k_dep", F && dep);
-        put_flag("fp_k_har", F && har);
-    }
-    // ERS SOC: the number and 20 segments of 5 %
     put("soc_n", std::to_string(soc));
-    for (int i = 0; i < 20; i++) {
-        std::snprintf(t, sizeof t, "fp_seg%02d", i);
-        bool lit = F && r.soc >= 0 && soc > i * 5;
-        put_flag(t, lit && !g_overtake);
-        std::snprintf(t, sizeof t, "fp_sob%02d", i);
-        put_flag(t, lit && g_overtake); // 1.2.35: blue in the overtake zone
-    }
     // the car ahead and the car behind (race): their codes are code_a / code_b; the gaps with 2 decimals, the car
     // ahead negative and the car behind positive (Ferrari's own signs)
     {
@@ -1950,7 +1962,6 @@ void fp_page(const Reading &r, int soc)
         if (r.gap_b_ms > 0) std::snprintf(t, sizeof t, "+%.2f", r.gap_b_ms / 1000.0);
         else std::snprintf(t, sizeof t, "-");
         put("fp_gap1", t);
-        put_flag("fp_gaps", F && st == 'r');
     }
 }
 
@@ -2017,7 +2028,7 @@ void meme_frame(const Reading &r, int soc)
         if (auto me = swofty::live::player())
             in_pit = swofty::live::in_pit(*me);
         if (!g_quali && r.soc >= 0 && soc >= 80 && !in_pit && since >= 20.0 && g_row_left <= 0.0) {
-            row("K1 IS AVAILABLE", 'b', 3.0);
+            row("K1 IS AVAILABLE", 'f', 3.0);
             since = 0.0;
         }
     }
@@ -2029,6 +2040,7 @@ void meme_frame(const Reading &r, int soc)
             int k = 2 + int(meme_hash(seed) % 4);
             std::snprintf(t, sizeof t, "%d-%d", a + k, b + k);
             put("pw", t);
+            put("fp_pwl", "L" + std::string(t));
         }
         int p = 0;
         if (std::sscanf(leaf("rejoin").last.c_str(), "P%d", &p) == 1) {
@@ -2041,7 +2053,7 @@ void meme_frame(const Reading &r, int soc)
         if (w == "YES" || w == "NO") {
             bool fix = w == "NO"; // the wrong way round
             put("fp_wing", fix ? "YES" : "NO");
-            put_flag("fp_wingfix", g_fps == 'p' && fix);
+            put_flag("fp_wingfix", (g_fps == 'p' || g_fps == 't') && fix);
         }
         static const char *names[] = {"SOFT", "MEDIUM", "HARD", "INTER", "WET"};
         static const char tags[] = {'s', 'm', 'h', 'i', 'w'};
@@ -2116,7 +2128,7 @@ void ip_messages()
             continue;
         ip_link::Car &w = was[i];
         if (i == me) {
-            if (c.stuck) { // the full screen for as long as the nut is stuck, with the time in the box
+            if (c.stuck && bool(pop_pitstop)) { // the full screen for as long as the nut is stuck, with the time in the box
                 char t[32];
                 std::snprintf(t, sizeof t, "IN THE BOX  %.1f s", double(c.box_secs));
                 g_msg_title = "STUCK WHEEL NUT";
@@ -2126,14 +2138,14 @@ void ip_messages()
                 if (!w.stuck)
                     swofty::log("[driver-display] immersive pitstops: the player's stuck wheel nut");
             }
-            if (c.wheel_off && !w.wheel_off) {
+            if (c.wheel_off && !w.wheel_off && bool(pop_pitstop)) {
                 g_msg_title = "WHEEL OFF";
                 g_msg_sub = "";
                 g_msg_tone = 1; // red
                 g_msg_left = 3.0;
                 swofty::log("[driver-display] immersive pitstops: the player's loose wheel came off");
             }
-            if (c.retired && !w.retired) {
+            if (c.retired && !w.retired && bool(pop_dnf)) {
                 g_msg_title = "RETIRED";
                 g_msg_sub = ""; // no reason (1.2.17, the user's choice); Ferrari Mode: MUST BE THE (a part)
                 if (g_meme) {
@@ -2152,20 +2164,20 @@ void ip_messages()
                 // BOX CONFIRMED tag does), not BOX NOW. 1.5.2: in a Ferrari only (2025 or 2026, by its team badge), as
                 // Immersive Pitstops swaps its own calls only there
                 auto fm = g_ip_fmode.load();
-                if (g_team == 'f' && fm && fm())
-                    row("WE ARE CHECKING", 'b', 0.3);
+                if (g_fer && fm && fm()) // 1.5.6: a real Ferrari (not My Team with the Ferrari's pages)
+                    row_if(bool(pop_pitstop), "WE ARE CHECKING", 'f', 0.3);
                 else
-                    row("LOOSE WHEEL  BOX NOW", 'r', 0.3);
+                    row_if(bool(pop_pitstop), "LOOSE WHEEL  BOX NOW", 'r', 0.3);
             }
             if (c.loose && !w.loose)
                 swofty::log("[driver-display] immersive pitstops: the player's loose wheel");
         } else {
             if (c.stuck && !w.stuck) {
-                row("STUCK NUT  " + car_code(i), 'a');
+                row_if(bool(pop_pitstop), "STUCK NUT  " + car_code(i), 'a');
                 swofty::log("[driver-display] immersive pitstops: car %d stuck wheel nut", i);
             }
             if (c.loose && !w.loose) {
-                row("LOOSE WHEEL  " + car_code(i), 'a');
+                row_if(bool(pop_pitstop), "LOOSE WHEEL  " + car_code(i), 'a');
                 swofty::log("[driver-display] immersive pitstops: car %d loose wheel", i);
             }
         }
@@ -2180,20 +2192,24 @@ void race_messages(double dt)
     const char *what = G.format >= 2026 ? "OVERTAKE" : "DRS";
     if (G.drse_seq != se) {
         se = G.drse_seq;
-        g_msg_title = what;
-        g_msg_sub = "ENABLED";
-        g_msg_tone = 6;
-        g_msg_left = 3.0;
+        if (bool(pop_overtake)) {
+            g_msg_title = what;
+            g_msg_sub = "ENABLED";
+            g_msg_tone = 6;
+            g_msg_left = 3.0;
+        }
         swofty::log("[driver-display] event: %s enabled", what);
     }
     if (G.drsd_seq != sd) {
         sd = G.drsd_seq;
-        static const char *why[] = {"WET TRACK", "SAFETY CAR", "RED FLAG", "TOO EARLY IN THE RACE"};
+        static const char *why[] = {"WET TRACK", "SAFETY CAR", "RED FLAG", "TOO EARLY"}; // 2.1.4: 19 letters at most (pop_fit full)
         int rs = G.drsd_reason;
-        g_msg_title = what;
-        g_msg_sub = rs >= 0 && rs < 4 ? std::string("DISABLED: ") + why[rs] : std::string("DISABLED");
-        g_msg_tone = 6;
-        g_msg_left = 3.0;
+        if (bool(pop_overtake)) {
+            g_msg_title = what;
+            g_msg_sub = rs >= 0 && rs < 4 ? std::string("DISABLED: ") + why[rs] : std::string("DISABLED");
+            g_msg_tone = 6;
+            g_msg_left = 3.0;
+        }
         swofty::log("[driver-display] event: %s disabled (reason %d)", what, rs);
     }
     // 1.0.21: start lights, lights out (GO), the fastest lap (the bottom row), retirements and the player's contact
@@ -2208,12 +2224,7 @@ void race_messages(double dt)
         so = G.lgot_seq;
         g_lights = 0;
         g_lights_left = 0.0;
-        if (bool(start_lights)) {
-            g_msg_title = "GO";
-            g_msg_sub = "";
-            g_msg_tone = 8; // green
-            g_msg_left = 1.5;
-        }
+        // 2.2.4: no GO screen (F1 has no green light: the lights go out; the user)
         swofty::log("[driver-display] event: lights out");
     }
     if (g_lights_left > 0.0)
@@ -2234,7 +2245,7 @@ void race_messages(double dt)
         std::snprintf(t, sizeof t, "FASTEST LAP %s %d:%02d.%03d", car_code(G.ftlp_car).c_str(), ms / 60000,
                       ms / 1000 % 60, ms % 1000);
         g_fl_text = t;
-        g_fl_left = 5.0;
+        g_fl_left = bool(pop_fastest) ? 5.0 : 0.0;
         swofty::log("[driver-display] event: %s", t);
     }
     if (g_fl_left > 0.0)
@@ -2244,7 +2255,7 @@ void race_messages(double dt)
     if (G.rtmt_seq != sr) {
         sr = G.rtmt_seq;
         if (G.rtmt_car != me) {
-            row(retired_row(int(G.rtmt_car)), 'a');
+            row_if(bool(pop_retired), retired_row(int(G.rtmt_car)), g_meme ? 'f' : 'w');
             swofty::log("[driver-display] event: car %d retired", int(G.rtmt_car));
         }
     }
@@ -2260,7 +2271,7 @@ void race_messages(double dt)
         if (!udp_events())
             for (int v : out)
                 if (v != mine) {
-                    row(retired_row(v), 'a');
+                    row_if(bool(pop_retired), retired_row(v), g_meme ? 'f' : 'w');
                     swofty::log("[driver-display] race control: car %d retired (no UDP)", v);
                 }
     }
@@ -2287,7 +2298,7 @@ void race_messages(double dt)
             if (g_meme && tag == "BOX CONFIRMED")
                 tag = "WE ARE CHECKING"; // Ferrari Mode (1.2.25)
             if (!tag.empty() && bool(radio_tags))
-                row(tag, t->colour, 4.0);
+                row(tag, g_meme && tag == "WE ARE CHECKING" ? 'f' : t->colour, 4.0);
             swofty::log("[driver-display] radio: %s -> %s", stem.c_str(), tag.empty() ? "(no tag)" : tag.c_str());
         }
     }
@@ -2295,7 +2306,7 @@ void race_messages(double dt)
         scl = G.coll_seq;
         int a = G.coll_a, b = G.coll_b;
         if (a == me || b == me) {
-            row("CONTACT  " + car_code(a == me ? b : a), 'a', 2.5);
+            row_if(bool(pop_contact), "CONTACT  " + car_code(a == me ? b : a), 'a', 2.5);
             swofty::log("[driver-display] event: contact with car %d", a == me ? b : a);
         }
     }
@@ -2346,14 +2357,14 @@ void race_extras(const Reading &r)
         }
     }
     if (bm >= 0 && bm != bm_last) {
-        row("BACKMARKER  " + car_code(bm), 'b');
+        row_if(bool(pop_backmarker), "BACKMARKER  " + car_code(bm), 'b');
         swofty::log("[driver-display] backmarker ahead: car %d", bm);
     }
     bm_last = bm;
     // the final lap: a blue message over the screen as it starts
     static int last_lap = -1;
     int total = udp_tap::g.total_laps;
-    if (race && total > 1 && r.lap >= 0 && r.lap != last_lap && r.lap + 1 == total) {
+    if (race && total > 1 && r.lap >= 0 && r.lap != last_lap && r.lap + 1 == total && bool(pop_final)) {
         g_msg_title = "FINAL LAP";
         g_msg_sub = "";
         g_msg_tone = 9; // white with black text: the white flag of the last lap (NASCAR, IndyCar) (1.1.2)
@@ -2368,7 +2379,7 @@ void race_extras(const Reading &r)
     static int pw_said = -1;
     int lap = r.lap >= 0 ? r.lap + 1 : 0, ideal = sess ? int(G.pit_ideal) : 0, latest = sess ? int(G.pit_latest) : 0;
     if (race && ideal > 0 && latest >= ideal && lap >= ideal && lap <= latest && pw_said != ideal) {
-        row("PIT WINDOW OPEN", 'b');
+        row_if(bool(pop_pitwindow), "PIT WINDOW OPEN", 'b');
         pw_said = ideal;
         swofty::log("[driver-display] pit window open (laps %d-%d)", ideal, latest);
     }
@@ -2376,7 +2387,7 @@ void race_extras(const Reading &r)
     static bool rain_said = false;
     int r10 = sess ? int(G.rain10) : -1, wnow = sess ? int(G.weather) : -1, at = G.forecast_min;
     if (r10 >= 50 && wnow >= 0 && wnow <= 2 && !rain_said) {
-        row((at > 0 ? "RAIN IN " + std::to_string(at) + " MIN  " : std::string("RAIN  ")) + std::to_string(r10) + "%", 'b', 4.0);
+        row_if(bool(pop_rain), (at > 0 ? "RAIN IN " + std::to_string(at) + " MIN  " : std::string("RAIN  ")) + std::to_string(r10) + "%", 'b', 4.0);
         rain_said = true;
         swofty::log("[driver-display] rain forecast: %d%% in %d min", r10, at);
     }
@@ -2389,14 +2400,14 @@ void race_extras(const Reading &r)
         static int fw_said = 0, rw_said = 0;
         int fl = G.dmg_fwl, fr = G.dmg_fwr, fw = fl > fr ? fl : fr, rw = G.dmg_rw;
         if (fw >= 10 && fw >= fw_said + 10) {
-            row("FRONT WING DAMAGE", 'a', 4.0); // (1.1.7: with the L / R % it ran past the row)
+            row_if(bool(pop_damage), "FRONT WING DAMAGE", 'a', 4.0); // (1.1.7: with the L / R % it ran past the row)
             swofty::log("[driver-display] alert: front wing damage %d%% / %d%%", fl, fr);
             fw_said = fw;
         } else if (fw < fw_said) {
             fw_said = fw;
         }
         if (rw >= 10 && rw >= rw_said + 10) {
-            row("REAR WING DAMAGE", 'a', 4.0);
+            row_if(bool(pop_damage), "REAR WING DAMAGE", 'a', 4.0);
             swofty::log("[driver-display] alert: rear wing damage %d%%", rw);
             rw_said = rw;
         } else if (rw < rw_said) {
@@ -2412,7 +2423,7 @@ void race_extras(const Reading &r)
             if (w < 0.f)
                 continue;
             if (w > 75.f && !said[i]) {
-                row(std::string("TYRE WEAR  ") + cn[i] + "  " + std::to_string(int(std::lround(w))) + "%", 'a', 4.0);
+                row_if(bool(pop_tyrewear), std::string("TYRE WEAR  ") + cn[i] + "  " + std::to_string(int(std::lround(w))) + "%", 'a', 4.0);
                 swofty::log("[driver-display] alert: tyre wear %s %.0f%%", cn[i], double(w));
                 said[i] = true;
             } else if (w < 20.f) {
@@ -2434,9 +2445,9 @@ void race_extras(const Reading &r)
             if (*st == said[i])
                 continue;
             if (*st == td::State::punctured)
-                row(std::string(td::name(w)) + " SLOW PUNCTURE", 'a', 5.0);
+                row_if(bool(pop_puncture), std::string(td::name(w)) + " SLOW PUNCTURE", 'a', 5.0);
             else if (*st == td::State::burst)
-                row(std::string(td::name(w)) + " FULL PUNCTURE", 'r', 5.0);
+                row_if(bool(pop_puncture), std::string(td::name(w)) + " FULL PUNCTURE", 'r', 5.0);
             swofty::log("[driver-display] alert: %s tyre %s (was %s), deflation %.2f", td::name(w), td::name(*st),
                         td::name(said[i]), double(td::deflation(*me, w).value_or(0.f)));
             said[i] = *st;
@@ -2470,10 +2481,10 @@ void race_extras(const Reading &r)
                 int added = now & ~was, gone = was & ~now;
                 if (added) {
                     auto [txt, n] = list(added);
-                    row(std::string(n > 1 ? "YELLOW SECTORS" : "YELLOW SECTOR") + txt, 'a', 4.0);
+                    row_if(bool(pop_sectors), std::string(n > 1 ? "YELLOW SECTORS" : "YELLOW SECTOR") + txt, 'a', 4.0);
                 } else if (gone) {
                     auto [txt, n] = list(gone);
-                    row(std::string(n > 1 ? "SECTORS" : "SECTOR") + txt + " CLEAR", 'b');
+                    row_if(bool(pop_sectors), std::string(n > 1 ? "SECTORS" : "SECTOR") + txt + " CLEAR", 'g');
                 }
                 swofty::log("[driver-display] yellow sectors 0x%x -> 0x%x", was, now);
             }
@@ -2727,23 +2738,31 @@ void popups(const Reading &r, const std::string &mode, double dt)
 {
     static int last_mode = -2;
     if (r.ers_mode != last_mode) {
-        if (last_mode >= 0 && r.ers_mode >= 0)
+        // 2.3.2: the ERS mode pop-up (as up to 2.0.0) when the Popups setting has it on; off by default (2.0.1: overtake is
+        // used all the time, it filled the screen)
+        if (last_mode >= 0 && r.ers_mode >= 0 && bool(pop_ers))
             pop("ERS MODE", mode);
         swofty::log("[driver-display] ERS mode %d -> %d", last_mode, r.ers_mode);
         last_mode = r.ers_mode;
     }
     // the settings only the game's UDP packets carry: a change pops up, as on Wheel Dash and a real wheel
     static int last_mix = -1, last_bbal = -1, last_diff = -1;
+    // 2.2.4: none in the pit lane: the game changes the diff and brake bias there itself (the full screen pit
+    // limiter hid it; on a screen with its flags in a panel the pop-ups came up over the page)
+    bool pit_lane = false;
+    if (auto me = swofty::live::player())
+        pit_lane = swofty::live::in_pit(*me);
+    pit_lane = pit_lane || (udp_tap::fresh(udp_tap::g.status_tick) && !udp_tap::g.from_launcher && udp_tap::g.pit_limiter == 1);
     if (udp_tap::fresh(udp_tap::g.status_tick)) {
         int mix = udp_tap::g.mix, bbal = udp_tap::g.bbal;
-        if (last_mix >= 0 && mix != last_mix) pop("FUEL MIX", mix_name(mix));
-        if (last_bbal >= 0 && bbal != last_bbal) pop("BRAKE BIAS", std::to_string(bbal) + ".0");
+        if (last_mix >= 0 && mix != last_mix && !pit_lane && bool(pop_settings)) pop("FUEL MIX", mix_name(mix));
+        if (last_bbal >= 0 && bbal != last_bbal && !pit_lane && bool(pop_settings)) pop("BRAKE BIAS", std::to_string(bbal) + ".0");
         last_mix = mix;
         last_bbal = bbal;
     }
     if (udp_tap::fresh(udp_tap::g.setup_tick)) {
         int diff = udp_tap::g.diff;
-        if (last_diff >= 0 && diff != last_diff) pop("DIFF", std::to_string(diff) + "%");
+        if (last_diff >= 0 && diff != last_diff && !pit_lane && bool(pop_settings)) pop("DIFF", std::to_string(diff) + "%");
         last_diff = diff;
     }
     if (g_pop_left > 0.0)
@@ -2769,15 +2788,21 @@ void popups(const Reading &r, const std::string &mode, double dt)
     }
     if (full_left > 0.0)
         full_left -= dt;
-    bool full = kind != 0 && (std::string_view(flag_screen) == "full" || full_left > 0.0);
+    // 2.3.1: a flag's screen its setting may turn off (the SC pages, the strip and the rest still follow the flag)
+    const bool flag_on = kind == 1 ? bool(pop_red) : (kind == 2 || kind == 3) ? bool(pop_sc) : kind == 4 ? bool(pop_formation)
+                       : kind == 5 ? bool(pop_yellow) : kind == 6 ? bool(pop_blue) : true;
+    bool full = kind != 0 && full_left > 0.0 && flag_on; // 2.2.9: always brief (the setting is gone)
     // the return to green: when a caution (safety car, VSC, yellow) that was out for a second or more clears, a
     // green flag flashes over the whole screen for 3 s. The game's yellows flicker (a 66 ms yellow in a 0.4.2 log)
     // and a VSC ends VSC -> yellow -> green within 0.2 s, so a gap of under 0.5 s inside a caution counts as the
     // same caution, and a caution shorter than 1 s gives no green.
     static double caution_for = 0.0, clear_for = 0.0, green_left = 0.0;
+    static bool caution_fcy = false; // 2.0.1: the caution had a SC / VSC (the mode switch's GREEN)
     bool caution = kind == 2 || kind == 3 || kind == 5;
     if (caution) {
         caution_for += dt;
+        if (kind == 2 || kind == 3)
+            caution_fcy = true;
         clear_for = 0.0;
         green_left = 0.0;
     } else {
@@ -2785,9 +2810,12 @@ void popups(const Reading &r, const std::string &mode, double dt)
         if (kind == 1 || kind == 4) { // a red flag or a formation lap: no green after it
             caution_for = 0.0;
         } else if (clear_for >= 0.5) { // clear for 0.5 s: not a flicker
-            if (caution_for >= 1.0)
+            if (caution_for >= 1.0) {
                 green_left = 3.0;
+                g_green_fcy = caution_fcy;
+            }
             caution_for = 0.0;
+            caution_fcy = false;
         }
         if (green_left > 0.0)
             green_left -= dt;
@@ -2808,13 +2836,13 @@ void popups(const Reading &r, const std::string &mode, double dt)
     bool sc_out = kind == 2 || kind == 3;
     if (!sc_out)
         sc_ending = false;
-    if (sc_out && g_sc_slow_rise) {
+    if (sc_out && g_sc_slow_rise && bool(pop_slow)) {
         char d[32];
         std::snprintf(d, sizeof d, "DELTA %+.2f", double(udp_tap::g.sc_delta));
         warn(d, "SLOW DOWN");
     }
     g_sc_slow_rise = false;
-    if (green_left > 0.0 && (kind == 0 || kind == 6)) {
+    if (green_left > 0.0 && (kind == 0 || kind == 6) && bool(pop_green)) {
         kind = 8;
         full = true;
     }
@@ -2824,7 +2852,7 @@ void popups(const Reading &r, const std::string &mode, double dt)
     // telemetry has no limiter.
     bool limiter = udp_tap::fresh(udp_tap::g.status_tick) && !udp_tap::g.from_launcher && udp_tap::g.pit_limiter == 1;
     int flag_kind = kind;
-    if (limiter) {
+    if (limiter && bool(pop_limiter)) {
         kind = 7;
         full = true;
     }
@@ -2874,40 +2902,98 @@ void popups(const Reading &r, const std::string &mode, double dt)
     // the green flag flashes (the blink of the strip along the top edge)
     static double green_blink = 0.0;
     green_blink = kind == 8 ? green_blink + dt : 0.0;
+    const bool mode_full = full; // 2.0.1: before the flash
     if (kind == 8 && std::fmod(green_blink, 0.6) >= 0.4)
         full = false;
-    put_flag("full_red", full && tone == 1);
-    put_flag("full_amber", full && (tone == 2 || tone == 3 || tone == 4));
-    put_flag("full_yellow", full && tone == 5);
-    put_flag("full_blue", full && tone == 6);
-    put_flag("full_green", full && tone == 8);
-    put_flag("full_white", full && tone == 9);
+    // 2.2.4: the grid screens (the teams' own designs) show no full screen flags (the user): a red flag, a blue flag
+    // and (with no mode switch of the team's own) the green after a SC / VSC are steady alerts in the pop-up panel;
+    // a SC / VSC goes straight to the screen's SC pages; yellow and clear sectors have their alerts already. The
+    // Ferrari's MODE switch (mode_full, above) still shows. The formation lap, limiter, penalties, warnings and the
+    // chequered flag keep their screens.
+    if (scr_grid() && (kind == 1 || kind == 2 || kind == 3 || kind == 5 || kind == 6 || kind == 8)) {
+        full = false;
+        if (kind == 1)
+            row_if(bool(pop_red), "RED FLAG", 'r', 0.3);
+        else if (kind == 6)
+            row_if(bool(pop_blue), "BLUE FLAG", 'f', 0.3);
+        else if (kind == 8 && !scr_id("ferrari"))
+            row_if(bool(pop_green), "GREEN FLAG", 'g', 0.3);
+    }
+    // 2.2.9: the formation lap, retirement, final lap and chequered flag over the whole screen (the user) on a screen
+    // with its own flag area; its flag area's copies stay off for them
+    const bool whole = full && g_has_whole &&
+                       (kind == 4 || kind == 10 || (kind == 11 && (g_msg_title == "FINAL LAP" || g_msg_title == "RETIRED")));
+    const bool fa_full = full && !whole;
+    put_flag("full_red", fa_full && tone == 1);
+    put_flag("full_amber", fa_full && (tone == 2 || tone == 3 || tone == 4));
+    // 2.0.1: a screen's own mode switch pop-up over the flag screen: MODE | SC / VSC (yellow), RED (red), GREEN
+    // (green, the restart after a SC / VSC); steady (not the green screen's flash)
+    if (scr_id("ferrari")) { // 2.1.1: the Ferrari screen's own pop-up
+        const bool mode_on = mode_full && (kind == 1 || kind == 2 || kind == 3 || (kind == 8 && g_green_fcy));
+        const char mc = kind == 1 ? 'r' : kind == 8 ? 'g' : 'y';
+        put_flag("full_mode", mode_on);
+        put_flag("full_mode_y", mode_on && mc == 'y');
+        put_flag("full_mode_r", mode_on && mc == 'r');
+        put_flag("full_mode_g", mode_on && mc == 'g');
+        put_flag("full_mode_light", mode_on && mc == 'r');           // white on red
+        put_flag("full_mode_dark_b", mode_on && mc != 'r' && kind != 8); // black on yellow: SC / VSC
+        put_flag("full_mode_dark_s", mode_on && kind == 8);           // GREEN: five letters, smaller
+        put_flag("full_mode_dark", mode_on && mc != 'r');             // 2.0.5: black text, one size
+        if (mode_on)
+            put("full_mode_val", kind == 1 ? "RED" : kind == 8 ? "GREEN" : kind == 3 ? "VSC" : "SC");
+    }
+    put_flag("full_yellow", fa_full && tone == 5);
+    put_flag("full_blue", fa_full && tone == 6);
+    put_flag("full_green", fa_full && tone == 8);
+    put_flag("full_white", fa_full && tone == 9);
     put_flag("lim_light", full && kind == 7 && (tone == 1 || tone == 6));
     put_flag("lim_dark", full && kind == 7 && tone >= 2 && tone <= 5);
-    put_flag("full_chq", full && tone == 10);
-    put_flag("full_black", full && tone == 12);
-    put_flag("full_dark", full && ((tone >= 2 && tone <= 5) || tone == 9)); // black text on amber, yellow, white
-    put_flag("full_light", full && (tone == 1 || tone == 6 || tone == 8 || tone == 12)); // white on red, blue, green, black
-    put_flag("full_chq_text", full && tone == 10); // the chequered flag's own (lower) title and line
+    put_flag("full_chq", fa_full && tone == 10);
+    put_flag("full_black", fa_full && tone == 12);
+    put_flag("full_dark", fa_full && ((tone >= 2 && tone <= 5) || tone == 9)); // black text on amber, yellow, white
+    { // 1.6.7: NO OVERTAKING on a dark-writing screen is a black picture, the live subtitle off for it
+        const bool dark = fa_full && ((tone >= 2 && tone <= 5) || tone == 9);
+        const bool noot = dark && kind >= 1 && kind <= 8 && std::strcmp(subs[kind], "NO OVERTAKING") == 0;
+        put_flag("full_noot", noot);
+        put_flag("full_sub_dark", dark && !noot);
+    }
+    put_flag("full_light", fa_full && (tone == 1 || tone == 6 || tone == 8 || tone == 12)); // white on red, blue, green, black
+    put_flag("full_chq_text", fa_full && tone == 10); // the chequered flag's own (lower) title and line
+    if (g_has_whole) {
+        put_flag("fullw_red", whole && tone == 1);
+        put_flag("fullw_amber", whole && (tone == 2 || tone == 3 || tone == 4));
+        put_flag("fullw_chq", whole && tone == 10);
+        put_flag("fullw_black", whole && tone == 12);
+        put_flag("fullw_dark", whole && ((tone >= 2 && tone <= 5) || tone == 9));
+        put_flag("fullw_light", whole && (tone == 1 || tone == 6 || tone == 8 || tone == 12));
+        put_flag("fullw_chq_text", whole && tone == 10);
+    }
     // after the flag screen, the background takes a tone for as long as a full course caution is out: dark amber
     // under a safety car / VSC, dark red under a red flag
-    put_flag("tint_sc", !full && (kind == 2 || kind == 3));
+    if (scr_classic()) put_flag("tint_sc", !full && (kind == 2 || kind == 3));  // 2.1.0: the classic screen's
     // 1.2.0: on the race page the safety car layout takes the bar's place (PIT NOW, what is out, the SC delta; the
     // bottom row stays the race layout's); the car and pit pages keep the bar
     bool fcy = !full && (flag_kind == 2 || flag_kind == 3);
     g_fcy = fcy;
     g_sc_scr = fcy && g_page == 0 && !g_quali;
-    put_flag("sc_scr", g_sc_scr);
+    if (scr_classic()) put_flag("sc_scr", g_sc_scr);  // 2.1.0: the classic screen's
     // the yellow safety car screen (1.2.0, the user's mock-up): SC / VSC DELTA (the game's safetyCarDelta: + is
     // above the delta), the gear and speed, the estimated pit exit position; SAFETY CAR IN THIS LAP / VSC ENDING
     // across the bottom row as the game says it is ending (SLOW DOWN stays the full screen warning)
-    put_flag("sc_lbl_s", g_sc_scr && flag_kind == 2);
-    put_flag("sc_lbl_v", g_sc_scr && flag_kind == 3);
+    if (scr_classic()) put_flag("sc_lbl_v", g_sc_scr && flag_kind == 3);  // 2.1.0: the classic screen's
+    if (scr_classic()) put_flag("sc_lbl_s", g_sc_scr && flag_kind == 2);  // 2.1.0: the classic screen's
     {
         static bool ending_said = false;
         if (g_sc_scr && sc_ending && !ending_said)
-            row(flag_kind == 2 ? "SAFETY CAR IN THIS LAP" : "VSC ENDING", 'a', 5.0);
+            row_if(bool(pop_sc), flag_kind == 2 ? "SAFETY CAR IN THIS LAP" : "VSC ENDING", 'a', 5.0);
         ending_said = fcy && sc_ending;
+    }
+    { // 2.2.0: the SC delta on every page under a SC / VSC (the McLaren's panel), three decimals
+        auto &G = udp_tap::g;
+        char d3[16] = "-";
+        if (fcy && udp_tap::fresh(G.lap_tick) && !G.from_launcher)
+            std::snprintf(d3, sizeof d3, "%+.3f", double(G.sc_delta));
+        put("fp_scd", d3);
     }
     if (g_sc_scr) {
         auto &G = udp_tap::g;
@@ -2927,23 +3013,58 @@ void popups(const Reading &r, const std::string &mode, double dt)
         }
     }
     bool bar = fcy && !g_sc_scr;
-    put_flag("sc_bar", bar);
-    bool flb = !full && !bar && g_fl_left > 0.0;
+    // 2.0.1: the fastest lap and race messages show under a SC too (over the bar, which comes back after them)
+    bool flb = !full && g_fl_left > 0.0;
     put_flag("fl_bar", flb);
     if (flb)
         put("fl_text", g_fl_text);
-    bool rowb = !full && !bar && !flb && g_row_left > 0.0;
-    put_flag("row_blue", rowb && g_row_colour == 'b');
+        // 2.2.3: in two lines for a screen's own alert panel: FASTEST LAP over the driver and the time
+        put("fl_l1", "FASTEST LAP");
+        put("fl_l2", g_fl_text.size() > 12 ? g_fl_text.substr(12) : std::string(" "));
+    bool rowb = !full && !flb && g_row_left > 0.0;
+    put_flag("sc_bar", bar && !flb && !rowb);
+    put_flag("row_blue", rowb && g_row_colour == 'f');
     put_flag("row_amber", rowb && g_row_colour == 'a');
     put_flag("row_red", rowb && g_row_colour == 'r');
-    put_flag("row_light", rowb && (g_row_colour == 'b' || g_row_colour == 'r'));
-    put_flag("row_dark", rowb && g_row_colour == 'a');
-    if (rowb)
+    put_flag("row_white", rowb && g_row_colour == 'w');
+    put_flag("row_green", rowb && g_row_colour == 'g');
+    const bool row_lt = g_row_colour == 'f' || g_row_colour == 'r'; // white text on blue and red, black on the rest
+    put_flag("row_light", rowb && row_lt);
+    put_flag("row_dark", rowb && !row_lt);
+    if (rowb) {
         put("row_text", g_row_text);
+        // 2.0.1: in two lines for a screen's two-line alert (RETIRED / NOR): split at a double space, else at the
+        // space nearest the middle
+        std::string a = g_row_text, b;
+        size_t cut = a.find("  ");
+        if (cut == std::string::npos) {
+            size_t best = std::string::npos;
+            for (size_t i = 0; i < a.size(); i++)
+                if (a[i] == ' ' && (best == std::string::npos ||
+                                    std::abs(int(i) * 2 - int(a.size())) < std::abs(int(best) * 2 - int(a.size()))))
+                    best = i;
+            cut = best;
+        }
+        if (cut != std::string::npos) {
+            b = a.substr(cut);
+            a = a.substr(0, cut);
+            while (!b.empty() && b[0] == ' ')
+                b.erase(0, 1);
+        }
+        put("row_l1", a);
+        put("row_l2", b.empty() ? std::string(" ") : b);
+        g_row_big = std::max(a.size(), b.size()) <= 7; // the big size fits seven letters a line
+    }
+    // 2.0.1: a two-line alert's size (big: RETIRED / NOR; small for longer lines)
+    for (const char *tone : {"light", "dark"}) {
+        const bool tv = rowb && (tone[0] == 'l' ? row_lt : !row_lt);
+        put_flag((std::string("row_") + tone + "_b").c_str(), tv && g_row_big);
+        put_flag((std::string("row_") + tone + "_s").c_str(), tv && !g_row_big);
+    }
     if (bar)
         put("sc_bar_text", g_sc_slow ? "SLOW DOWN" : flag_kind == 2 ? (sc_ending ? "SC IN THIS LAP" : "SAFETY CAR")
                                                                : (sc_ending ? "VSC ENDING" : "VSC"));
-    put_flag("tint_red", !full && kind == 1);
+    if (scr_classic()) put_flag("tint_red", !full && kind == 1);  // 2.1.0: the classic screen's
     bool on = g_pop_left > 0.0;
     if (on) {
         put("pop_title", g_pop_title);
@@ -2954,6 +3075,15 @@ void popups(const Reading &r, const std::string &mode, double dt)
     put_flag("pop_red", on && g_pop_colour == 'r');
     put_flag("pop_dark", on && g_pop_colour == 'a');  // black text on amber
     put_flag("pop_light", on && g_pop_colour != 'a'); // white on blue and red
+    // 2.0.1: a full-screen pop-up's sizes: the title big up to eight letters, the value up to six
+    for (const char *tone : {"light", "dark"}) {
+        const bool tv = on && (tone[0] == 'l' ? g_pop_colour != 'a' : g_pop_colour == 'a');
+        const bool tb = g_pop_title.size() <= 8, vb = g_pop_value.size() <= 6;
+        put_flag((std::string("pop_") + tone + "_tb").c_str(), tv && tb);
+        put_flag((std::string("pop_") + tone + "_ts").c_str(), tv && !tb);
+        put_flag((std::string("pop_") + tone + "_vb").c_str(), tv && vb);
+        put_flag((std::string("pop_") + tone + "_vs").c_str(), tv && !vb);
+    }
     g_pop_on = on;
 
     // the flag strip across the top of the screen, blinking: yellow for a yellow (also under SC / VSC), blue for
@@ -3048,8 +3178,17 @@ void car_page(const Reading &r)
     } parts[] = {{"fwl", udp_tap::g.dmg_fwl},     {"fwr", udp_tap::g.dmg_fwr},       {"rw", udp_tap::g.dmg_rw},
                  {"floor", udp_tap::g.dmg_floor}, {"diff", udp_tap::g.dmg_diffuser}, {"side", udp_tap::g.dmg_sidepod},
                  {"gbox", udp_tap::g.dmg_gearbox}};
-    for (auto &p : parts)
-        colour(p.key, dmg, band(p.v));
+    for (auto &p : parts) {
+        // 2.0.7: the gearbox value is its wear (it builds over a career season: amber at 20 % showed it broken with
+        // nothing wrong): amber from 50 %, red from 80 %
+        const bool gb = std::strcmp(p.key, "gbox") == 0;
+        colour(p.key, dmg, gb ? (p.v >= 80 ? 2 : p.v >= 50 ? 1 : 0) : band(p.v));
+        static int gb_logged = -100;
+        if (gb && dmg && std::abs(p.v - gb_logged) >= 5) {
+            swofty::log("[driver-display] gearbox wear %d%%", p.v);
+            gb_logged = p.v;
+        }
+    }
     // the engine by its temperature (1.0.13; it was the damage packet's engineDamage, whose place in the 2026 pack's
     // packet isn't known: it showed amber with nothing wrong). Green under 130 C, amber from 130, red from 150
     // (1.0.14, the user's limits)
@@ -3132,8 +3271,9 @@ void pit_page(const Reading &r)
     if (ideal > 0 && latest >= ideal) std::snprintf(t, sizeof t, "%d-%d", ideal, latest);
     else std::snprintf(t, sizeof t, "-");
     put("pw", t);
-    put_flag("pw_g", on_page(2, open));
-    put_flag("pw_n", on_page(2, !open));
+    if (scr_classic()) put_flag("pw_n", on_page(2, !open));  // 2.1.0: the classic screen's
+    if (scr_classic()) put_flag("pw_g", on_page(2, open));  // 2.1.0: the classic screen's
+    put("fp_pwl", t[0] == '-' ? std::string("-") : "L" + std::string(t)); // 2.0.1: L22-25 (the Ferrari's pit window)
     // the rejoin position if the car pitted now
     if (sess && G.pit_rejoin > 0) std::snprintf(t, sizeof t, "P%02d", int(G.pit_rejoin));
     else std::snprintf(t, sizeof t, "-");
@@ -3185,6 +3325,16 @@ void pit_page(const Reading &r)
         }
     }
     put("tyre", name);
+    { // 2.2.3: the game's suggested gear (the training assist: the car telemetry packet's last byte, 1-8, 0 off),
+      // shown small beside the gear (2.2.5), logged as it turns on / off
+        static int logged = -2;
+        const int sg = udp_tap::fresh(udp_tap::g.tel_tick) ? int(udp_tap::g.suggested_gear) : -1;
+        put("sgear", sg > 0 ? std::to_string(sg) : std::string(" "));
+        if (sg != logged && (sg <= 0 || logged <= 0)) { // its turning on / off, not every change
+            swofty::log("[driver-display] suggested gear: %s", sg > 0 ? "given (the assist is on)" : sg == 0 ? "none (the assist is off)" : "no telemetry");
+            logged = sg;
+        }
+    }
     static const char tys[] = {'s', 'm', 'h', 'i', 'w'};
     for (char c : tys) {
         char k[8];
@@ -3208,10 +3358,6 @@ void pit_page(const Reading &r)
     }
     // 1.2.22: the Ferrari pit page's REPAIR WING: yes once the front wing's damage is in the red band
     put("fp_wing", wing == 'r' ? "YES" : (wing == 'g' || wing == 'a') ? "NO" : "-");
-    put_flag("fp_wingfix", g_team == 'f' && g_fps == 'p' && wing == 'r');
-    put_flag("mc_wing_yes", g_team == 'm' && g_fps == 'p' && wing == 'r'); // 1.2.27: the McLaren's, orange
-    put_flag("mc_wing_no", g_team == 'm' && g_fps == 'p' && wing != 'r');
-    put_flag("me_wing_yes", g_team == 'e' && g_fps == 'p' && wing == 'r'); // 1.2.31: the Mercedes's cell orange
     // tyre wear per corner, by the wear limits in the settings
     static const char *corners[] = {"fl", "fr", "rl", "rr"};
     for (int i = 0; i < 4; i++) {
@@ -3234,7 +3380,7 @@ void pit_page(const Reading &r)
     if (stop > 0) std::snprintf(t, sizeof t, "%.2f", stop / 1000.0);
     else std::snprintf(t, sizeof t, "-");
     put("pst", t);
-    put_flag("pst_on", on_page(2, stop > 0));
+    if (scr_classic()) put_flag("pst_on", on_page(2, stop > 0));  // 2.1.0: the classic screen's
 }
 
 // ------------------------------------------------------------------ DRS / straight mode, overtake
@@ -3256,17 +3402,29 @@ void aero(double dt)
     bool tel = udp_tap::fresh(udp_tap::g.tel_tick);
     char colour = 0;
     std::string badge;
+    { // 2.0.15: the straight mode states as the telemetry gives them (the box never turned purple in 2.0.14)
+        static int la = -9, lv = -9, lt = -9, ly = -9;
+        int a = udp_tap::g.st_active, v = udp_tap::g.st_available;
+        if (a != la || v != lv || int(t2) != lt || int(y2026) != ly) {
+            swofty::log("[driver-display] straight mode: 2026 packet %s, 2026 rules %d, active %d available %d distance %d",
+                        t2 ? "arriving" : "not arriving", int(y2026), a, v, int(udp_tap::g.st_distance));
+            la = a;
+            lv = v;
+            lt = int(t2);
+            ly = int(y2026);
+        }
+    }
     if (y2026 && t2) {
         int dist = udp_tap::g.st_distance;
         if (udp_tap::g.st_active == 1) {
             colour = 'p';
-            badge = "STRAIGHT ACTIVE";
+            badge = "STRAIGHT"; // 2.1.3: one word on every screen (the colour says active / ready)
         } else if (udp_tap::g.st_available == 1) {
             colour = 'g';
-            badge = "STRAIGHT READY";
+            badge = "STRAIGHT";
         } else if (dist >= 0 && dist <= 300) {
             colour = 'n';
-            badge = "STRAIGHT " + std::to_string(dist) + "m"; // counts down to 0 as the zone comes
+            badge = "STRAIGHT"; // (2.1.2 and before: the metres to the zone, too long for the classic box)
         }
     } else if (!y2026) {
         bool open = tel && udp_tap::g.drs_open == 1, allowed = status && udp_tap::g.drs_allowed == 1;
@@ -3285,34 +3443,18 @@ void aero(double dt)
     put("badge_text", badge);
     // an empty grey outline before the zone, green fill when ready, purple (the game's colour) when active
     mid = mid && !g_sc_scr; // 1.2.0: the safety car screen has the lap there
-    put_flag("badge_n", mid && colour == 'n');
-    put_flag("badge_g", mid && colour == 'g' && !g_fp);
-    put_flag("badge_p", mid && colour == 'p' && !g_fp);
+    if (scr_classic()) put_flag("badge_p", mid && colour == 'p'); // 2.1.0: g_fp is set for every car now  // 2.1.0: the classic screen's
+    if (scr_classic()) put_flag("badge_g", mid && colour == 'g'); // 2.1.0: g_fp is set for every car now  // 2.1.0: the classic screen's
+    if (scr_classic()) put_flag("badge_n", mid && colour == 'n');  // 2.1.0: the classic screen's
     // 1.2.22: the Ferrari pages' mode bar: the badge's text on its colour (purple active, green ready, grey near)
     bool tm = g_fp && !badge.empty() && badge != "-";
     // 1.2.35: the team pages' badge says STRAIGHT MODE whatever the game's text (STRAIGHT ACTIVE, STRAIGHT 120M
     // overflowed the boxes), purple while it's active, grey otherwise (the user's choice)
     put("tm_badge", badge.rfind("STRAIGHT", 0) == 0 ? std::string("STRAIGHT") : badge); // 1.2.41: one word (the user)
-    for (char tc : {'f', 'm', 'e', 'b', 'a', 'w', 'u', 'h', 'l', 'c', 'v'}) {
-        bool on = tm && g_team == tc;
-        std::string p = tc == 'f'   ? "fp_mode"
-                        : tc == 'm' ? "mc_mode"
-                        : tc == 'e' ? "me_mode"
-                        : tc == 'b' ? "rb_mode"
-                        : tc == 'a' ? "am_mode"
-                        : tc == 'w' ? "wi_mode"
-                        : tc == 'u' ? "au_mode"
-                        : tc == 'h' ? "hs_mode"
-                        : tc == 'l' ? "al_mode"
-                        : tc == 'c' ? "cd_mode"
-                                    : "vc_mode";
-        put_flag(p.c_str(), on);
-        put_flag((p + "_p").c_str(), on && colour == 'p');
-        put_flag((p + "_g").c_str(), false);
-        put_flag((p + "_n").c_str(), on && colour != 'p');
-    }
-    put_flag("badge_dark", mid && colour == 'g');
-    put_flag("badge_light", mid && (colour == 'n' || colour == 'p'));
+    if (scr_classic()) put_flag("badge_light", mid && (colour == 'n' || colour == 'p'));  // 2.1.0: the classic screen's
+    if (scr_classic()) put_flag("badge_dark", mid && colour == 'g');  // 2.1.0: the classic screen's
+    (void)tm; // 2.0.0: the screen's mode box is tp<page>_md_<p|n> (g_tp_mode)
+    g_tp_mode = colour == 'p'; // 1.6.0: the team pages' straight mode box
     (void)panel;
 
     (void)dt;
@@ -3328,6 +3470,7 @@ void tap_frame(double dt, void *); // below
 void on_frame(double dt, void *)
 {
     tap_frame(dt, nullptr); // 1.4.4: one frame callback (the tap's retries were a second)
+    dd_cfg::poll(dt); // 2.0.6: the page's config.json, every 2 s
     since += dt;
     if (since < 0.05) // 20 Hz
         return;
@@ -3336,8 +3479,7 @@ void on_frame(double dt, void *)
     g_sets_left = kSetsPerTick;       // 1.2.36
     since = 0.0;
     {
-        // a team's own pages (1.2.18 the 2026 Ferrari, 1.2.27 the 2026 McLaren): by the car's team badge, while the
-        // team pages setting is on
+        // the car's team, by its badge (logged, for the Ferrari Mode calls)
         char team = 0;
         if (auto me = swofty::live::player())
             if (auto key = swofty::live::team_badge(me->vehicle)) {
@@ -3349,7 +3491,8 @@ void on_frame(double dt, void *)
                 // 1.3.2: the 2025 cars too. The game's badge keys (overrides.osd.timing_tower.team_badges_hud): the
                 // 2025 teams plain (ferrari, red_bull, aston_martin), the 2026 ones with _26; matched without it
                 std::string k = *key;
-                if (k.size() > 3 && k.compare(k.size() - 3, 3, "_26") == 0)
+                g_car26 = k.size() > 3 && k.compare(k.size() - 3, 3, "_26") == 0; // 2.0.14: the compound file's year
+                if (g_car26)
                     k.resize(k.size() - 3);
                 team = k == "ferrari"    ? 'f'
                        : k == "mclaren"  ? 'm'
@@ -3365,24 +3508,10 @@ void on_frame(double dt, void *)
                        : (k == "alphatauri" || k == "racing_bulls" || k == "tororosso") ? 'v' // 1.4.3
                        : 0;
             }
-        // 1.3.0: the team pages are always on (the Team pages setting is gone)
-        if (team != g_team) {
-            swofty::log("[driver-display] team pages: %s", team == 'f'   ? "Ferrari"
-                                                           : team == 'm' ? "McLaren"
-                                                           : team == 'e' ? "Mercedes"
-                                                           : team == 'b' ? "Red Bull"
-                                                           : team == 'a' ? "Aston Martin"
-                                                           : team == 'w' ? "Williams"
-                                                           : team == 'u' ? "Audi"
-                                                           : team == 'h' ? "Haas"
-                                                           : team == 'l' ? "Alpine"
-                                                           : team == 'c' ? "Cadillac"
-                                                           : team == 'v' ? "Racing Bulls"
-                                                                         : "off");
-            g_team = team;
-            g_fer = team == 'f';
-        }
-        put_flag("all", true); // the switch of everything always shown (its _n / _f copies)
+        // 1.5.6: the Ferrari Mode calls stay for a real Ferrari (Immersive Pitstops swaps its calls only there);
+        // 2.0.0: the chosen screen shows on every car (g_team only says a screen is on)
+        g_fer = team == 'f';
+        g_team = 's';
     }
     Reading r = from_live();
     if (!r.src)
@@ -3550,8 +3679,8 @@ void on_frame(double dt, void *)
     }
     {
         int rpm = r.rpm < 0 ? 0 : r.rpm;
-        if (rpm >= 1000) std::snprintf(t, sizeof t, "%d,%03d RPM", rpm / 1000, rpm % 1000);
-        else std::snprintf(t, sizeof t, "%d RPM", rpm);
+        if (rpm >= 1000) std::snprintf(t, sizeof t, "%d,%03d", rpm / 1000, rpm % 1000); // 2.1.4: no "RPM" (the classic screen, bigger)
+        else std::snprintf(t, sizeof t, "%d", rpm);
         put("rpm", t);
     }
     // the gear: R, N, 1..8
@@ -3602,8 +3731,8 @@ void on_frame(double dt, void *)
     if (sc_delta) {
         std::snprintf(t, sizeof t, "%c%.2f", delta > 0 ? '-' : '+', std::fabs(delta));
         put("delta", t);
-        put_flag("delta_neg", on_race0(delta <= 0));
-        put_flag("delta_pos", on_race0(delta > 0));
+        if (scr_classic()) put_flag("delta_pos", on_race0(delta > 0));  // 2.1.0: the classic screen's
+        if (scr_classic()) put_flag("delta_neg", on_race0(delta <= 0));  // 2.1.0: the classic screen's
     } else if (hold_laps) {
         have_delta = g_held_have;
         delta = g_held_delta;
@@ -3619,8 +3748,8 @@ void on_frame(double dt, void *)
             put("delta", "--.--");
         }
         // no delta yet: "--.--" in the green copy (1.0.17: the grey copy took 2 of the display's 512 nodes)
-        put_flag("delta_neg", on_race0(!have_delta || delta < 0));
-        put_flag("delta_pos", on_race0(have_delta && delta >= 0));
+        if (scr_classic()) put_flag("delta_pos", on_race0(have_delta && delta >= 0));  // 2.1.0: the classic screen's
+        if (scr_classic()) put_flag("delta_neg", on_race0(!have_delta || delta < 0));  // 2.1.0: the classic screen's
     }
     // practice / qualifying: the delta to the best lap, the sector times, the session's time left
     {
@@ -3631,9 +3760,9 @@ void on_frame(double dt, void *)
             put("qdelta", t);
         } else {
             put("qdelta", "--.--");
+        if (scr_classic()) put_flag("qd_pos", on_quali0(qh && qd >= 0));  // 2.1.0: the classic screen's
+        if (scr_classic()) put_flag("qd_neg", on_quali0(!qh || qd < 0)); // no best lap yet: "--.--" in green  // 2.1.0: the classic screen's
         }
-        put_flag("qd_neg", on_quali0(!qh || qd < 0)); // no best lap yet: "--.--" in green
-        put_flag("qd_pos", on_quali0(qh && qd >= 0));
         static const char tags[] = {'y', 'g', 'p'};
         char k[16];
         for (int i = 0; i < 3; i++) {
@@ -3707,8 +3836,8 @@ void on_frame(double dt, void *)
         bool off = std::fmod(phase, 0.5) >= 0.3;
         if (ba_left > 0.0) ba_left -= g_step;
         if (bb_left > 0.0) bb_left -= g_step;
-        put_flag("gap_a_on", on_race0(!(ba_left > 0.0 && off)));
-        put_flag("gap_b_on", on_race0(!(bb_left > 0.0 && off)));
+        if (scr_classic()) put_flag("gap_b_on", on_race0(!(bb_left > 0.0 && off)));  // 2.1.0: the classic screen's
+        if (scr_classic()) put_flag("gap_a_on", on_race0(!(ba_left > 0.0 && off)));  // 2.1.0: the classic screen's
     }
     if (r.gap_b_ms > 0) std::snprintf(t, sizeof t, "-%.3f", r.gap_b_ms / 1000.0); else std::snprintf(t, sizeof t, "-");
     put("gap_b", t);
@@ -3745,6 +3874,11 @@ void on_frame(double dt, void *)
     put("diff", udp_tap::fresh(udp_tap::g.setup_tick) && udp_tap::g.diff >= 0 ? std::to_string(int(udp_tap::g.diff)) + "%"
                                                                                 : std::string("-"));
     put("mix", status ? mix_name(udp_tap::g.mix) : "-");
+    { // 2.0.1: the ERS deploy mode for the Dash Editor's screens (the car status packet's ersDeployMode)
+        static const char *em[] = {"NONE", "MED", "HOT", "OT"};
+        const int m = status ? int(udp_tap::g.ers_mode) : -1;
+        put("ers_mode", m >= 0 && m < 4 ? em[m] : "-");
+    }
     if (udp_tap::fresh(udp_tap::g.damage_tick))
         for (int i = 0; i < 4; i++)
             r.wear[i] = udp_tap::g.wear[i];
@@ -3752,13 +3886,14 @@ void on_frame(double dt, void *)
     // 1.2.22: the Ferrari's layout (its own pages: every page)
     // 1.2.40: g_fcy, not g_sc_scr: g_sc_scr is set later in the tick from the page, so switching back to page 0
     // under a SC drew the race layout for one tick before the SC one (the user's flicker)
-    g_fps = !g_team ? 0 : g_page == 1 ? 'd' : g_page == 2 ? 'p' : g_quali ? 'q' : g_fcy ? 's' : 'r';
+    // 2.0.1: the car and pit pages have their own safety car / VSC layouts too ('e', 't')
+    g_fps = !g_team ? 0 : g_page == 1 ? (g_fcy ? 'e' : 'd') : g_page == 2 ? (g_fcy ? 't' : 'p') : g_quali ? 'q' : g_fcy ? 's' : 'r';
     g_fp = g_fps != 0;
-    put_flag("p0", g_page == 0);
-    put_flag("p0r", g_page == 0 && !g_quali);
-    put_flag("p0q", g_page == 0 && g_quali);
+    if (scr_classic()) put_flag("p0q", g_page == 0 && g_quali);  // 2.1.0: the classic screen's
+    if (scr_classic()) put_flag("p0r", g_page == 0 && !g_quali);  // 2.1.0: the classic screen's
+    if (scr_classic()) put_flag("p0", g_page == 0);  // 2.1.0: the classic screen's
     put_flag("p1", g_page == 1);
-    put_flag("p2", g_page == 2);
+    if (scr_classic()) put_flag("p2", g_page == 2);  // 2.1.0: the classic screen's
     penalties(r, g_step);
     chequered(r, g_step);
     race_messages(g_step);
@@ -3767,11 +3902,23 @@ void on_frame(double dt, void *)
     pit_page(r);
     aero(g_step);
     // the bottom middle cell (both pages): ERS SOC, under the pop-up box when one is up
-    put_flag("mid_show", !g_pop_on);
-    put_flag("soc_low", !g_pop_on && !g_overtake && r.soc >= 0 && soc < 15);
-    put_flag("soc_ok", !g_pop_on && !g_overtake && r.soc >= 0 && soc >= 15);
-    put_flag("soc_b", !g_pop_on && g_overtake && r.soc >= 0);
-    fp_page(r, soc); // 1.2.18: the Ferrari's own page 0
+    if (scr_classic()) put_flag("soc_b", !g_pop_on && g_overtake && r.soc >= 0);  // 2.1.0: the classic screen's
+    if (scr_classic()) put_flag("soc_ok", !g_pop_on && !g_overtake && r.soc >= 0 && soc >= 15);  // 2.1.0: the classic screen's
+    if (scr_classic()) put_flag("soc_low", !g_pop_on && !g_overtake && r.soc >= 0 && soc < 15);  // 2.1.0: the classic screen's
+    if (scr_classic()) put_flag("mid_show", !g_pop_on);  // 2.1.0: the classic screen's
+    // the MGU-K: deploying (blue) or harvesting (red) from the live state's ERS power, nothing when idle (2.2.3: every
+    // screen, the classic's ERS bar too; was the grid screens' fp_page)
+    {
+        bool dep = false, har = false;
+        if (auto me = swofty::live::player(); me && swofty::live::has(*me, SWOFTY_LIVE_HAVE_ERS_POWER)) {
+            dep = me->ers_deploy > 1000.f;              // W
+            har = !dep && me->ers_harvest_k > 1000.f;   // the MGU-K's own harvest
+        }
+        put_flag("k_dep", dep); // a screen may show the MGU-K deploying / harvesting
+        put_flag("k_har", har);
+    }
+    if (scr_grid()) // 2.1.1: only a grid screen (the Ferrari's) reads these
+        fp_page(r, soc); // 1.2.18: the Ferrari's own page 0
     meme_frame(r, soc); // 1.2.25: Ferrari Mode (with Immersive Pitstops)
     // tyre temperatures (the game's packets), white: the launcher exposes no optimum windows (1.10)
     static const char *cn[] = {"fl", "fr", "rl", "rr"};
@@ -3787,13 +3934,36 @@ void on_frame(double dt, void *)
         put(k, t);
     }
 
+    // 2.1.2: the classic screen's tyre cells in the MFD's colours (its race / practice page), the band as the grid
+    // screens have it
+    if (scr_classic()) {
+        char bands[4];
+        tyre_bands(bands);
+        static Leaf *tc[4][9] = {};
+        static const char tbc[] = {'b', 'g', 'l', 'y', 'a', 'o', 'r', 'n', 'k'};
+        if (!tc[0][0])
+            for (int i = 0; i < 4; i++)
+                for (int c = 0; c < 9; c++) {
+                    std::snprintf(k, sizeof k, "tc_%s_%c", cn[i], tbc[c]);
+                    tc[i][c] = &leaf(k);
+                }
+        const bool p0 = g_page == 0;
+        for (int i = 0; i < 4; i++) {
+            for (int c = 0; c < 8; c++)
+                put_flag_one(*tc[i][c], p0 && bands[i] == tbc[c]);
+            put_flag_one(*tc[i][8], p0 && bands[i] != 'n');
+        }
+    }
+    // 2.1.2: the switch of what always shows (the classic screen's shared lines; the 2.0.0 clean-up stopped writing it)
+    put_flag("all", true);
+
     // fuel margin from the game's packets, white (1.0); without them the game's own value
     bool fuel_known = udp_tap::fresh(udp_tap::g.status_tick) && udp_tap::g.fuel_laps > -900.f;
     float fl = udp_tap::g.fuel_laps;
     std::snprintf(t, sizeof t, "%+.2f", double(fl));
     put("fuel", fuel_known ? std::string(t) : std::string("-"));
     put_flag("fuel_game", on_race0(!fuel_known));
-    put_flag("fuel_ok", on_race0(fuel_known)); // white (1.0)
+    if (scr_classic()) put_flag("fuel_ok", on_race0(fuel_known)); // white (1.0)  // 2.1.0: the classic screen's
     {
         int total = udp_tap::g.total_laps;
         int left = total > 0 && r.lap >= 0 ? total - r.lap : 0;
@@ -3801,8 +3971,8 @@ void on_frame(double dt, void *)
         if (on) {
             std::snprintf(t, sizeof t, "%+.2f / LAP", double(fl) / left);
             put("fuel_pl", t);
+        if (scr_classic()) put_flag("fuel_pl_on", on_race0(on));  // 2.1.0: the classic screen's
         }
-        put_flag("fuel_pl_on", on_race0(on));
     }
 
     static double logt = 0.0;
@@ -3870,7 +4040,7 @@ void tap_frame(double dt, void *)
 
 SWOFTY_ON_LOAD
 {
-    swofty::log("[driver-display] loaded 1.5.5: hud %s, live %s, telemetry %s", swofty::hud::available() ? "available" : "not available",
+    swofty::log("[driver-display] loaded 2.3.3: hud %s, live %s, telemetry %s", swofty::hud::available() ? "available" : "not available",
                 swofty::live::available() ? "available" : "not available (yet)",
                 swofty::telemetry::available() ? "available" : "not available (yet)");
     swofty::events::on_frame(on_frame);

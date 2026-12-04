@@ -2,9 +2,9 @@
   "schema_version": 1,
   "id": "sedz.driver-display",
   "name": "Driver Display",
-  "version": "1.5.5",
+  "version": "2.3.3",
   "author": "Sedz",
-  "description": "A full HUD on the steering wheel display. Can be used in cockpit view as a replacement to the game's on-screen one, or outside cockpit view as just an immersive texture replacer.\n\nIt contains three pages (race, car damage, and pit information), switched by a button you assign. Flags, safety cars, warnings, and penalties will pop up on screen. Fully compatible with SimHub and other UDP telemetry mods.\n\nNeeds Swofty Launcher 1.10.41 or newer. Tested on the Steam copy of the game; the EA app copy gets the data the display needs from launcher 1.10.41 on, but hasn't been tested yet.",
+  "description": "A full HUD on the steering wheel display. Use it in cockpit view in place of the game's on-screen HUD, or in any view as an immersive wheel screen.\n\nScreens: Ferrari, McLaren, Red Bull and Classic, each with race, practice/qualifying, car damage and pit pages, plus safety car versions. A button you assign steps through the pages. Flags, safety cars, warnings, penalties and setting changes pop up on screen.\n\nDash Editor: design your own screen. It opens in its own window from the Driver Display page: drag values, coloured boxes, bars, labels and the car damage picture onto every page, or start from a layout based on a real car's wheel. Saved screens appear in the Screen list, built into the game at the next launch.\n\nOn the wheel: lap times and live delta, sectors, position and gaps, tyre temperatures and wear, fuel, ERS, overtake and straight mode, brake bias, damage, pit info and engineer radio calls. The side lights turn blue in overtake and boost, and created career drivers get real-driver rev lights.\n\nEverything is set on the Driver Display page in the launcher's sidebar: pick a screen from pictures, open the Dash Editor, change the settings. Fully compatible with SimHub and other UDP telemetry apps.\n\nNeeds Swofty Launcher 1.10.41 or newer. Turn on the game's UDP telemetry for brake bias, fuel mix, tyre data and the page button. Tested on the Steam copy of the game.",
   "license": "MIT",
   "repository": "https://github.com/JaySedz/swofty-addons/tree/main/driver-display",
   "icon": "icon.png",
@@ -29,174 +29,24 @@
       "version": ">=0.1.0"
     }
   ],
-  "options": [
-    {
-      "id": "delta_ref",
-      "type": "choice",
-      "label": "Delta against",
-      "description": "What the live delta compares your lap with: the previous lap or your best lap of the session.",
-      "values": [
-        {
-          "value": "previous",
-          "label": "Previous lap"
-        },
-        {
-          "value": "best",
-          "label": "Best lap"
-        }
-      ],
-      "default": "previous",
-      "binds": "native"
-    },
-    {
-      "id": "flag_screen",
-      "type": "choice",
-      "label": "Flag screen",
-      "description": "Flags (red flag, safety car, VSC, yellow, blue) fill the whole screen: briefly when they come out (4 s, then a blinking strip along the top and bottom edges), or for as long as they are out.",
-      "values": [
-        {
-          "value": "brief",
-          "label": "Briefly (4 s)"
-        },
-        {
-          "value": "full",
-          "label": "While the flag is out"
-        }
-      ],
-      "default": "brief",
-      "binds": "native"
-    },
-    {
-      "id": "page_action",
-      "type": "slider",
-      "label": "Page button (UDP Action)",
-      "description": "Bind a button (wheel, controller or keyboard) to this \"UDP Action\" in the game's Controls menu: it steps through the race, car and pit pages. 0 turns it off. Needs the game's UDP telemetry on.",
-      "min": 0,
-      "max": 12,
-      "step": 1,
-      "default": 1,
-      "binds": "native"
-    },
-    {
-      "id": "undercut",
-      "type": "toggle",
-      "label": "Undercut alerts",
-      "default": true,
-      "binds": "native"
-    },
-    {
-      "id": "undercut_window",
-      "type": "slider",
-      "label": "Undercut gap (s)",
-      "min": 1,
-      "max": 6,
-      "step": 1,
-      "default": 3,
-      "binds": "native"
-    },
-    {
-      "id": "radio_tags",
-      "type": "toggle",
-      "label": "Engineer radio tags",
-      "default": true,
-      "binds": "native"
-    },
-    {
-      "id": "pace_targets",
-      "type": "toggle",
-      "label": "Catch / hold lap times",
-      "default": true,
-      "binds": "native"
-    },
-    {
-      "id": "start_lights",
-      "type": "toggle",
-      "label": "Start lights screen",
-      "default": true,
-      "binds": "native"
-    },
-    {
-      "id": "real_rev_lights",
-      "type": "toggle",
-      "label": "Real-driver rev lights for created drivers",
-      "default": true,
-      "binds": "native"
-    },
-    {
-      "id": "wear_amber",
-      "type": "slider",
-      "label": "Tyre wear amber from (%)",
-      "description": "Tyre wear from this shows amber.",
-      "min": 10,
-      "max": 90,
-      "step": 5,
-      "default": 40,
-      "binds": "native"
-    },
-    {
-      "id": "wear_red",
-      "type": "slider",
-      "label": "Tyre wear red from (%)",
-      "description": "Tyre wear from this shows red.",
-      "min": 20,
-      "max": 100,
-      "step": 5,
-      "default": 70,
-      "binds": "native"
-    },
-    {
-      "id": "speed_unit",
-      "type": "choice",
-      "label": "Team pages speed unit",
-      "description": "The speed on the team pages (all eleven 2026 teams, on the 2025 and 2026 cars): KPH or MPH.",
-      "values": [
-        {
-          "value": "kph",
-          "label": "KPH"
-        },
-        {
-          "value": "mph",
-          "label": "MPH"
-        }
-      ],
-      "default": "kph",
-      "binds": "native"
-    },
-    {
-      "id": "ferrari_screen",
-      "type": "choice",
-      "label": "Ferrari wheel screen fix",
-      "description": "Maps the 2025 and 2026 Ferrari's wheel screens straight, so the display isn't bent or cut off at the top. Turn it off if another mod replaces the Ferrari's car model. Applies at the next launch.",
-      "values": [
-        {
-          "value": "on",
-          "label": "On"
-        },
-        {
-          "value": "off",
-          "label": "Off"
-        }
-      ],
-      "default": "on",
-      "binds": "db"
-    },
-    {
-      "id": "verbose",
-      "type": "toggle",
-      "label": "Debug log",
-      "description": "Write the HUD's lap timing and values to swofty/loader.log every 10 seconds.",
-      "default": false,
-      "binds": "native"
-    }
-  ],
   "operations": {
-    "erp": [
-      "erp/driver_display.json"
-    ],
     "native": [
       {
         "dll": "native/driver_display.dll"
       }
     ]
+  },
+  "launcher": {
+    "program": {
+      "windows": "bin/driver-display-helper.exe"
+    },
+    "sections": [
+      {
+        "id": "dd",
+        "title": "Driver Display",
+        "icon": "gauge"
+      }
+    ],
+    "build": true
   }
 }

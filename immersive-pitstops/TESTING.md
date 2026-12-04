@@ -1,4 +1,38 @@
-# Immersive Pitstops 1.1.0: what to test
+# Immersive Pitstops 1.1.3: what to test
+
+## 1.1.3
+
+Team names from addons that rename the Swofty Seasons teams, such as SWOFTY 2012 Real Liveries
+(swofty.swofty-seasons-2012-real): its registry/layers.json team.identity entries
+("swofty.swofty-seasons-2012/sw12_force_india" -> names.title "lng_sw12r_team_force_india") are looked up in its
+assets/lang.json. Only addons that are on, in load order (the last one wins). Locally checked: Swofty 2012 shows Lotus,
+Sauber, Force India, Toro Rosso, Caterham, Marussia F1 Team, HRT F1 Team with it on, the parody names with it off.
+Rows and config keys are unchanged (the badge is still sw12_force_india), so values set before stay put.
+
+## 1.1.2
+
+Seasons on the Teams tab, for Swofty's Progressive Career (Swofty Seasons 2010-2024). The 1.1.1 build was already
+confirmed working in Progressive Career (2010: stop time variation and the pit exit penalty), with every car on All teams.
+
+- The Teams tab has a seasons panel on the left: BASE GAME (F1 2026, F1 2025), SWOFTY SEASONS (each installed and
+  enabled swofty.swofty-seasons-YYYY, newest first), NOT INSTALLED (the rest; an installed one that's off says "off in
+  this profile"). A season with edited teams shows its count ("Swofty 2010 · 2").
+- A Swofty season's rows are its own teams, read from the season addon (registry team.identity, names from its
+  lang.json), e.g. 2010: Red Bull Racing, McLaren, Ferrari, Mercedeez GP, Renaught F1 Team, Williams, Force Idea,
+  Bimmer Saubergine, Toro Riso, Lettuce Racing, Hot Tea Racing, Virgil Racing.
+- config.json: "seasons": {"2026": {row: ...}, "2025": {...}, "2010": {"force_india": ...}}. 1.1.1's "teams" is moved
+  to both 2026 and 2025 (2025 without Cadillac) the first time the page opens.
+- In game, a car's key is "season/row": badge sw10_force_india -> 2010/force_india; a game badge with _26 -> 2026,
+  without -> 2025. The teams log line now shows these keys; Swofty Seasons rows never say NO ROW.
+- Papaya Rules now works for the McLarens of any season (row mclaren). Ferrari Mode already did (badge contains ferrari).
+- Not tested in game: a Progressive Career race with a team edited in that season (e.g. 2010 Force Idea at 100 % stuck
+  wheel nut) should give that team's cars stuck nuts; 2025 and 2026 teams edited separately.
+
+## 1.1.1
+
+The launcher page (sidebar tab) is now called Immersive Pitstops instead of Pit Stops; the profile card summary reads IMMERSIVE PITSTOPS. No other change.
+
+## 1.1.0
 
 1.0.50 released as 1.1.0 (no change).
 

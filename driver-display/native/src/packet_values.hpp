@@ -17,6 +17,7 @@ struct Values {
     std::atomic<int> fia_flag{0}; // the flag the game shows this car: -1 unknown, 0 none, 1 green, 2 blue, 3 yellow
     std::atomic<float> fuel_laps{-999.f};
     std::atomic<float> fuel_tank{-1.f}, fuel_cap{-1.f}; // kg (1.3.1, the Aston Martin's fuel bar)
+    std::atomic<float> ers_deployed{-1.f}; // J deployed this lap (1.5.28, the Red Bull's deployment bar)
     std::atomic<float> wear[4] = {{-1.f}, {-1.f}, {-1.f}, {-1.f}}; // FL FR RL RR %
     std::atomic<int> tyre_inner[4] = {{-1}, {-1}, {-1}, {-1}};      // FL FR RL RR deg C (carcass, as the game shows)
     std::atomic<int> brake_temp[4] = {{-1}, {-1}, {-1}, {-1}};      // FL FR RL RR deg C
@@ -59,6 +60,7 @@ struct Values {
     // car status: the tyre on the car (visual compound: 16 soft, 17 medium, 18 hard, 7 inter, 8 wet) and its age
     std::atomic<int> tyre_visual{-1}, tyre_age{-1};
     std::atomic<int> tyre_actual{-1}; // 1.4.10: the C-compound (Pirelli Rainbow Tyres' names)
+    std::atomic<int> suggested_gear{-1}; // 2.2.3: the car telemetry packet's suggestedGear (1-8, 0 none)
     // events for the player's car: a penalty (type, infringement, seconds or places), and the chequered flag
     std::atomic<uint32_t> pen_seq{0}, chqf_seq{0};
     // DRS (overtake in the 2026 season) enabled / disabled for the race ("DRSE" / "DRSD"; disabled with a reason:

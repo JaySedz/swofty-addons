@@ -9,13 +9,86 @@ calls to Windows' `sendto`. **It passes the game's own packets through unchanged
 sends and receives nothing of its own, so SimHub and other telemetry apps keep receiving everything. The source
 is linked in the addon's repository field. See "Reading the game's UDP packets" below.
 
-**Status: 1.5.5. Needs launcher 1.10.41 or newer.** Tested on the Steam copy of the game. The EA app copy gets live
+**Status: 2.3.3. Needs launcher 1.10.41 or newer.** Tested on the Steam copy of the game. The EA app copy gets live
 race data from launcher 1.10.40 and the telemetry feed from 1.10.41, the data the dash was missing there, and the
 one game function the dash hooks (the wheel LEDs) is bound on the EA build too; it hasn't been tested on EA yet
 (reports welcome: the log's "[driver-display] udp tap" and "rev lights" lines say what it found). Turn off Wheel Dash (`ross.wheel-dash`) and Wheel OSD (`ashton.wheel-osd`) while using it:
 they replace the same wheel display files. With a mod that replaces the 2025 or 2026 Ferrari's car model, set
 "Ferrari wheel screen fix" to Off (it rewrites the stock wheel screen's mapping in that model). With Spool Up: 2026 Race Starts, the wheel shows a blue CHARGE TURBO screen while its turbo gauge is up (green TURBO FULL when spooled; the start lights replace it). With Pirelli Rainbow Tyres, the wheel names the rainbow compounds (HYPER, ULTRA, SUPER, SOFT, MEDIUM, HARD, S-HARD) on its own. Turn the game's UDP telemetry on (Settings > Telemetry) for brake bias,
 fuel mix, the differential, tyre temperatures and wear, the page button and the game's exact lap times.
+
+
+## The Driver Display page (2.0.6)
+
+Driver Display has its own page in the launcher's sidebar, with three tabs. The addon settings list is gone; everything
+is on the page.
+
+- **Screen**: the wheel screen every car shows, from a dropdown with a picture of each screen's race page (Driver
+  Display's screens, then your own). Applies at the next launch.
+- **Dash Editor**: **Open the Dash Editor** opens the editor in its own window (`bin/dd-editor.exe`). Lay out a screen
+  for every page and press **Save**: it appears on this tab and in the Screen dropdown, with a picture of its race
+  page. Each saved screen can be used, edited or deleted here; **Import a layout file** takes a layout someone shared
+  (the editor's **Export file**).
+- **Settings**: page button, delta reference, shift lights, side lights, tyre wear colours, Ferrari wheel screen fix,
+  debug log, and (2.3.1) Popups: a switch for every pop-up and alert (start lights, flags, safety car, pit limiter,
+  penalties, warnings, setting changes, final lap, chequered flag, DNF, pit stop problems, Spool Up's turbo screens
+  (at the next launch), engineer radio tags, undercut, catch / hold, fastest lap, retirements, contact, backmarkers,
+  pit window, rain, damage, tyre wear, punctures, yellow sectors) and (2.3.2) ERS mode changes, off by default. A change also reaches a game that's
+  running within 2 seconds (the Ferrari fix applies at the next launch).
+
+What the page's helper (`bin/driver-display-helper.exe`, source in `helper/`) does:
+
+- It keeps the page's choices in `config.json` in the addon's data folder and copies it into the game's
+  `swofty/addons/sedz.driver-display/` folder, where the plugin reads it.
+- At **Play** it hands the launcher the chosen screen's archive changes: a Driver Display screen's from
+  `erp/driver_display.json` in the addon, or, for your own screen, the screen it builds from your layout into its cache
+  folder (the same build `tools/build_ui.py` does, ported to Rust and checked byte for byte against it).
+- It starts one program, the Dash Editor (`bin/dd-editor.exe`, source in `editor-app/`), when you press Open the Dash
+  Editor or Edit. The editor is `editor/dash-editor.html` shown in a WebView2 window, with Titillium Web Bold built in
+  (SIL Open Font License, `bin/OFL-TitilliumWeb.txt`); it loads nothing from the internet, and it saves only into the addon's `layouts` data folder. Neither program uses the network.
+
+## Screens (2.0.0)
+
+The wheel screen is chosen on the Driver Display page (**Screen**; the addon's settings up to 2.0.5) before the game
+starts, and only that screen is loaded into the game, so each design has the whole wheel screen budget (elements,
+colours, materials) to itself.
+
+- Each screen lives in `screens/<id>/`: `screen.json` (its five pages: race, practice, safety car, car damage, pit;
+  their boxes, values, battery, car area, and its own pop-up box / alert bar spots) and a picture per page.
+  `"release": true` puts it in the build and the Screen dropdown (`ui/screens.json`, with `screens/<id>/preview.png`).
+- `python tools/build_all.py` builds every released screen into `ui/<id>/` and joins their launcher ops into
+  `erp/driver_display.json`, each with `"when": {"screen": "<id>"}`. Then `build.bat` and `package.bat`.
+- The plugin is the same for every screen: it writes the shared values and the screen switches (`tp_*`).
+- Red Bull (2.1.2): its pop-ups cover the lower centre only, like the real car's. A setting change is a white box
+  with the setting's name, and its value in yellow beside it (`popup_back` blanks the area under both; a
+  `popup_text` part can have its own `colour`). The square at the top left shows the MGU-K deploying (blue) or
+  harvesting (red). The tyre numbers are coloured text, so the screen uses 70 coloured widgets (its
+  `colour_limit` is 72).
+- The full screens (flags, penalties, OVERTAKE ENABLED and so on) in a screen's `flag_area` (2.1.4): the title and
+  subtitle are sized from the area's width and height by `pop_fit.full` (title 15 letters, subtitle 28). The full
+  screen's own sizes are the most, so screens without a flag area are unchanged.
+- Spool Up and the start lights (2.1.8, every screen): the lights' black background is under Spool Up's blue / green
+  screens, so with Spool Up the lights show on blue (charging) or green (full) until lights out; without it, on black.
+  CHARGE TURBO / TURBO FULL sit above the lights (y 190), on through the lights. 2.1.7 hid them during the lights
+  under a parent node: in game only a top-level node's switch works (a child's own did nothing), so they showed on
+  every page.
+- Red Bull 2.1.6: the battery % turns blue while overtake is available or active (the `otv` switch, 70 coloured
+  widgets).
+- Red Bull 2.1.5: the AHEAD / BEHIND gaps end at their labels' right edge (placed for the 2-decimal text the game
+  shows; the game's text has no right alignment), and the gear is 16 px higher, clear of the pop-up box.
+- The Red Bull SC pages (2.1.4) each have their own right column: race (gaps), car damage (brake balance,
+  differential) and pit info (tyre age, pit window, next tyres, pit exit, repair wing).
+- Pop-up and alert text sizes (2.1.3) are worked out from the boxes, by `tools/pop_fit.py` (and the same rule in
+  `helper/src/popfit.rs` for Dash Editor screens, and in the editor's preview). A screen gives only `popup` / `alert`
+  (and `popup_back`); any sizes in `popup_text` / `alert_text` are replaced, except for a part's `colour`. Each text
+  has a big and a small size, which the plugin picks by length. Each size is fitted to the longest text it can get,
+  and no size goes above 71, the largest the game builds:
+  - a title gets 8 letters big, 11 small;
+  - a value gets 6 letters big, 13 small (the LAP INVALID reasons are shortened to 13);
+  - each alert line gets 7 letters big, 13 small.
+
+  The Dash Editor warns when a box makes its text smaller than 20 px. A Dash Editor screen now uses the editor's
+  setting pop-up area, where it always used the whole screen before.
 
 ## The screen
 
@@ -49,8 +122,8 @@ repair) is the MFD's own data and nothing outside it can read it, so the page ca
   down to the next zone, a green box when ready, a purple box (the game's colour) when active / open. ERS SOC
   turns blue while overtake is available or on (2026).
 - **Flags** fill the whole screen: red flag, safety car / VSC / formation lap (bright yellow), yellow, blue flag.
-  The "Flag screen" setting shows them for 4 s when they come out (then a blinking strip along the top and bottom
-  edges: some wheels, such as the Ferrari's, cut the top off) or for as long as they are out. After the flag
+  They show for 4 s when they come out (then a blinking strip along the top and bottom
+  edges: some wheels, such as the Ferrari's, cut the top off); each team screen has its own flags (2.2.9). After the flag
   screen the background stays dark amber under a safety car / VSC and dark red under a red flag. When a safety
   car, VSC or yellow clears, a **green flag** flashes over the whole screen for 3 s.
 - **Safety car / VSC:** after the flag screen the bottom row turns amber with SAFETY CAR or VSC (SC IN THIS LAP /
@@ -77,7 +150,7 @@ repair) is the MFD's own data and nothing outside it can read it, so the page ca
 - **Team pages** (1.3.0): Ferrari, McLaren, Mercedes, Red Bull, Aston Martin (1.3.1), Williams (1.3.4), Audi / the 2025 Sauber (1.3.7), Haas (1.3.9), Alpine (1.3.10), Cadillac (1.4.2) and Racing Bulls (1.4.3), on both the 2025 and 2026 cars (1.3.2), show their own team's dash on every page
   (race, practice / qualifying, safety car / VSC, car, pit), in their team's style; other teams follow in later
   updates, and every other car keeps the standard pages. On the team pages the battery bar turns blue in the
-  overtake zone, and the mode badge reads STRAIGHT (purple while active). Setting "Team pages speed unit": KPH or MPH.
+  overtake zone, and the mode badge reads STRAIGHT (purple while active). The speed and its unit follow the game's own setting.
 - **2026 Ferrari pages** (after Ferrari's 2026 race screen): on the 2026 Ferrari every page uses Ferrari's own frame, every value white on a coloured
   box. Every page: SPEED / REV (on red) top left, the mode bar (purple active, green ready, grey otherwise) under
   the centre, the MGU-K bar on the right (blue deploying, red harvesting), ERS SOC as a number and a 20-segment
@@ -87,7 +160,7 @@ repair) is the MFD's own data and nothing outside it can read it, so the page ca
   and SC delta in yellow, LAP / TO GO, BB / FUEL, EST. PIT EXIT and PIT WINDOW, the gear on yellow with the speed
   under it. Car page: the car in the middle, FUEL MODE / DIFF. Pit page: PIT WINDOW (green when open), the tyres
   on their compound's colour, REJOIN, REPAIR WING (red YES once the front wing is in the red band), PIT STOP TIME,
-  tyre wear on its colour. Speed in KPH or MPH by the setting "Ferrari page speed unit". Other cars keep the usual
+  tyre wear on its colour. Speed in the game's own unit. Other cars keep the usual
   pages. On the Ferrari pages (1.2.24) the setting-change pop-up is a box in the upper centre and the
   bottom-row messages (race messages, fastest lap, the safety car bar) a banner across the lower centre, white
   text on their colour; full screens are unchanged.
@@ -141,15 +214,16 @@ repair) is the MFD's own data and nothing outside it can read it, so the page ca
 - **Undercut calls** (1.2.6; races from lap 2, not under a safety car): only around your own pit window (the
   game's, from 2 laps before its ideal lap to its latest: needs the game's UDP output) and against a car on the same
   number of stops as you. UNDERCUT CHANCE with the code of the car ahead (blue) as your window comes, when it has
-  been within the gap (3 s by default, setting "Undercut gap") for 8 s: pit to undercut it. UNDERCUT THREAT with the
+  been within 3 s for 8 s: pit to undercut it. UNDERCUT THREAT with the
   code of the car behind (amber) when it pits from within the gap: pit to cover it. Then NOR OUT  P9  2.1s BEHIND
   as it leaves the pit lane. No overcut calls: whether staying out pays can't be judged from this data. The pit page
   shows the cars you'd rejoin between under REJOIN POSITION. Setting "Undercut alerts" turns them off.
 - **Engineer radio tags** (1.2.3, launcher 1.10.20 or later, Steam): the race engineer's important calls as a
-  short tag across the bottom row while he talks: BOX THIS LAP, NEW STRATEGY  DAMAGE, RAIN SOON, MGU FAULT,
-  FLOOR DAMAGE  BOX and so on (blue strategy and weather, amber damage and faults, red a failure). The tag comes
+  short tag across the bottom row while he talks: BOX THIS LAP, NEW STRATEGY  DAMAGE, MGU FAULT,
+  FLOOR DAMAGE  BOX and so on (blue strategy, amber damage and faults, red a failure). The tag comes
   from the name of the game's voice line; what the dash already shows itself (punctures, flags, penalties, the
-  pit window, wing damage) gets none. Setting "Engineer radio tags". A full radio page waits until the launcher
+  pit window, wing damage) gets none. The weather calls get none either (2.3.3: a weather change brought several in
+  a row); the dash's own RAIN IN .. MIN forecast alert stays. Setting "Engineer radio tags". A full radio page waits until the launcher
   lets an addon use the MFD's radio.
 - **Catch / hold lap times** (1.2.7, races from lap 3, not under a safety car): once a lap as you cross the line,
   CATCH LEC  1:31.5 (blue: the lap time that catches the car ahead by the flag) or LEC IN 5 LAPS when you're
@@ -157,7 +231,7 @@ repair) is the MFD's own data and nothing outside it can read it, so the page ca
   flag. Cars within 10 s only. Every car's laps are timed from the live state, its pace the average of its last 3
   clean laps; the laps left come from the game's total laps (UDP). Stops still to come and tyre wear aren't in it.
   Setting "Catch / hold lap times".
-- **Real-driver rev lights for created drivers** (1.2.9, setting on by default): a created career driver's steering
+- **Real-driver rev lights for created drivers** (1.2.9; always on since 1.5.8): a created career driver's steering
   wheel LEDs show the classic bar (the first five green RPM lights) where a real driver in the same car keeps the
   first group for single mode lights (straight mode / overtake). The game builds each car's LEDs from three group
   settings it takes from the driver's record, and a created driver has none (all 2). Driver Display copies the
@@ -188,9 +262,10 @@ repair) is the MFD's own data and nothing outside it can read it, so the page ca
 - Tyre temperatures and the fuel margin are white: the launcher (1.10) doesn't expose the game's own tyre windows.
 - Lap time and delta hold still while the game pauses its lap packets (replays, flashbacks).
 - The page button is a "UDP Action" bound in the game's Controls menu, on any device (wheel, controller,
-  keyboard); UDP Action 1 by default, changeable in the addon's settings.
-- Settings: what the delta compares with (previous or best lap), the flag screen, the tyre wear
-  colour limits, the page button.
+  keyboard); UDP Action 1 by default, changeable on the page's Settings tab.
+- Settings (1.5.8, by importance): My Team display, page button, delta reference, start
+  lights, engineer radio tags, undercut alerts, catch / hold lap times, tyre wear colour limits, Ferrari wheel
+  screen fix, debug log.
 - Tyre temperatures and the fuel margin come from the game's packets, else the game's own LCD values.
 - Brake bias, fuel mix, the differential, tyre wear and the game's last lap time come from the game's UDP
   telemetry packets ("-" while the game's UDP telemetry is off).
@@ -198,7 +273,7 @@ repair) is the MFD's own data and nothing outside it can read it, so the page ca
   flashback and stops in pauses and replays; the reference is your previous lap or your best one by the game's
   own times (invalid laps only until there is a valid one). Last lap is the game's own time. Without the packets the addon
   times laps itself (on the game's session time when the launcher has it, else frame time).
-- Turn on **Debug log** in the addon's settings to write timing and telemetry values to `swofty/loader.log`
+- Turn on **Debug log** on the page's Settings tab to write timing and telemetry values to `swofty/loader.log`
   every 10 s.
 
 ## How it works

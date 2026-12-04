@@ -234,9 +234,19 @@ void parse(const std::string &text)
     }
     Config c;
     c.all = team_of(v["all"], Team{});
-    if (auto *o = v["teams"].if_object())
-        for (auto &[k, t] : *o)
-            c.teams[std::string(k)] = team_of(t, c.all);
+    // 1.1.2: "seasons": {"2026": {row: {...}}, "2025": {...}, "2010": {"force_india": {...}}}, keyed "season/row".
+    // Up to 1.1.1 one "teams" map served the 2025 and 2026 cars alike: read it for both when there is no "seasons".
+    if (auto *s = v["seasons"].if_object()) {
+        for (auto &[season, rows] : *s)
+            if (auto *o = rows.if_object())
+                for (auto &[k, t] : *o)
+                    c.teams[std::string(season) + "/" + std::string(k)] = team_of(t, c.all);
+    } else if (auto *o = v["teams"].if_object()) {
+        for (auto &[k, t] : *o) {
+            c.teams["2026/" + std::string(k)] = team_of(t, c.all);
+            c.teams["2025/" + std::string(k)] = team_of(t, c.all);
+        }
+    }
     c.myteam_own = v["myteam"].is_object() && v["myteam"].size() > 0;
     c.myteam = team_of(v["myteam"], c.all);
     const swofty::json::Value &f = v["ferrari"];
@@ -286,8 +296,11 @@ void poll(double dt)
     parse(text);
 }
 
-// A car's team key, as the page names them: the team badge (the launcher's live data: "williams_26", "red_bull",
-// "alfa_romeo_26" ...) without "_26" and underscores, mapped as Driver Display maps it; "myteam" for a MyTeam car.
+// A car's team key, as the page names them, "season/row" (1.1.2); "myteam" for a MyTeam car.
+//   - a Swofty Seasons car (Progressive Career): badge "sw10_force_india" -> "2010/force_india", the season addon's
+//     own team ids (its registry's team.identity keys, which the page lists)
+//   - a game car: the badge ("williams_26", "red_bull", "alfa_romeo_26" ...) without "_26" and underscores, mapped as
+//     Driver Display maps it; season 2026 for a "_26" badge, else 2025
 std::string team_key(uint32_t car)
 {
     SwoftyParticipant p{};
@@ -297,28 +310,44 @@ std::string team_key(uint32_t car)
     auto b = swofty::live::team_badge(car);
     if (!b)
         return "";
-    std::string k;
+    std::string raw;
     for (char c : *b)
+        raw += char(std::tolower(static_cast<unsigned char>(c)));
+    if (raw.size() > 5 && raw[0] == 's' && raw[1] == 'w' && std::isdigit(static_cast<unsigned char>(raw[2])) &&
+        std::isdigit(static_cast<unsigned char>(raw[3])) && raw[4] == '_')
+        return "20" + raw.substr(2, 2) + "/" + raw.substr(5);
+    std::string k;
+    for (char c : raw)
         if (c != '_')
-            k += char(std::tolower(static_cast<unsigned char>(c)));
-    if (k.size() > 2 && k.compare(k.size() - 2, 2, "26") == 0)
+            k += c;
+    std::string season = "2025/";
+    if (k.size() > 2 && k.compare(k.size() - 2, 2, "26") == 0) {
         k.resize(k.size() - 2);
+        season = "2026/";
+    }
     if (k == "mclaren" || k == "mercedes" || k == "ferrari" || k == "williams" || k == "haas" || k == "alpine" ||
         k == "cadillac")
-        return k;
+        return season + k;
     if (k == "redbull")
-        return "redbull";
+        return season + "redbull";
     if (k == "astonmartin" || k == "forceindia")
-        return "astonmartin";
+        return season + "astonmartin";
     if (k == "alfaromeo" || k == "sauber" || k == "audi" || k == "kicksauber")
-        return "audi";
+        return season + "audi";
     if (k == "renault")
-        return "alpine";
+        return season + "alpine";
     if (k == "gmcadillac")
-        return "cadillac";
+        return season + "cadillac";
     if (k == "racingbulls" || k == "alphatauri" || k == "tororosso" || k == "rb" || k == "vcarb")
-        return "racingbulls";
-    return k;
+        return season + "racingbulls";
+    return season + k;
+}
+// the row part of the key: "mclaren" for "2026/mclaren" or "2012/mclaren"
+std::string team_row(uint32_t car)
+{
+    std::string k = team_key(car);
+    size_t s = k.find('/');
+    return s == std::string::npos ? k : k.substr(s + 1);
 }
 
 // 1.0.50: once per session, each car's team badge and the page row it uses, to check the 2025 cars' badges map to the
@@ -345,9 +374,13 @@ void log_teams(double dt)
             continue;
         }
         std::string k = team_key(c);
-        bool row = false;
+        // 1.1.2: a Swofty Seasons car's row is its season addon's team (the page lists them); a game car needs one of
+        // the page's rows
+        std::string r0 = team_row(c);
+        bool row = k.size() > 5 && k.compare(0, 2, "20") == 0 && k.compare(0, 4, "2025") != 0 &&
+                   k.compare(0, 4, "2026") != 0;
         for (auto *r : kRows)
-            row = row || k == r;
+            row = row || r0 == r;
         char buf[128];
         std::snprintf(buf, sizeof buf, "%s %u %s (%s)%s", cars ? "," : "", c, k.c_str(), b->c_str(),
                       row ? "" : " NO ROW: All teams");
@@ -421,7 +454,7 @@ std::map<int, Rec> g_recs;
 std::atomic<int> g_done[kCars];    // stops finished this session
 std::atomic<bool> g_boxed[kCars];  // in its box this pit lane visit
 
-bool on(uint32_t car) { return car < kCars && cfg::identical() && cfg::team_key(car) == "mclaren"; }
+bool on(uint32_t car) { return car < kCars && cfg::identical() && cfg::team_row(car) == "mclaren"; } // any season
 int number(uint32_t car) { return g_done[car].load() + 1; }
 
 // the team-mate's decision for this stop number, if it made one
@@ -2538,7 +2571,7 @@ const ip_link::State g_link_state{sizeof(ip_link::State), &link_car, &link_ferra
 
 SWOFTY_ON_LOAD
 {
-    swofty::log("[immersive-pitstops] loaded 1.1.0: pit box hold %s, at most %d s; the chances are on the Pit Stops "
+    swofty::log("[immersive-pitstops] loaded 1.1.3: pit box hold %s, at most %d s; the chances are on the Immersive Pitstops "
                 "page; log %s", bool(hold_box) ? "on" : "off", int(max_hold), bool(pit_log) ? "on" : "off");
     find_status_request();
     hold::find();

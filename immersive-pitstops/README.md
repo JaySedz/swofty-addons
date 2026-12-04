@@ -105,7 +105,7 @@ ready: they stay in the garage until you have stopped in your box, then run out 
   sequence as the session loads, in garage order) or by your or your team-mate's last stop.
 - If the call-out can't be found, the crew come out but stand still in the box instead.
 
-**Crew readiness** on the Pit Stops page (Always ready) turns this off for a team: its crew are then always ready, as
+**Crew readiness** on the Immersive Pitstops page (Always ready) turns this off for a team: its crew are then always ready, as
 in the stock game; Never ready keeps them in the garage even when you call. A loose
 wheel you were told to box for counts as called; a car Terminal Damage has broken never waits. AI stops
 are unchanged. Without the launcher's speech events every stop counts as called.
@@ -126,7 +126,7 @@ With Driver Display 1.2.25 or later, **Ferrari Mode** (Light or Full) also chang
 
 ## Settings
 
-Every chance, crew readiness and stop times are set on the **Pit Stops** page (below). The addon's settings only hold
+Every chance, crew readiness and stop times are set on the **Immersive Pitstops** page (below). The addon's settings only hold
 the testing switches and logging:
 
 - **Loose wheel every stop (testing)**: Off by default. On, every normal race stop of yours leaves a loose wheel.
@@ -137,9 +137,9 @@ the testing switches and logging:
 
 They apply at once, in game too (Career → ADDON SETTINGS).
 
-## The Pit Stops page
+## The Immersive Pitstops page
 
-The addon adds a **Pit Stops** page to the launcher's sidebar, with three tabs. Changes save at once, and while the game
+The addon adds an **Immersive Pitstops** page to the launcher's sidebar, with three tabs. Changes save at once, and while the game
 runs they apply within a couple of seconds.
 
 - **Teams**: every team's pit stop values in a table:
@@ -153,6 +153,11 @@ runs they apply within a couple of seconds.
   The first row, **All teams**, sets every team's values. Click a team and turn on **Own values** to give its crew its
   own; turning it off goes back to All teams. Values apply to the team's cars, yours and the AI's: it's the crew doing
   the stop.
+  The seasons are listed on the left: the game's **F1 2026** and **F1 2025**, then each **Swofty Seasons** year
+  (2010-2024) you have installed and turned on, for Swofty's Progressive Career. Pick one to edit that season's teams.
+  Years you don't have are listed under **Not installed**. All teams covers every season.
+  The team names are the season addon's own, or those of an addon that renames them (such as SWOFTY 2012 Real
+  Liveries) when it's on.
 - **Extra Features**: Extra team features, on top of the team tab's values
   - **Ferrari Mode** (Off, Light or Full; Off by default): Ferrari only, player and AI. In Light mode your crew is never ready for you, so your stops are a bit slower. Full mode increases the chance of a stuck or loose wheel to 50%. Adds Ferrari specific popups to Driver Display if installed.
   - **Papaya Rules** (Off by default): McLaren only, player and AI. Both McLarens get identical pit stops.

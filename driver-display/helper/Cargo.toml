@@ -1,0 +1,20 @@
+[package]
+name = "driver-display-helper"
+version = "2.1.0"
+edition = "2024"
+license = "MIT"
+publish = false
+description = "Driver Display launcher helper: imports Dash Editor layouts and builds them into the wheel screen."
+
+[dependencies]
+serde_json = { version = "1", features = ["preserve_order"] }
+ab_glyph = "0.2"
+flate2 = "1"
+ruzstd = "0.8"
+png = "0.17"
+
+[profile.release]
+opt-level = 3
+lto = true
+codegen-units = 1
+strip = true

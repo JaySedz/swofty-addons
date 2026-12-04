@@ -1,0 +1,130 @@
+{
+  "schema_version": 1,
+  "id": "sedz.immersive-starts",
+  "name": "Immersive Starts",
+  "version": "1.0.2",
+  "author": "Sedz",
+  "description": "Makes race starts less predictable: a car can break down on the formation lap or on the grid and not start, stall or get away slowly at lights out. For the AI teams, and for you if you want. A companion to Immersive Pitstops. Needs launcher 1.10.41 or later. Tested on Steam and the EA app.",
+  "license": "MIT",
+  "icon": "icon.png",
+  "repository": "https://github.com/JaySedz/swofty-addons/tree/main/immersive-starts",
+  "category": "career",
+  "kind": [
+    "native"
+  ],
+  "experimental_features": [
+    "telemetry"
+  ],
+  "compat": {
+    "game": "f1_25",
+    "launcher": ">=1.10.41",
+    "platforms": [
+      "steam",
+      "ea"
+    ]
+  },
+  "requires": [
+    {
+      "id": "swofty.core",
+      "version": ">=0.1.0"
+    }
+  ],
+  "options": [
+    {
+      "id": "dns_chance",
+      "type": "slider",
+      "label": "Did Not Start Chance",
+      "description": "Chance of a breakdown on the grid before the formation lap. AI cars will go to the garage and their grid box will remain empty. Player cars will be told to box to retire the car.",
+      "min": 0,
+      "max": 10,
+      "step": 0.1,
+      "default": 0.2,
+      "binds": "native"
+    },
+    {
+      "id": "stall_chance",
+      "type": "slider",
+      "label": "Stall Chance",
+      "description": "Chance of a stall at lights out. Player and AI.",
+      "min": 0,
+      "max": 10,
+      "step": 0.1,
+      "default": 0.2,
+      "binds": "native"
+    },
+    {
+      "id": "slow_chance",
+      "type": "slider",
+      "label": "Slow Getaway Chance",
+      "description": "Chance of a slow getaway, about 0.5-1.5s late off the line. Player and AI.",
+      "min": 0,
+      "max": 10,
+      "step": 0.1,
+      "default": 0.2,
+      "binds": "native"
+    },
+    {
+      "id": "player_issues",
+      "type": "toggle",
+      "label": "Affects Player Car",
+      "description": "On: Your car is affected by all pre-start issues. Off: Only AI cars affected.",
+      "default": false,
+      "binds": "native"
+    },
+    {
+      "id": "dns_messages",
+      "type": "toggle",
+      "label": "Retirement Messages",
+      "description": "Receive a notification after a DNS, with the driver's name and a reason why.",
+      "default": true,
+      "binds": "native"
+    },
+    {
+      "id": "test_all_stall",
+      "type": "toggle",
+      "label": "All AI cars stall (testing)",
+      "description": "Every AI car stalls at lights out, every race, so you can see whether stalls hold the cars. Cars that don't start are left out.",
+      "default": false,
+      "binds": "native"
+    },
+    {
+      "id": "test_ai",
+      "type": "toggle",
+      "label": "AI issues every race (testing)",
+      "description": "Every race one AI car doesn't start, one stalls and one gets away slowly.",
+      "default": false,
+      "binds": "native"
+    },
+    {
+      "id": "test_player_dns",
+      "type": "toggle",
+      "label": "Your car doesn't start (testing)",
+      "description": "Every race your power unit has a problem on the formation lap: box to retire, or it fails on the first lap.",
+      "default": false,
+      "binds": "native"
+    },
+    {
+      "id": "test_player_stall",
+      "type": "toggle",
+      "label": "Your car stalls (testing)",
+      "description": "Your car stalls at lights out every race.",
+      "default": false,
+      "binds": "native"
+    },
+    {
+      "id": "start_log",
+      "type": "toggle",
+      "label": "Log starts (testing)",
+      "description": "Writes the rolls and what happened to the launcher log.",
+      "default": false,
+      "binds": "native"
+    }
+  ],
+  "operations": {
+    "native": [
+      {
+        "dll": "native/immersive_starts.dll"
+      }
+    ]
+  }
+}

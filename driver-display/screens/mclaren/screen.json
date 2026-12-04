@@ -1,0 +1,4679 @@
+{
+ "id": "mclaren",
+ "label": "McLaren",
+ "car": [
+  260,
+  430,
+  880,
+  680
+ ],
+ "release": true,
+ "format": 2,
+ "sc_bar": false,
+ "labels_as_pictures": true,
+ "ink": [
+  10,
+  10,
+  12
+ ],
+ "colour_limit": 64,
+ "flag_area": [
+  0,
+  344,
+  884,
+  720
+ ],
+ "popup": [
+  0,
+  0,
+  1280,
+  720
+ ],
+ "popup_colours": {
+  "blue": [
+   17,
+   0,
+   255
+  ],
+  "red": [
+   215,
+   0,
+   0
+  ]
+ },
+ "popup_tones": [
+  "light"
+ ],
+ "popup_text": {
+  "title": {
+   "x": 640,
+   "y": 300,
+   "cap": 71
+  },
+  "value": {
+   "x": 640,
+   "y": 480,
+   "cap": 71
+  }
+ },
+ "alert": [
+  0,
+  344,
+  884,
+  720
+ ],
+ "alert_colours": {
+  "blue": [
+   17,
+   0,
+   255
+  ],
+  "amber": [
+   255,
+   224,
+   0
+  ],
+  "red": [
+   215,
+   0,
+   0
+  ],
+  "white": [
+   218,
+   218,
+   220
+  ],
+  "green": [
+   82,
+   184,
+   73
+  ]
+ },
+ "alert_text": {
+  "l1": {
+   "x": 432,
+   "y": 504,
+   "cap": 71,
+   "y_small": 490,
+   "cap_small": 42
+  },
+  "l2": {
+   "x": 432,
+   "y": 672,
+   "cap": 71,
+   "y_small": 610,
+   "cap_small": 42
+  },
+  "one": {
+   "x": 432,
+   "y": 560,
+   "cap": 56
+  }
+ },
+ "pages": {
+  "r": {
+   "bg": [
+    0,
+    0,
+    0
+   ],
+   "pic": "r_pic.png",
+   "ink": null,
+   "boxes": [
+    {
+     "rect": [
+      412,
+      47,
+      847,
+      75
+     ],
+     "colour": [
+      50,
+      47,
+      49
+     ],
+     "role": "static"
+    },
+    {
+     "rect": [
+      629,
+      49,
+      836,
+      74
+     ],
+     "colour": [
+      101,
+      188,
+      120
+     ],
+     "role": "kdep"
+    },
+    {
+     "rect": [
+      432,
+      49,
+      629,
+      74
+     ],
+     "colour": [
+      221,
+      86,
+      84
+     ],
+     "role": "khar"
+    },
+    {
+     "rect": [
+      412,
+      21,
+      848,
+      47
+     ],
+     "colour": [
+      164,
+      101,
+      71
+     ],
+     "role": "deploy"
+    },
+    {
+     "rect": [
+      1188,
+      22,
+      1250,
+      627
+     ],
+     "colour": [
+      25,
+      24,
+      26
+     ],
+     "role": "static"
+    },
+    {
+     "rect": [
+      389,
+      342,
+      852,
+      349
+     ],
+     "colour": [
+      125,
+      121,
+      102
+     ],
+     "role": "static"
+    },
+    {
+     "rect": [
+      389,
+      392,
+      852,
+      399
+     ],
+     "colour": [
+      125,
+      121,
+      102
+     ],
+     "role": "static"
+    },
+    {
+     "rect": [
+      389,
+      349,
+      396,
+      392
+     ],
+     "colour": [
+      125,
+      121,
+      102
+     ],
+     "role": "static"
+    },
+    {
+     "rect": [
+      845,
+      349,
+      852,
+      392
+     ],
+     "colour": [
+      125,
+      121,
+      102
+     ],
+     "role": "static"
+    },
+    {
+     "rect": [
+      396,
+      349,
+      845,
+      392
+     ],
+     "colour": [
+      0,
+      0,
+      0
+     ],
+     "active": [
+      150,
+      60,
+      225
+     ],
+     "role": "mode"
+    },
+    {
+     "rect": [
+      34,
+      380,
+      87,
+      687
+     ],
+     "colour": [
+      25,
+      24,
+      26
+     ],
+     "role": "static"
+    },
+    {
+     "rect": [
+      420,
+      423,
+      552,
+      516
+     ],
+     "colour": [
+      0,
+      0,
+      0
+     ],
+     "role": "tband",
+     "switch": "tfl",
+     "round": 14
+    },
+    {
+     "rect": [
+      690,
+      423,
+      822,
+      516
+     ],
+     "colour": [
+      0,
+      0,
+      0
+     ],
+     "role": "tband",
+     "switch": "tfr",
+     "round": 14
+    },
+    {
+     "rect": [
+      420,
+      599,
+      552,
+      692
+     ],
+     "colour": [
+      0,
+      0,
+      0
+     ],
+     "role": "tband",
+     "switch": "trl",
+     "round": 14
+    },
+    {
+     "rect": [
+      690,
+      599,
+      822,
+      692
+     ],
+     "colour": [
+      0,
+      0,
+      0
+     ],
+     "role": "tband",
+     "switch": "trr",
+     "round": 14
+    }
+   ],
+   "bars": [
+    {
+     "segs": [
+      [
+       1190,
+       587,
+       1248,
+       625
+      ],
+      [
+       1190,
+       547,
+       1248,
+       584
+      ],
+      [
+       1190,
+       507,
+       1248,
+       544
+      ],
+      [
+       1190,
+       467,
+       1248,
+       504
+      ],
+      [
+       1190,
+       427,
+       1248,
+       464
+      ],
+      [
+       1190,
+       387,
+       1248,
+       424
+      ],
+      [
+       1190,
+       347,
+       1248,
+       384
+      ],
+      [
+       1190,
+       307,
+       1248,
+       344
+      ],
+      [
+       1190,
+       267,
+       1248,
+       304
+      ],
+      [
+       1190,
+       227,
+       1248,
+       264
+      ],
+      [
+       1190,
+       187,
+       1248,
+       224
+      ],
+      [
+       1190,
+       147,
+       1248,
+       184
+      ],
+      [
+       1190,
+       107,
+       1248,
+       144
+      ],
+      [
+       1190,
+       67,
+       1248,
+       104
+      ],
+      [
+       1190,
+       26,
+       1248,
+       64
+      ]
+     ],
+     "lit": [
+      195,
+      192,
+      194
+     ],
+     "unlit": null,
+     "axis": "v"
+    },
+    {
+     "segs": [
+      [
+       36,
+       644,
+       85,
+       684
+      ],
+      [
+       36,
+       601,
+       85,
+       641
+      ],
+      [
+       36,
+       558,
+       85,
+       598
+      ],
+      [
+       36,
+       515,
+       85,
+       555
+      ],
+      [
+       36,
+       472,
+       85,
+       512
+      ],
+      [
+       36,
+       429,
+       85,
+       469
+      ],
+      [
+       36,
+       384,
+       85,
+       426
+      ]
+     ],
+     "lit": [
+      125,
+      121,
+      102
+     ],
+     "unlit": null,
+     "axis": "v",
+     "kind": "fuel"
+    }
+   ],
+   "values": [
+    {
+     "key": "cur",
+     "leaf": "cur",
+     "x": 35,
+     "y": 99,
+     "cap": 41.5,
+     "align": "left",
+     "style": "OSD_24_bold",
+     "dark": false,
+     "colour": null
+    },
+    {
+     "key": "dl",
+     "leaf": "fp_delta",
+     "x": 920.0,
+     "y": 108,
+     "cap": 45.6,
+     "align": "left",
+     "style": "OSD_24_bold",
+     "dark": false,
+     "colour": null,
+     "switch": "dl",
+     "colours": {
+      "g": [
+       141,
+       173,
+       106
+      ],
+      "r": [
+       225,
+       70,
+       60
+      ],
+      "n": null
+     }
+    },
+    {
+     "key": "spd",
+     "leaf": "@speed_str",
+     "x": 858.0,
+     "y": 236,
+     "cap": 45.8,
+     "align": "left",
+     "style": "OSD_24_bold",
+     "dark": false,
+     "colour": null
+    },
+    {
+     "key": "bb",
+     "leaf": "bbal",
+     "x": 29,
+     "y": 231,
+     "cap": 39.1,
+     "align": "left",
+     "style": "OSD_24_bold",
+     "dark": false,
+     "colour": null
+    },
+    {
+     "key": "rpm",
+     "leaf": "fp_rev",
+     "x": 225,
+     "y": 230,
+     "cap": 36.8,
+     "align": "left",
+     "style": "OSD_24_bold",
+     "dark": false,
+     "colour": null
+    },
+    {
+     "key": "lap",
+     "leaf": "lap",
+     "x": 34,
+     "y": 325,
+     "cap": 41.8,
+     "align": "left",
+     "style": "OSD_24_bold",
+     "dark": false,
+     "colour": null
+    },
+    {
+     "key": "ca",
+     "leaf": "code_a",
+     "x": 910,
+     "y": 406,
+     "cap": 29.1,
+     "align": "left",
+     "style": "OSD_24_bold",
+     "dark": false,
+     "colour": null
+    },
+    {
+     "key": "ga",
+     "leaf": "fp_gap0",
+     "x": 1025.0,
+     "y": 406,
+     "cap": 26.6,
+     "align": "left",
+     "style": "OSD_24_bold",
+     "dark": false,
+     "colour": null
+    },
+    {
+     "key": "cb",
+     "leaf": "code_b",
+     "x": 914,
+     "y": 583,
+     "cap": 29.1,
+     "align": "left",
+     "style": "OSD_24_bold",
+     "dark": false,
+     "colour": null
+    },
+    {
+     "key": "gb",
+     "leaf": "fp_gap1",
+     "x": 1021.0,
+     "y": 582,
+     "cap": 27.3,
+     "align": "left",
+     "style": "OSD_24_bold",
+     "dark": false,
+     "colour": null
+    },
+    {
+     "key": "gear",
+     "leaf": "gear",
+     "x": 622.0,
+     "y": 310,
+     "cap": 209,
+     "align": "centre",
+     "style": "OSD_80_bold",
+     "dark": false,
+     "colour": null
+    },
+    {
+     "key": "soc",
+     "leaf": "soc_pct",
+     "x": 1155.0,
+     "y": 686,
+     "cap": 22.4,
+     "align": "left",
+     "style": "OSD_24_bold",
+     "dark": false,
+     "colour": null
+    },
+    {
+     "key": "sgear",
+     "leaf": "sgear",
+     "x": 704,
+     "y": 165,
+     "cap": 48.2,
+     "align": "left",
+     "style": "OSD_24_bold",
+     "dark": false,
+     "colour": [
+      230,
+      30,
+      30
+     ]
+    },
+    {
+     "key": "unit",
+     "leaf": "@speed_unit",
+     "x": 1066,
+     "y": 236,
+     "cap": 22.2,
+     "align": "left",
+     "style": "OSD_24_bold",
+     "dark": false,
+     "colour": null
+    },
+    {
+     "key": "tfl",
+     "leaf": "t_fl",
+     "x": 486.0,
+     "y": 495,
+     "cap": 30.5,
+     "align": "centre",
+     "style": "OSD_24_bold",
+     "dark": false,
+     "colour": null,
+     "switch": "tfl",
+     "colours": {
+      "k": [
+       10,
+       10,
+       12
+      ],
+      "n": null
+     }
+    },
+    {
+     "key": "tfr",
+     "leaf": "t_fr",
+     "x": 756.0,
+     "y": 494,
+     "cap": 30.5,
+     "align": "centre",
+     "style": "OSD_24_bold",
+     "dark": false,
+     "colour": null,
+     "switch": "tfr",
+     "colours": {
+      "k": [
+       10,
+       10,
+       12
+      ],
+      "n": null
+     }
+    },
+    {
+     "key": "trl",
+     "leaf": "t_rl",
+     "x": 486.5,
+     "y": 670,
+     "cap": 30.5,
+     "align": "centre",
+     "style": "OSD_24_bold",
+     "dark": false,
+     "colour": null,
+     "switch": "trl",
+     "colours": {
+      "k": [
+       10,
+       10,
+       12
+      ],
+      "n": null
+     }
+    },
+    {
+     "key": "trr",
+     "leaf": "t_rr",
+     "x": 756.0,
+     "y": 670,
+     "cap": 30.5,
+     "align": "centre",
+     "style": "OSD_24_bold",
+     "dark": false,
+     "colour": null,
+     "switch": "trr",
+     "colours": {
+      "k": [
+       10,
+       10,
+       12
+      ],
+      "n": null
+     }
+    }
+   ],
+   "labels": [
+    {
+     "text": "BB",
+     "x": 29,
+     "y": 169,
+     "cap": 16.4,
+     "align": "left",
+     "colour": [
+      225,
+      225,
+      230
+     ]
+    },
+    {
+     "text": "REV",
+     "x": 221,
+     "y": 169,
+     "cap": 16.4,
+     "align": "left",
+     "colour": [
+      225,
+      225,
+      230
+     ]
+    },
+    {
+     "text": "AHEAD",
+     "x": 910,
+     "y": 346,
+     "cap": 16.4,
+     "align": "left",
+     "colour": [
+      225,
+      225,
+      230
+     ]
+    },
+    {
+     "text": "BEHIND",
+     "x": 912,
+     "y": 522,
+     "cap": 16.4,
+     "align": "left",
+     "colour": [
+      225,
+      225,
+      230
+     ]
+    },
+    {
+     "text": "STRAIGHT",
+     "x": 621.0,
+     "y": 384,
+     "cap": 24,
+     "align": "centre",
+     "colour": null
+    }
+   ]
+  },
+  "s": {
+   "bg": [
+    0,
+    0,
+    0
+   ],
+   "pic": "s_pic.png",
+   "ink": "s_ink.png",
+   "boxes": [
+    {
+     "rect": [
+      412,
+      47,
+      847,
+      75
+     ],
+     "colour": [
+      50,
+      47,
+      49
+     ],
+     "role": "static"
+    },
+    {
+     "rect": [
+      629,
+      49,
+      836,
+      74
+     ],
+     "colour": [
+      101,
+      188,
+      120
+     ],
+     "role": "kdep"
+    },
+    {
+     "rect": [
+      432,
+      49,
+      629,
+      74
+     ],
+     "colour": [
+      221,
+      86,
+      84
+     ],
+     "role": "khar"
+    },
+    {
+     "rect": [
+      412,
+      21,
+      848,
+      47
+     ],
+     "colour": [
+      164,
+      101,
+      71
+     ],
+     "role": "deploy"
+    },
+    {
+     "rect": [
+      1188,
+      22,
+      1250,
+      627
+     ],
+     "colour": [
+      25,
+      24,
+      26
+     ],
+     "role": "static"
+    },
+    {
+     "rect": [
+      0,
+      344,
+      884,
+      720
+     ],
+     "colour": [
+      255,
+      224,
+      0
+     ],
+     "role": "static",
+     "layer": 58
+    },
+    {
+     "rect": [
+      420,
+      423,
+      552,
+      516
+     ],
+     "colour": [
+      0,
+      0,
+      0
+     ],
+     "role": "wband",
+     "switch": "wfl",
+     "green": [
+      82,
+      184,
+      73
+     ],
+     "round": 14,
+     "layer": 59
+    },
+    {
+     "rect": [
+      690,
+      423,
+      822,
+      516
+     ],
+     "colour": [
+      0,
+      0,
+      0
+     ],
+     "role": "wband",
+     "switch": "wfr",
+     "green": [
+      82,
+      184,
+      73
+     ],
+     "round": 14,
+     "layer": 59
+    },
+    {
+     "rect": [
+      420,
+      599,
+      552,
+      692
+     ],
+     "colour": [
+      0,
+      0,
+      0
+     ],
+     "role": "wband",
+     "switch": "wrl",
+     "green": [
+      82,
+      184,
+      73
+     ],
+     "round": 14,
+     "layer": 59
+    },
+    {
+     "rect": [
+      690,
+      599,
+      822,
+      692
+     ],
+     "colour": [
+      0,
+      0,
+      0
+     ],
+     "role": "wband",
+     "switch": "wrr",
+     "green": [
+      82,
+      184,
+      73
+     ],
+     "round": 14,
+     "layer": 59
+    }
+   ],
+   "bars": [
+    {
+     "segs": [
+      [
+       1190,
+       587,
+       1248,
+       625
+      ],
+      [
+       1190,
+       547,
+       1248,
+       584
+      ],
+      [
+       1190,
+       507,
+       1248,
+       544
+      ],
+      [
+       1190,
+       467,
+       1248,
+       504
+      ],
+      [
+       1190,
+       427,
+       1248,
+       464
+      ],
+      [
+       1190,
+       387,
+       1248,
+       424
+      ],
+      [
+       1190,
+       347,
+       1248,
+       384
+      ],
+      [
+       1190,
+       307,
+       1248,
+       344
+      ],
+      [
+       1190,
+       267,
+       1248,
+       304
+      ],
+      [
+       1190,
+       227,
+       1248,
+       264
+      ],
+      [
+       1190,
+       187,
+       1248,
+       224
+      ],
+      [
+       1190,
+       147,
+       1248,
+       184
+      ],
+      [
+       1190,
+       107,
+       1248,
+       144
+      ],
+      [
+       1190,
+       67,
+       1248,
+       104
+      ],
+      [
+       1190,
+       26,
+       1248,
+       64
+      ]
+     ],
+     "lit": [
+      195,
+      192,
+      194
+     ],
+     "unlit": null,
+     "axis": "v"
+    }
+   ],
+   "values": [
+    {
+     "key": "cur",
+     "leaf": "cur",
+     "x": 35,
+     "y": 99,
+     "cap": 41.5,
+     "align": "left",
+     "style": "OSD_24_bold",
+     "dark": false,
+     "colour": null
+    },
+    {
+     "key": "dl",
+     "leaf": "fp_delta",
+     "x": 920.0,
+     "y": 108,
+     "cap": 45.6,
+     "align": "left",
+     "style": "OSD_24_bold",
+     "dark": false,
+     "colour": null,
+     "switch": "dl",
+     "colours": {
+      "g": [
+       141,
+       173,
+       106
+      ],
+      "r": [
+       225,
+       70,
+       60
+      ],
+      "n": null
+     }
+    },
+    {
+     "key": "spd",
+     "leaf": "@speed_str",
+     "x": 858.0,
+     "y": 236,
+     "cap": 45.8,
+     "align": "left",
+     "style": "OSD_24_bold",
+     "dark": false,
+     "colour": null
+    },
+    {
+     "key": "bb",
+     "leaf": "bbal",
+     "x": 29,
+     "y": 231,
+     "cap": 39.1,
+     "align": "left",
+     "style": "OSD_24_bold",
+     "dark": false,
+     "colour": null
+    },
+    {
+     "key": "rpm",
+     "leaf": "fp_rev",
+     "x": 225,
+     "y": 230,
+     "cap": 36.8,
+     "align": "left",
+     "style": "OSD_24_bold",
+     "dark": false,
+     "colour": null
+    },
+    {
+     "key": "lap",
+     "leaf": "lap",
+     "x": 34,
+     "y": 325,
+     "cap": 41.8,
+     "align": "left",
+     "style": "OSD_24_bold",
+     "dark": false,
+     "colour": null
+    },
+    {
+     "key": "ca",
+     "leaf": "code_a",
+     "x": 910,
+     "y": 406,
+     "cap": 29.1,
+     "align": "left",
+     "style": "OSD_24_bold",
+     "dark": false,
+     "colour": null
+    },
+    {
+     "key": "ga",
+     "leaf": "fp_gap0",
+     "x": 1025.0,
+     "y": 406,
+     "cap": 26.6,
+     "align": "left",
+     "style": "OSD_24_bold",
+     "dark": false,
+     "colour": null
+    },
+    {
+     "key": "cb",
+     "leaf": "code_b",
+     "x": 914,
+     "y": 583,
+     "cap": 29.1,
+     "align": "left",
+     "style": "OSD_24_bold",
+     "dark": false,
+     "colour": null
+    },
+    {
+     "key": "gb",
+     "leaf": "fp_gap1",
+     "x": 1021.0,
+     "y": 582,
+     "cap": 27.3,
+     "align": "left",
+     "style": "OSD_24_bold",
+     "dark": false,
+     "colour": null
+    },
+    {
+     "key": "gear",
+     "leaf": "gear",
+     "x": 622.0,
+     "y": 310,
+     "cap": 209,
+     "align": "centre",
+     "style": "OSD_80_bold",
+     "dark": false,
+     "colour": null
+    },
+    {
+     "key": "soc",
+     "leaf": "soc_pct",
+     "x": 1155.0,
+     "y": 686,
+     "cap": 22.4,
+     "align": "left",
+     "style": "OSD_24_bold",
+     "dark": false,
+     "colour": null
+    },
+    {
+     "key": "sgear",
+     "leaf": "sgear",
+     "x": 704,
+     "y": 165,
+     "cap": 48.2,
+     "align": "left",
+     "style": "OSD_24_bold",
+     "dark": false,
+     "colour": [
+      230,
+      30,
+      30
+     ]
+    },
+    {
+     "key": "unit",
+     "leaf": "@speed_unit",
+     "x": 1066,
+     "y": 236,
+     "cap": 22.2,
+     "align": "left",
+     "style": "OSD_24_bold",
+     "dark": false,
+     "colour": null
+    },
+    {
+     "key": "scs",
+     "leaf": "fp_scshort",
+     "x": 191.5,
+     "y": 517,
+     "cap": 83.2,
+     "align": "centre",
+     "style": "OSD_24_bold",
+     "dark": true,
+     "colour": null
+    },
+    {
+     "key": "scd",
+     "leaf": "fp_scd",
+     "x": 179.0,
+     "y": 665,
+     "cap": 54.6,
+     "align": "centre",
+     "style": "OSD_24_bold",
+     "dark": true,
+     "colour": null
+    },
+    {
+     "key": "wfl",
+     "leaf": "w_fl",
+     "x": 486.0,
+     "y": 485,
+     "cap": 28.8,
+     "align": "centre",
+     "style": "OSD_24_bold",
+     "dark": false,
+     "colour": null,
+     "switch": "wfl",
+     "colours": {
+      "k": [
+       10,
+       10,
+       12
+      ],
+      "n": null
+     }
+    },
+    {
+     "key": "wfr",
+     "leaf": "w_fr",
+     "x": 756.0,
+     "y": 485,
+     "cap": 28.8,
+     "align": "centre",
+     "style": "OSD_24_bold",
+     "dark": false,
+     "colour": null,
+     "switch": "wfr",
+     "colours": {
+      "k": [
+       10,
+       10,
+       12
+      ],
+      "n": null
+     }
+    },
+    {
+     "key": "wrl",
+     "leaf": "w_rl",
+     "x": 486.0,
+     "y": 661,
+     "cap": 28.8,
+     "align": "centre",
+     "style": "OSD_24_bold",
+     "dark": false,
+     "colour": null,
+     "switch": "wrl",
+     "colours": {
+      "k": [
+       10,
+       10,
+       12
+      ],
+      "n": null
+     }
+    },
+    {
+     "key": "wrr",
+     "leaf": "w_rr",
+     "x": 756.0,
+     "y": 661,
+     "cap": 28.8,
+     "align": "centre",
+     "style": "OSD_24_bold",
+     "dark": false,
+     "colour": null,
+     "switch": "wrr",
+     "colours": {
+      "k": [
+       10,
+       10,
+       12
+      ],
+      "n": null
+     }
+    }
+   ],
+   "labels": [
+    {
+     "text": "BB",
+     "x": 29,
+     "y": 169,
+     "cap": 16.4,
+     "align": "left",
+     "colour": [
+      225,
+      225,
+      230
+     ]
+    },
+    {
+     "text": "REV",
+     "x": 221,
+     "y": 169,
+     "cap": 16.4,
+     "align": "left",
+     "colour": [
+      225,
+      225,
+      230
+     ]
+    },
+    {
+     "text": "AHEAD",
+     "x": 910,
+     "y": 346,
+     "cap": 16.4,
+     "align": "left",
+     "colour": [
+      225,
+      225,
+      230
+     ]
+    },
+    {
+     "text": "BEHIND",
+     "x": 912,
+     "y": 522,
+     "cap": 16.4,
+     "align": "left",
+     "colour": [
+      225,
+      225,
+      230
+     ]
+    }
+   ]
+  },
+  "q": {
+   "bg": [
+    0,
+    0,
+    0
+   ],
+   "pic": "q_pic.png",
+   "ink": null,
+   "boxes": [
+    {
+     "rect": [
+      412,
+      47,
+      847,
+      75
+     ],
+     "colour": [
+      50,
+      47,
+      49
+     ],
+     "role": "static"
+    },
+    {
+     "rect": [
+      629,
+      49,
+      836,
+      74
+     ],
+     "colour": [
+      101,
+      188,
+      120
+     ],
+     "role": "kdep"
+    },
+    {
+     "rect": [
+      432,
+      49,
+      629,
+      74
+     ],
+     "colour": [
+      221,
+      86,
+      84
+     ],
+     "role": "khar"
+    },
+    {
+     "rect": [
+      412,
+      21,
+      848,
+      47
+     ],
+     "colour": [
+      164,
+      101,
+      71
+     ],
+     "role": "deploy"
+    },
+    {
+     "rect": [
+      1188,
+      22,
+      1250,
+      627
+     ],
+     "colour": [
+      25,
+      24,
+      26
+     ],
+     "role": "static"
+    },
+    {
+     "rect": [
+      389,
+      342,
+      852,
+      349
+     ],
+     "colour": [
+      125,
+      121,
+      102
+     ],
+     "role": "static"
+    },
+    {
+     "rect": [
+      389,
+      392,
+      852,
+      399
+     ],
+     "colour": [
+      125,
+      121,
+      102
+     ],
+     "role": "static"
+    },
+    {
+     "rect": [
+      389,
+      349,
+      396,
+      392
+     ],
+     "colour": [
+      125,
+      121,
+      102
+     ],
+     "role": "static"
+    },
+    {
+     "rect": [
+      845,
+      349,
+      852,
+      392
+     ],
+     "colour": [
+      125,
+      121,
+      102
+     ],
+     "role": "static"
+    },
+    {
+     "rect": [
+      396,
+      349,
+      845,
+      392
+     ],
+     "colour": [
+      0,
+      0,
+      0
+     ],
+     "active": [
+      150,
+      60,
+      225
+     ],
+     "role": "mode"
+    },
+    {
+     "rect": [
+      34,
+      380,
+      87,
+      687
+     ],
+     "colour": [
+      25,
+      24,
+      26
+     ],
+     "role": "static"
+    },
+    {
+     "rect": [
+      420,
+      423,
+      552,
+      516
+     ],
+     "colour": [
+      0,
+      0,
+      0
+     ],
+     "role": "tband",
+     "switch": "tfl",
+     "round": 14
+    },
+    {
+     "rect": [
+      690,
+      423,
+      822,
+      516
+     ],
+     "colour": [
+      0,
+      0,
+      0
+     ],
+     "role": "tband",
+     "switch": "tfr",
+     "round": 14
+    },
+    {
+     "rect": [
+      420,
+      599,
+      552,
+      692
+     ],
+     "colour": [
+      0,
+      0,
+      0
+     ],
+     "role": "tband",
+     "switch": "trl",
+     "round": 14
+    },
+    {
+     "rect": [
+      690,
+      599,
+      822,
+      692
+     ],
+     "colour": [
+      0,
+      0,
+      0
+     ],
+     "role": "tband",
+     "switch": "trr",
+     "round": 14
+    }
+   ],
+   "bars": [
+    {
+     "segs": [
+      [
+       1190,
+       587,
+       1248,
+       625
+      ],
+      [
+       1190,
+       547,
+       1248,
+       584
+      ],
+      [
+       1190,
+       507,
+       1248,
+       544
+      ],
+      [
+       1190,
+       467,
+       1248,
+       504
+      ],
+      [
+       1190,
+       427,
+       1248,
+       464
+      ],
+      [
+       1190,
+       387,
+       1248,
+       424
+      ],
+      [
+       1190,
+       347,
+       1248,
+       384
+      ],
+      [
+       1190,
+       307,
+       1248,
+       344
+      ],
+      [
+       1190,
+       267,
+       1248,
+       304
+      ],
+      [
+       1190,
+       227,
+       1248,
+       264
+      ],
+      [
+       1190,
+       187,
+       1248,
+       224
+      ],
+      [
+       1190,
+       147,
+       1248,
+       184
+      ],
+      [
+       1190,
+       107,
+       1248,
+       144
+      ],
+      [
+       1190,
+       67,
+       1248,
+       104
+      ],
+      [
+       1190,
+       26,
+       1248,
+       64
+      ]
+     ],
+     "lit": [
+      195,
+      192,
+      194
+     ],
+     "unlit": null,
+     "axis": "v"
+    },
+    {
+     "segs": [
+      [
+       36,
+       644,
+       85,
+       684
+      ],
+      [
+       36,
+       601,
+       85,
+       641
+      ],
+      [
+       36,
+       558,
+       85,
+       598
+      ],
+      [
+       36,
+       515,
+       85,
+       555
+      ],
+      [
+       36,
+       472,
+       85,
+       512
+      ],
+      [
+       36,
+       429,
+       85,
+       469
+      ],
+      [
+       36,
+       384,
+       85,
+       426
+      ]
+     ],
+     "lit": [
+      125,
+      121,
+      102
+     ],
+     "unlit": null,
+     "axis": "v",
+     "kind": "fuel"
+    }
+   ],
+   "values": [
+    {
+     "key": "cur",
+     "leaf": "cur",
+     "x": 35,
+     "y": 99,
+     "cap": 41.5,
+     "align": "left",
+     "style": "OSD_24_bold",
+     "dark": false,
+     "colour": null
+    },
+    {
+     "key": "dl",
+     "leaf": "fp_delta",
+     "x": 920.0,
+     "y": 108,
+     "cap": 45.6,
+     "align": "left",
+     "style": "OSD_24_bold",
+     "dark": false,
+     "colour": null,
+     "switch": "dl",
+     "colours": {
+      "g": [
+       141,
+       173,
+       106
+      ],
+      "r": [
+       225,
+       70,
+       60
+      ],
+      "n": null
+     }
+    },
+    {
+     "key": "spd",
+     "leaf": "@speed_str",
+     "x": 858.0,
+     "y": 236,
+     "cap": 45.8,
+     "align": "left",
+     "style": "OSD_24_bold",
+     "dark": false,
+     "colour": null
+    },
+    {
+     "key": "st",
+     "leaf": "fp_stint",
+     "x": 29,
+     "y": 230,
+     "cap": 37.3,
+     "align": "left",
+     "style": "OSD_24_bold",
+     "dark": false,
+     "colour": null
+    },
+    {
+     "key": "rpm",
+     "leaf": "fp_rev",
+     "x": 225,
+     "y": 230,
+     "cap": 36.8,
+     "align": "left",
+     "style": "OSD_24_bold",
+     "dark": false,
+     "colour": null
+    },
+    {
+     "key": "tl",
+     "leaf": "fp_togo",
+     "x": 28,
+     "y": 330,
+     "cap": 30.4,
+     "align": "left",
+     "style": "OSD_24_bold",
+     "dark": false,
+     "colour": null
+    },
+    {
+     "key": "s1",
+     "leaf": "s1",
+     "x": 904,
+     "y": 388,
+     "cap": 29.4,
+     "align": "left",
+     "style": "OSD_24_bold",
+     "dark": false,
+     "colour": null,
+     "switch": "s1",
+     "colours": {
+      "p": [
+       175,
+       80,
+       235
+      ],
+      "g": [
+       90,
+       215,
+       40
+      ],
+      "y": [
+       255,
+       220,
+       40
+      ]
+     }
+    },
+    {
+     "key": "s2",
+     "leaf": "s2",
+     "x": 905,
+     "y": 520,
+     "cap": 29.4,
+     "align": "left",
+     "style": "OSD_24_bold",
+     "dark": false,
+     "colour": null,
+     "switch": "s2",
+     "colours": {
+      "p": [
+       175,
+       80,
+       235
+      ],
+      "g": [
+       90,
+       215,
+       40
+      ],
+      "y": [
+       255,
+       220,
+       40
+      ]
+     }
+    },
+    {
+     "key": "s3",
+     "leaf": "s3",
+     "x": 903,
+     "y": 653,
+     "cap": 28.6,
+     "align": "left",
+     "style": "OSD_24_bold",
+     "dark": false,
+     "colour": null,
+     "switch": "s3",
+     "colours": {
+      "p": [
+       175,
+       80,
+       235
+      ],
+      "g": [
+       90,
+       215,
+       40
+      ],
+      "y": [
+       255,
+       220,
+       40
+      ]
+     }
+    },
+    {
+     "key": "gear",
+     "leaf": "gear",
+     "x": 622.0,
+     "y": 310,
+     "cap": 209,
+     "align": "centre",
+     "style": "OSD_80_bold",
+     "dark": false,
+     "colour": null
+    },
+    {
+     "key": "soc",
+     "leaf": "soc_pct",
+     "x": 1155.0,
+     "y": 686,
+     "cap": 22.4,
+     "align": "left",
+     "style": "OSD_24_bold",
+     "dark": false,
+     "colour": null
+    },
+    {
+     "key": "sgear",
+     "leaf": "sgear",
+     "x": 704,
+     "y": 165,
+     "cap": 48.2,
+     "align": "left",
+     "style": "OSD_24_bold",
+     "dark": false,
+     "colour": [
+      230,
+      30,
+      30
+     ]
+    },
+    {
+     "key": "unit",
+     "leaf": "@speed_unit",
+     "x": 1066,
+     "y": 236,
+     "cap": 22.2,
+     "align": "left",
+     "style": "OSD_24_bold",
+     "dark": false,
+     "colour": null
+    },
+    {
+     "key": "tfl",
+     "leaf": "t_fl",
+     "x": 486.0,
+     "y": 495,
+     "cap": 30.5,
+     "align": "centre",
+     "style": "OSD_24_bold",
+     "dark": false,
+     "colour": null,
+     "switch": "tfl",
+     "colours": {
+      "k": [
+       10,
+       10,
+       12
+      ],
+      "n": null
+     }
+    },
+    {
+     "key": "tfr",
+     "leaf": "t_fr",
+     "x": 756.0,
+     "y": 494,
+     "cap": 30.5,
+     "align": "centre",
+     "style": "OSD_24_bold",
+     "dark": false,
+     "colour": null,
+     "switch": "tfr",
+     "colours": {
+      "k": [
+       10,
+       10,
+       12
+      ],
+      "n": null
+     }
+    },
+    {
+     "key": "trl",
+     "leaf": "t_rl",
+     "x": 486.5,
+     "y": 670,
+     "cap": 30.5,
+     "align": "centre",
+     "style": "OSD_24_bold",
+     "dark": false,
+     "colour": null,
+     "switch": "trl",
+     "colours": {
+      "k": [
+       10,
+       10,
+       12
+      ],
+      "n": null
+     }
+    },
+    {
+     "key": "trr",
+     "leaf": "t_rr",
+     "x": 756.0,
+     "y": 670,
+     "cap": 30.5,
+     "align": "centre",
+     "style": "OSD_24_bold",
+     "dark": false,
+     "colour": null,
+     "switch": "trr",
+     "colours": {
+      "k": [
+       10,
+       10,
+       12
+      ],
+      "n": null
+     }
+    }
+   ],
+   "labels": [
+    {
+     "text": "STINT LAP",
+     "x": 28,
+     "y": 169,
+     "cap": 16.4,
+     "align": "left",
+     "colour": [
+      225,
+      225,
+      230
+     ]
+    },
+    {
+     "text": "REV",
+     "x": 221,
+     "y": 169,
+     "cap": 16.4,
+     "align": "left",
+     "colour": [
+      225,
+      225,
+      230
+     ]
+    },
+    {
+     "text": "TIME LEFT",
+     "x": 29,
+     "y": 271,
+     "cap": 16.4,
+     "align": "left",
+     "colour": [
+      225,
+      225,
+      230
+     ]
+    },
+    {
+     "text": "S1",
+     "x": 906,
+     "y": 316,
+     "cap": 20.0,
+     "align": "left",
+     "colour": [
+      225,
+      225,
+      230
+     ]
+    },
+    {
+     "text": "S2",
+     "x": 906,
+     "y": 448,
+     "cap": 20.0,
+     "align": "left",
+     "colour": [
+      225,
+      225,
+      230
+     ]
+    },
+    {
+     "text": "S3",
+     "x": 906,
+     "y": 580,
+     "cap": 20.0,
+     "align": "left",
+     "colour": [
+      225,
+      225,
+      230
+     ]
+    },
+    {
+     "text": "STRAIGHT",
+     "x": 621.0,
+     "y": 384,
+     "cap": 24,
+     "align": "centre",
+     "colour": null
+    }
+   ]
+  },
+  "d": {
+   "bg": [
+    0,
+    0,
+    0
+   ],
+   "pic": "d_pic.png",
+   "ink": null,
+   "boxes": [
+    {
+     "rect": [
+      412,
+      47,
+      847,
+      75
+     ],
+     "colour": [
+      50,
+      47,
+      49
+     ],
+     "role": "static"
+    },
+    {
+     "rect": [
+      629,
+      49,
+      836,
+      74
+     ],
+     "colour": [
+      101,
+      188,
+      120
+     ],
+     "role": "kdep"
+    },
+    {
+     "rect": [
+      432,
+      49,
+      629,
+      74
+     ],
+     "colour": [
+      221,
+      86,
+      84
+     ],
+     "role": "khar"
+    },
+    {
+     "rect": [
+      412,
+      21,
+      848,
+      47
+     ],
+     "colour": [
+      164,
+      101,
+      71
+     ],
+     "role": "deploy"
+    },
+    {
+     "rect": [
+      1188,
+      22,
+      1250,
+      627
+     ],
+     "colour": [
+      25,
+      24,
+      26
+     ],
+     "role": "static"
+    },
+    {
+     "rect": [
+      389,
+      342,
+      852,
+      349
+     ],
+     "colour": [
+      125,
+      121,
+      102
+     ],
+     "role": "static"
+    },
+    {
+     "rect": [
+      389,
+      392,
+      852,
+      399
+     ],
+     "colour": [
+      125,
+      121,
+      102
+     ],
+     "role": "static"
+    },
+    {
+     "rect": [
+      389,
+      349,
+      396,
+      392
+     ],
+     "colour": [
+      125,
+      121,
+      102
+     ],
+     "role": "static"
+    },
+    {
+     "rect": [
+      845,
+      349,
+      852,
+      392
+     ],
+     "colour": [
+      125,
+      121,
+      102
+     ],
+     "role": "static"
+    },
+    {
+     "rect": [
+      396,
+      349,
+      845,
+      392
+     ],
+     "colour": [
+      0,
+      0,
+      0
+     ],
+     "active": [
+      150,
+      60,
+      225
+     ],
+     "role": "mode"
+    },
+    {
+     "rect": [
+      34,
+      380,
+      87,
+      687
+     ],
+     "colour": [
+      25,
+      24,
+      26
+     ],
+     "role": "static"
+    }
+   ],
+   "bars": [
+    {
+     "segs": [
+      [
+       1190,
+       587,
+       1248,
+       625
+      ],
+      [
+       1190,
+       547,
+       1248,
+       584
+      ],
+      [
+       1190,
+       507,
+       1248,
+       544
+      ],
+      [
+       1190,
+       467,
+       1248,
+       504
+      ],
+      [
+       1190,
+       427,
+       1248,
+       464
+      ],
+      [
+       1190,
+       387,
+       1248,
+       424
+      ],
+      [
+       1190,
+       347,
+       1248,
+       384
+      ],
+      [
+       1190,
+       307,
+       1248,
+       344
+      ],
+      [
+       1190,
+       267,
+       1248,
+       304
+      ],
+      [
+       1190,
+       227,
+       1248,
+       264
+      ],
+      [
+       1190,
+       187,
+       1248,
+       224
+      ],
+      [
+       1190,
+       147,
+       1248,
+       184
+      ],
+      [
+       1190,
+       107,
+       1248,
+       144
+      ],
+      [
+       1190,
+       67,
+       1248,
+       104
+      ],
+      [
+       1190,
+       26,
+       1248,
+       64
+      ]
+     ],
+     "lit": [
+      195,
+      192,
+      194
+     ],
+     "unlit": null,
+     "axis": "v"
+    },
+    {
+     "segs": [
+      [
+       36,
+       644,
+       85,
+       684
+      ],
+      [
+       36,
+       601,
+       85,
+       641
+      ],
+      [
+       36,
+       558,
+       85,
+       598
+      ],
+      [
+       36,
+       515,
+       85,
+       555
+      ],
+      [
+       36,
+       472,
+       85,
+       512
+      ],
+      [
+       36,
+       429,
+       85,
+       469
+      ],
+      [
+       36,
+       384,
+       85,
+       426
+      ]
+     ],
+     "lit": [
+      125,
+      121,
+      102
+     ],
+     "unlit": null,
+     "axis": "v",
+     "kind": "fuel"
+    }
+   ],
+   "values": [
+    {
+     "key": "cur",
+     "leaf": "cur",
+     "x": 35,
+     "y": 99,
+     "cap": 41.5,
+     "align": "left",
+     "style": "OSD_24_bold",
+     "dark": false,
+     "colour": null
+    },
+    {
+     "key": "dl",
+     "leaf": "fp_delta",
+     "x": 920.0,
+     "y": 108,
+     "cap": 45.6,
+     "align": "left",
+     "style": "OSD_24_bold",
+     "dark": false,
+     "colour": null,
+     "switch": "dl",
+     "colours": {
+      "g": [
+       141,
+       173,
+       106
+      ],
+      "r": [
+       225,
+       70,
+       60
+      ],
+      "n": null
+     }
+    },
+    {
+     "key": "spd",
+     "leaf": "@speed_str",
+     "x": 858.0,
+     "y": 236,
+     "cap": 45.8,
+     "align": "left",
+     "style": "OSD_24_bold",
+     "dark": false,
+     "colour": null
+    },
+    {
+     "key": "bb",
+     "leaf": "bbal",
+     "x": 29,
+     "y": 231,
+     "cap": 39.1,
+     "align": "left",
+     "style": "OSD_24_bold",
+     "dark": false,
+     "colour": null
+    },
+    {
+     "key": "rpm",
+     "leaf": "fp_rev",
+     "x": 225,
+     "y": 230,
+     "cap": 36.8,
+     "align": "left",
+     "style": "OSD_24_bold",
+     "dark": false,
+     "colour": null
+    },
+    {
+     "key": "diff",
+     "leaf": "diff",
+     "x": 29,
+     "y": 333,
+     "cap": 33.6,
+     "align": "left",
+     "style": "OSD_24_bold",
+     "dark": false,
+     "colour": null
+    },
+    {
+     "key": "gear",
+     "leaf": "gear",
+     "x": 622.0,
+     "y": 310,
+     "cap": 209,
+     "align": "centre",
+     "style": "OSD_80_bold",
+     "dark": false,
+     "colour": null
+    },
+    {
+     "key": "soc",
+     "leaf": "soc_pct",
+     "x": 1155.0,
+     "y": 686,
+     "cap": 22.4,
+     "align": "left",
+     "style": "OSD_24_bold",
+     "dark": false,
+     "colour": null
+    },
+    {
+     "key": "sgear",
+     "leaf": "sgear",
+     "x": 704,
+     "y": 165,
+     "cap": 48.2,
+     "align": "left",
+     "style": "OSD_24_bold",
+     "dark": false,
+     "colour": [
+      230,
+      30,
+      30
+     ]
+    },
+    {
+     "key": "unit",
+     "leaf": "@speed_unit",
+     "x": 1066,
+     "y": 236,
+     "cap": 22.2,
+     "align": "left",
+     "style": "OSD_24_bold",
+     "dark": false,
+     "colour": null
+    }
+   ],
+   "labels": [
+    {
+     "text": "BB",
+     "x": 29,
+     "y": 169,
+     "cap": 16.4,
+     "align": "left",
+     "colour": [
+      225,
+      225,
+      230
+     ]
+    },
+    {
+     "text": "REV",
+     "x": 221,
+     "y": 169,
+     "cap": 16.4,
+     "align": "left",
+     "colour": [
+      225,
+      225,
+      230
+     ]
+    },
+    {
+     "text": "DIFF",
+     "x": 29,
+     "y": 273,
+     "cap": 16.4,
+     "align": "left",
+     "colour": [
+      225,
+      225,
+      230
+     ]
+    },
+    {
+     "text": "STRAIGHT",
+     "x": 621.0,
+     "y": 384,
+     "cap": 24,
+     "align": "centre",
+     "colour": null
+    }
+   ],
+   "car": [
+    260,
+    430,
+    880,
+    680
+   ]
+  },
+  "e": {
+   "bg": [
+    0,
+    0,
+    0
+   ],
+   "pic": "e_pic.png",
+   "ink": "e_ink.png",
+   "boxes": [
+    {
+     "rect": [
+      412,
+      47,
+      847,
+      75
+     ],
+     "colour": [
+      50,
+      47,
+      49
+     ],
+     "role": "static"
+    },
+    {
+     "rect": [
+      629,
+      49,
+      836,
+      74
+     ],
+     "colour": [
+      101,
+      188,
+      120
+     ],
+     "role": "kdep"
+    },
+    {
+     "rect": [
+      432,
+      49,
+      629,
+      74
+     ],
+     "colour": [
+      221,
+      86,
+      84
+     ],
+     "role": "khar"
+    },
+    {
+     "rect": [
+      412,
+      21,
+      848,
+      47
+     ],
+     "colour": [
+      164,
+      101,
+      71
+     ],
+     "role": "deploy"
+    },
+    {
+     "rect": [
+      1188,
+      22,
+      1250,
+      627
+     ],
+     "colour": [
+      25,
+      24,
+      26
+     ],
+     "role": "static"
+    },
+    {
+     "rect": [
+      0,
+      344,
+      884,
+      720
+     ],
+     "colour": [
+      255,
+      224,
+      0
+     ],
+     "role": "static",
+     "layer": 58
+    },
+    {
+     "rect": [
+      420,
+      423,
+      552,
+      516
+     ],
+     "colour": [
+      0,
+      0,
+      0
+     ],
+     "role": "wband",
+     "switch": "wfl",
+     "green": [
+      82,
+      184,
+      73
+     ],
+     "round": 14,
+     "layer": 59
+    },
+    {
+     "rect": [
+      690,
+      423,
+      822,
+      516
+     ],
+     "colour": [
+      0,
+      0,
+      0
+     ],
+     "role": "wband",
+     "switch": "wfr",
+     "green": [
+      82,
+      184,
+      73
+     ],
+     "round": 14,
+     "layer": 59
+    },
+    {
+     "rect": [
+      420,
+      599,
+      552,
+      692
+     ],
+     "colour": [
+      0,
+      0,
+      0
+     ],
+     "role": "wband",
+     "switch": "wrl",
+     "green": [
+      82,
+      184,
+      73
+     ],
+     "round": 14,
+     "layer": 59
+    },
+    {
+     "rect": [
+      690,
+      599,
+      822,
+      692
+     ],
+     "colour": [
+      0,
+      0,
+      0
+     ],
+     "role": "wband",
+     "switch": "wrr",
+     "green": [
+      82,
+      184,
+      73
+     ],
+     "round": 14,
+     "layer": 59
+    }
+   ],
+   "bars": [
+    {
+     "segs": [
+      [
+       1190,
+       587,
+       1248,
+       625
+      ],
+      [
+       1190,
+       547,
+       1248,
+       584
+      ],
+      [
+       1190,
+       507,
+       1248,
+       544
+      ],
+      [
+       1190,
+       467,
+       1248,
+       504
+      ],
+      [
+       1190,
+       427,
+       1248,
+       464
+      ],
+      [
+       1190,
+       387,
+       1248,
+       424
+      ],
+      [
+       1190,
+       347,
+       1248,
+       384
+      ],
+      [
+       1190,
+       307,
+       1248,
+       344
+      ],
+      [
+       1190,
+       267,
+       1248,
+       304
+      ],
+      [
+       1190,
+       227,
+       1248,
+       264
+      ],
+      [
+       1190,
+       187,
+       1248,
+       224
+      ],
+      [
+       1190,
+       147,
+       1248,
+       184
+      ],
+      [
+       1190,
+       107,
+       1248,
+       144
+      ],
+      [
+       1190,
+       67,
+       1248,
+       104
+      ],
+      [
+       1190,
+       26,
+       1248,
+       64
+      ]
+     ],
+     "lit": [
+      195,
+      192,
+      194
+     ],
+     "unlit": null,
+     "axis": "v"
+    }
+   ],
+   "values": [
+    {
+     "key": "cur",
+     "leaf": "cur",
+     "x": 35,
+     "y": 99,
+     "cap": 41.5,
+     "align": "left",
+     "style": "OSD_24_bold",
+     "dark": false,
+     "colour": null
+    },
+    {
+     "key": "dl",
+     "leaf": "fp_delta",
+     "x": 920.0,
+     "y": 108,
+     "cap": 45.6,
+     "align": "left",
+     "style": "OSD_24_bold",
+     "dark": false,
+     "colour": null,
+     "switch": "dl",
+     "colours": {
+      "g": [
+       141,
+       173,
+       106
+      ],
+      "r": [
+       225,
+       70,
+       60
+      ],
+      "n": null
+     }
+    },
+    {
+     "key": "spd",
+     "leaf": "@speed_str",
+     "x": 858.0,
+     "y": 236,
+     "cap": 45.8,
+     "align": "left",
+     "style": "OSD_24_bold",
+     "dark": false,
+     "colour": null
+    },
+    {
+     "key": "bb",
+     "leaf": "bbal",
+     "x": 29,
+     "y": 231,
+     "cap": 39.1,
+     "align": "left",
+     "style": "OSD_24_bold",
+     "dark": false,
+     "colour": null
+    },
+    {
+     "key": "rpm",
+     "leaf": "fp_rev",
+     "x": 225,
+     "y": 230,
+     "cap": 36.8,
+     "align": "left",
+     "style": "OSD_24_bold",
+     "dark": false,
+     "colour": null
+    },
+    {
+     "key": "diff",
+     "leaf": "diff",
+     "x": 29,
+     "y": 333,
+     "cap": 33.6,
+     "align": "left",
+     "style": "OSD_24_bold",
+     "dark": false,
+     "colour": null
+    },
+    {
+     "key": "gear",
+     "leaf": "gear",
+     "x": 622.0,
+     "y": 310,
+     "cap": 209,
+     "align": "centre",
+     "style": "OSD_80_bold",
+     "dark": false,
+     "colour": null
+    },
+    {
+     "key": "soc",
+     "leaf": "soc_pct",
+     "x": 1155.0,
+     "y": 686,
+     "cap": 22.4,
+     "align": "left",
+     "style": "OSD_24_bold",
+     "dark": false,
+     "colour": null
+    },
+    {
+     "key": "sgear",
+     "leaf": "sgear",
+     "x": 704,
+     "y": 165,
+     "cap": 48.2,
+     "align": "left",
+     "style": "OSD_24_bold",
+     "dark": false,
+     "colour": [
+      230,
+      30,
+      30
+     ]
+    },
+    {
+     "key": "unit",
+     "leaf": "@speed_unit",
+     "x": 1066,
+     "y": 236,
+     "cap": 22.2,
+     "align": "left",
+     "style": "OSD_24_bold",
+     "dark": false,
+     "colour": null
+    },
+    {
+     "key": "scs",
+     "leaf": "fp_scshort",
+     "x": 191.5,
+     "y": 517,
+     "cap": 83.2,
+     "align": "centre",
+     "style": "OSD_24_bold",
+     "dark": true,
+     "colour": null
+    },
+    {
+     "key": "scd",
+     "leaf": "fp_scd",
+     "x": 179.0,
+     "y": 665,
+     "cap": 54.6,
+     "align": "centre",
+     "style": "OSD_24_bold",
+     "dark": true,
+     "colour": null
+    },
+    {
+     "key": "wfl",
+     "leaf": "w_fl",
+     "x": 486.0,
+     "y": 485,
+     "cap": 28.8,
+     "align": "centre",
+     "style": "OSD_24_bold",
+     "dark": false,
+     "colour": null,
+     "switch": "wfl",
+     "colours": {
+      "k": [
+       10,
+       10,
+       12
+      ],
+      "n": null
+     }
+    },
+    {
+     "key": "wfr",
+     "leaf": "w_fr",
+     "x": 756.0,
+     "y": 485,
+     "cap": 28.8,
+     "align": "centre",
+     "style": "OSD_24_bold",
+     "dark": false,
+     "colour": null,
+     "switch": "wfr",
+     "colours": {
+      "k": [
+       10,
+       10,
+       12
+      ],
+      "n": null
+     }
+    },
+    {
+     "key": "wrl",
+     "leaf": "w_rl",
+     "x": 486.0,
+     "y": 661,
+     "cap": 28.8,
+     "align": "centre",
+     "style": "OSD_24_bold",
+     "dark": false,
+     "colour": null,
+     "switch": "wrl",
+     "colours": {
+      "k": [
+       10,
+       10,
+       12
+      ],
+      "n": null
+     }
+    },
+    {
+     "key": "wrr",
+     "leaf": "w_rr",
+     "x": 756.0,
+     "y": 661,
+     "cap": 28.8,
+     "align": "centre",
+     "style": "OSD_24_bold",
+     "dark": false,
+     "colour": null,
+     "switch": "wrr",
+     "colours": {
+      "k": [
+       10,
+       10,
+       12
+      ],
+      "n": null
+     }
+    }
+   ],
+   "labels": [
+    {
+     "text": "BB",
+     "x": 29,
+     "y": 169,
+     "cap": 16.4,
+     "align": "left",
+     "colour": [
+      225,
+      225,
+      230
+     ]
+    },
+    {
+     "text": "REV",
+     "x": 221,
+     "y": 169,
+     "cap": 16.4,
+     "align": "left",
+     "colour": [
+      225,
+      225,
+      230
+     ]
+    },
+    {
+     "text": "DIFF",
+     "x": 29,
+     "y": 273,
+     "cap": 16.4,
+     "align": "left",
+     "colour": [
+      225,
+      225,
+      230
+     ]
+    }
+   ]
+  },
+  "p": {
+   "bg": [
+    0,
+    0,
+    0
+   ],
+   "pic": "p_pic.png",
+   "ink": null,
+   "boxes": [
+    {
+     "rect": [
+      412,
+      47,
+      847,
+      75
+     ],
+     "colour": [
+      50,
+      47,
+      49
+     ],
+     "role": "static"
+    },
+    {
+     "rect": [
+      629,
+      49,
+      836,
+      74
+     ],
+     "colour": [
+      101,
+      188,
+      120
+     ],
+     "role": "kdep"
+    },
+    {
+     "rect": [
+      432,
+      49,
+      629,
+      74
+     ],
+     "colour": [
+      221,
+      86,
+      84
+     ],
+     "role": "khar"
+    },
+    {
+     "rect": [
+      412,
+      21,
+      848,
+      47
+     ],
+     "colour": [
+      164,
+      101,
+      71
+     ],
+     "role": "deploy"
+    },
+    {
+     "rect": [
+      1188,
+      22,
+      1250,
+      627
+     ],
+     "colour": [
+      25,
+      24,
+      26
+     ],
+     "role": "static"
+    },
+    {
+     "rect": [
+      389,
+      342,
+      852,
+      349
+     ],
+     "colour": [
+      125,
+      121,
+      102
+     ],
+     "role": "static"
+    },
+    {
+     "rect": [
+      389,
+      392,
+      852,
+      399
+     ],
+     "colour": [
+      125,
+      121,
+      102
+     ],
+     "role": "static"
+    },
+    {
+     "rect": [
+      389,
+      349,
+      396,
+      392
+     ],
+     "colour": [
+      125,
+      121,
+      102
+     ],
+     "role": "static"
+    },
+    {
+     "rect": [
+      845,
+      349,
+      852,
+      392
+     ],
+     "colour": [
+      125,
+      121,
+      102
+     ],
+     "role": "static"
+    },
+    {
+     "rect": [
+      396,
+      349,
+      845,
+      392
+     ],
+     "colour": [
+      0,
+      0,
+      0
+     ],
+     "active": [
+      150,
+      60,
+      225
+     ],
+     "role": "mode"
+    },
+    {
+     "rect": [
+      34,
+      380,
+      87,
+      687
+     ],
+     "colour": [
+      25,
+      24,
+      26
+     ],
+     "role": "static"
+    },
+    {
+     "rect": [
+      420,
+      423,
+      552,
+      516
+     ],
+     "colour": [
+      0,
+      0,
+      0
+     ],
+     "role": "wband",
+     "switch": "wfl",
+     "green": [
+      82,
+      184,
+      73
+     ],
+     "round": 14,
+     "layer": 53
+    },
+    {
+     "rect": [
+      690,
+      423,
+      822,
+      516
+     ],
+     "colour": [
+      0,
+      0,
+      0
+     ],
+     "role": "wband",
+     "switch": "wfr",
+     "green": [
+      82,
+      184,
+      73
+     ],
+     "round": 14,
+     "layer": 53
+    },
+    {
+     "rect": [
+      420,
+      599,
+      552,
+      692
+     ],
+     "colour": [
+      0,
+      0,
+      0
+     ],
+     "role": "wband",
+     "switch": "wrl",
+     "green": [
+      82,
+      184,
+      73
+     ],
+     "round": 14,
+     "layer": 53
+    },
+    {
+     "rect": [
+      690,
+      599,
+      822,
+      692
+     ],
+     "colour": [
+      0,
+      0,
+      0
+     ],
+     "role": "wband",
+     "switch": "wrr",
+     "green": [
+      82,
+      184,
+      73
+     ],
+     "round": 14,
+     "layer": 53
+    }
+   ],
+   "bars": [
+    {
+     "segs": [
+      [
+       1190,
+       587,
+       1248,
+       625
+      ],
+      [
+       1190,
+       547,
+       1248,
+       584
+      ],
+      [
+       1190,
+       507,
+       1248,
+       544
+      ],
+      [
+       1190,
+       467,
+       1248,
+       504
+      ],
+      [
+       1190,
+       427,
+       1248,
+       464
+      ],
+      [
+       1190,
+       387,
+       1248,
+       424
+      ],
+      [
+       1190,
+       347,
+       1248,
+       384
+      ],
+      [
+       1190,
+       307,
+       1248,
+       344
+      ],
+      [
+       1190,
+       267,
+       1248,
+       304
+      ],
+      [
+       1190,
+       227,
+       1248,
+       264
+      ],
+      [
+       1190,
+       187,
+       1248,
+       224
+      ],
+      [
+       1190,
+       147,
+       1248,
+       184
+      ],
+      [
+       1190,
+       107,
+       1248,
+       144
+      ],
+      [
+       1190,
+       67,
+       1248,
+       104
+      ],
+      [
+       1190,
+       26,
+       1248,
+       64
+      ]
+     ],
+     "lit": [
+      195,
+      192,
+      194
+     ],
+     "unlit": null,
+     "axis": "v"
+    },
+    {
+     "segs": [
+      [
+       36,
+       644,
+       85,
+       684
+      ],
+      [
+       36,
+       601,
+       85,
+       641
+      ],
+      [
+       36,
+       558,
+       85,
+       598
+      ],
+      [
+       36,
+       515,
+       85,
+       555
+      ],
+      [
+       36,
+       472,
+       85,
+       512
+      ],
+      [
+       36,
+       429,
+       85,
+       469
+      ],
+      [
+       36,
+       384,
+       85,
+       426
+      ]
+     ],
+     "lit": [
+      125,
+      121,
+      102
+     ],
+     "unlit": null,
+     "axis": "v",
+     "kind": "fuel"
+    }
+   ],
+   "values": [
+    {
+     "key": "pw",
+     "leaf": "fp_pwl",
+     "x": 31,
+     "y": 103,
+     "cap": 34.0,
+     "align": "left",
+     "style": "OSD_24_bold",
+     "dark": false,
+     "colour": null
+    },
+    {
+     "key": "tyn",
+     "leaf": "tyre",
+     "x": 830.9,
+     "y": 102,
+     "cap": 42.7,
+     "align": "left",
+     "style": "OSD_24_bold",
+     "dark": false,
+     "colour": null,
+     "switch": "ty",
+     "colours": {
+      "s": [
+       235,
+       55,
+       45
+      ],
+      "m": [
+       246,
+       216,
+       85
+      ],
+      "h": null,
+      "i": [
+       60,
+       190,
+       60
+      ],
+      "w": [
+       40,
+       110,
+       255
+      ],
+      "n": null
+     }
+    },
+    {
+     "key": "st",
+     "leaf": "fp_stint",
+     "x": 33,
+     "y": 230,
+     "cap": 37.3,
+     "align": "left",
+     "style": "OSD_24_bold",
+     "dark": false,
+     "colour": null
+    },
+    {
+     "key": "rpm",
+     "leaf": "fp_rev",
+     "x": 222,
+     "y": 230,
+     "cap": 36.8,
+     "align": "left",
+     "style": "OSD_24_bold",
+     "dark": false,
+     "colour": null
+    },
+    {
+     "key": "lap",
+     "leaf": "lap",
+     "x": 29,
+     "y": 325,
+     "cap": 41.8,
+     "align": "left",
+     "style": "OSD_24_bold",
+     "dark": false,
+     "colour": null
+    },
+    {
+     "key": "spd",
+     "leaf": "@speed_str",
+     "x": 858.0,
+     "y": 236,
+     "cap": 45.8,
+     "align": "left",
+     "style": "OSD_24_bold",
+     "dark": false,
+     "colour": null
+    },
+    {
+     "key": "pst",
+     "leaf": "pst",
+     "x": 921,
+     "y": 379,
+     "cap": 26.9,
+     "align": "left",
+     "style": "OSD_24_bold",
+     "dark": false,
+     "colour": null
+    },
+    {
+     "key": "rj",
+     "leaf": "rejoin",
+     "x": 924,
+     "y": 512,
+     "cap": 34.5,
+     "align": "left",
+     "style": "OSD_24_bold",
+     "dark": false,
+     "colour": null
+    },
+    {
+     "key": "wing",
+     "leaf": "fp_wing",
+     "x": 920,
+     "y": 640,
+     "cap": 30.9,
+     "align": "left",
+     "style": "OSD_24_bold",
+     "dark": false,
+     "colour": null
+    },
+    {
+     "key": "gear",
+     "leaf": "gear",
+     "x": 622.0,
+     "y": 310,
+     "cap": 209,
+     "align": "centre",
+     "style": "OSD_80_bold",
+     "dark": false,
+     "colour": null
+    },
+    {
+     "key": "soc",
+     "leaf": "soc_pct",
+     "x": 1155.0,
+     "y": 686,
+     "cap": 22.4,
+     "align": "left",
+     "style": "OSD_24_bold",
+     "dark": false,
+     "colour": null
+    },
+    {
+     "key": "sgear",
+     "leaf": "sgear",
+     "x": 704,
+     "y": 165,
+     "cap": 48.2,
+     "align": "left",
+     "style": "OSD_24_bold",
+     "dark": false,
+     "colour": [
+      230,
+      30,
+      30
+     ]
+    },
+    {
+     "key": "unit",
+     "leaf": "@speed_unit",
+     "x": 1066,
+     "y": 236,
+     "cap": 22.2,
+     "align": "left",
+     "style": "OSD_24_bold",
+     "dark": false,
+     "colour": null
+    },
+    {
+     "key": "wfl",
+     "leaf": "w_fl",
+     "x": 486.0,
+     "y": 485,
+     "cap": 28.8,
+     "align": "centre",
+     "style": "OSD_24_bold",
+     "dark": false,
+     "colour": null,
+     "switch": "wfl",
+     "colours": {
+      "k": [
+       10,
+       10,
+       12
+      ],
+      "n": null
+     }
+    },
+    {
+     "key": "wfr",
+     "leaf": "w_fr",
+     "x": 756.0,
+     "y": 485,
+     "cap": 28.8,
+     "align": "centre",
+     "style": "OSD_24_bold",
+     "dark": false,
+     "colour": null,
+     "switch": "wfr",
+     "colours": {
+      "k": [
+       10,
+       10,
+       12
+      ],
+      "n": null
+     }
+    },
+    {
+     "key": "wrl",
+     "leaf": "w_rl",
+     "x": 486.0,
+     "y": 661,
+     "cap": 28.8,
+     "align": "centre",
+     "style": "OSD_24_bold",
+     "dark": false,
+     "colour": null,
+     "switch": "wrl",
+     "colours": {
+      "k": [
+       10,
+       10,
+       12
+      ],
+      "n": null
+     }
+    },
+    {
+     "key": "wrr",
+     "leaf": "w_rr",
+     "x": 756.0,
+     "y": 661,
+     "cap": 28.8,
+     "align": "centre",
+     "style": "OSD_24_bold",
+     "dark": false,
+     "colour": null,
+     "switch": "wrr",
+     "colours": {
+      "k": [
+       10,
+       10,
+       12
+      ],
+      "n": null
+     }
+    }
+   ],
+   "labels": [
+    {
+     "text": "PIT WINDOW",
+     "x": 29,
+     "y": 31,
+     "cap": 15.5,
+     "align": "left",
+     "colour": [
+      225,
+      225,
+      230
+     ]
+    },
+    {
+     "text": "NEXT TYRES",
+     "x": 1001,
+     "y": 31,
+     "cap": 15.5,
+     "align": "left",
+     "colour": [
+      225,
+      225,
+      230
+     ]
+    },
+    {
+     "text": "TYRE AGE",
+     "x": 29,
+     "y": 169,
+     "cap": 16.4,
+     "align": "left",
+     "colour": [
+      225,
+      225,
+      230
+     ]
+    },
+    {
+     "text": "REV",
+     "x": 221,
+     "y": 169,
+     "cap": 16.4,
+     "align": "left",
+     "colour": [
+      225,
+      225,
+      230
+     ]
+    },
+    {
+     "text": "STOP TIME",
+     "x": 921,
+     "y": 323,
+     "cap": 18.2,
+     "align": "left",
+     "colour": [
+      225,
+      225,
+      230
+     ]
+    },
+    {
+     "text": "PIT EXIT",
+     "x": 922,
+     "y": 456,
+     "cap": 18.2,
+     "align": "left",
+     "colour": [
+      225,
+      225,
+      230
+     ]
+    },
+    {
+     "text": "REPAIR WING",
+     "x": 922,
+     "y": 589,
+     "cap": 18.2,
+     "align": "left",
+     "colour": [
+      225,
+      225,
+      230
+     ]
+    },
+    {
+     "text": "STRAIGHT",
+     "x": 621.0,
+     "y": 384,
+     "cap": 24,
+     "align": "centre",
+     "colour": null
+    }
+   ]
+  },
+  "t": {
+   "bg": [
+    0,
+    0,
+    0
+   ],
+   "pic": "t_pic.png",
+   "ink": "t_ink.png",
+   "boxes": [
+    {
+     "rect": [
+      412,
+      47,
+      847,
+      75
+     ],
+     "colour": [
+      50,
+      47,
+      49
+     ],
+     "role": "static"
+    },
+    {
+     "rect": [
+      629,
+      49,
+      836,
+      74
+     ],
+     "colour": [
+      101,
+      188,
+      120
+     ],
+     "role": "kdep"
+    },
+    {
+     "rect": [
+      432,
+      49,
+      629,
+      74
+     ],
+     "colour": [
+      221,
+      86,
+      84
+     ],
+     "role": "khar"
+    },
+    {
+     "rect": [
+      412,
+      21,
+      848,
+      47
+     ],
+     "colour": [
+      164,
+      101,
+      71
+     ],
+     "role": "deploy"
+    },
+    {
+     "rect": [
+      1188,
+      22,
+      1250,
+      627
+     ],
+     "colour": [
+      25,
+      24,
+      26
+     ],
+     "role": "static"
+    },
+    {
+     "rect": [
+      0,
+      344,
+      884,
+      720
+     ],
+     "colour": [
+      255,
+      224,
+      0
+     ],
+     "role": "static",
+     "layer": 58
+    },
+    {
+     "rect": [
+      420,
+      423,
+      552,
+      516
+     ],
+     "colour": [
+      0,
+      0,
+      0
+     ],
+     "role": "wband",
+     "switch": "wfl",
+     "green": [
+      82,
+      184,
+      73
+     ],
+     "round": 14,
+     "layer": 59
+    },
+    {
+     "rect": [
+      690,
+      423,
+      822,
+      516
+     ],
+     "colour": [
+      0,
+      0,
+      0
+     ],
+     "role": "wband",
+     "switch": "wfr",
+     "green": [
+      82,
+      184,
+      73
+     ],
+     "round": 14,
+     "layer": 59
+    },
+    {
+     "rect": [
+      420,
+      599,
+      552,
+      692
+     ],
+     "colour": [
+      0,
+      0,
+      0
+     ],
+     "role": "wband",
+     "switch": "wrl",
+     "green": [
+      82,
+      184,
+      73
+     ],
+     "round": 14,
+     "layer": 59
+    },
+    {
+     "rect": [
+      690,
+      599,
+      822,
+      692
+     ],
+     "colour": [
+      0,
+      0,
+      0
+     ],
+     "role": "wband",
+     "switch": "wrr",
+     "green": [
+      82,
+      184,
+      73
+     ],
+     "round": 14,
+     "layer": 59
+    }
+   ],
+   "bars": [
+    {
+     "segs": [
+      [
+       1190,
+       587,
+       1248,
+       625
+      ],
+      [
+       1190,
+       547,
+       1248,
+       584
+      ],
+      [
+       1190,
+       507,
+       1248,
+       544
+      ],
+      [
+       1190,
+       467,
+       1248,
+       504
+      ],
+      [
+       1190,
+       427,
+       1248,
+       464
+      ],
+      [
+       1190,
+       387,
+       1248,
+       424
+      ],
+      [
+       1190,
+       347,
+       1248,
+       384
+      ],
+      [
+       1190,
+       307,
+       1248,
+       344
+      ],
+      [
+       1190,
+       267,
+       1248,
+       304
+      ],
+      [
+       1190,
+       227,
+       1248,
+       264
+      ],
+      [
+       1190,
+       187,
+       1248,
+       224
+      ],
+      [
+       1190,
+       147,
+       1248,
+       184
+      ],
+      [
+       1190,
+       107,
+       1248,
+       144
+      ],
+      [
+       1190,
+       67,
+       1248,
+       104
+      ],
+      [
+       1190,
+       26,
+       1248,
+       64
+      ]
+     ],
+     "lit": [
+      195,
+      192,
+      194
+     ],
+     "unlit": null,
+     "axis": "v"
+    }
+   ],
+   "values": [
+    {
+     "key": "pw",
+     "leaf": "fp_pwl",
+     "x": 31,
+     "y": 103,
+     "cap": 34.0,
+     "align": "left",
+     "style": "OSD_24_bold",
+     "dark": false,
+     "colour": null
+    },
+    {
+     "key": "tyn",
+     "leaf": "tyre",
+     "x": 830.9,
+     "y": 102,
+     "cap": 42.7,
+     "align": "left",
+     "style": "OSD_24_bold",
+     "dark": false,
+     "colour": null,
+     "switch": "ty",
+     "colours": {
+      "s": [
+       235,
+       55,
+       45
+      ],
+      "m": [
+       246,
+       216,
+       85
+      ],
+      "h": null,
+      "i": [
+       60,
+       190,
+       60
+      ],
+      "w": [
+       40,
+       110,
+       255
+      ],
+      "n": null
+     }
+    },
+    {
+     "key": "st",
+     "leaf": "fp_stint",
+     "x": 33,
+     "y": 230,
+     "cap": 37.3,
+     "align": "left",
+     "style": "OSD_24_bold",
+     "dark": false,
+     "colour": null
+    },
+    {
+     "key": "rpm",
+     "leaf": "fp_rev",
+     "x": 222,
+     "y": 230,
+     "cap": 36.8,
+     "align": "left",
+     "style": "OSD_24_bold",
+     "dark": false,
+     "colour": null
+    },
+    {
+     "key": "lap",
+     "leaf": "lap",
+     "x": 29,
+     "y": 325,
+     "cap": 41.8,
+     "align": "left",
+     "style": "OSD_24_bold",
+     "dark": false,
+     "colour": null
+    },
+    {
+     "key": "spd",
+     "leaf": "@speed_str",
+     "x": 858.0,
+     "y": 236,
+     "cap": 45.8,
+     "align": "left",
+     "style": "OSD_24_bold",
+     "dark": false,
+     "colour": null
+    },
+    {
+     "key": "pst",
+     "leaf": "pst",
+     "x": 921,
+     "y": 379,
+     "cap": 26.9,
+     "align": "left",
+     "style": "OSD_24_bold",
+     "dark": false,
+     "colour": null
+    },
+    {
+     "key": "rj",
+     "leaf": "rejoin",
+     "x": 924,
+     "y": 512,
+     "cap": 34.5,
+     "align": "left",
+     "style": "OSD_24_bold",
+     "dark": false,
+     "colour": null
+    },
+    {
+     "key": "wing",
+     "leaf": "fp_wing",
+     "x": 920,
+     "y": 640,
+     "cap": 30.9,
+     "align": "left",
+     "style": "OSD_24_bold",
+     "dark": false,
+     "colour": null
+    },
+    {
+     "key": "gear",
+     "leaf": "gear",
+     "x": 622.0,
+     "y": 310,
+     "cap": 209,
+     "align": "centre",
+     "style": "OSD_80_bold",
+     "dark": false,
+     "colour": null
+    },
+    {
+     "key": "soc",
+     "leaf": "soc_pct",
+     "x": 1155.0,
+     "y": 686,
+     "cap": 22.4,
+     "align": "left",
+     "style": "OSD_24_bold",
+     "dark": false,
+     "colour": null
+    },
+    {
+     "key": "sgear",
+     "leaf": "sgear",
+     "x": 704,
+     "y": 165,
+     "cap": 48.2,
+     "align": "left",
+     "style": "OSD_24_bold",
+     "dark": false,
+     "colour": [
+      230,
+      30,
+      30
+     ]
+    },
+    {
+     "key": "unit",
+     "leaf": "@speed_unit",
+     "x": 1066,
+     "y": 236,
+     "cap": 22.2,
+     "align": "left",
+     "style": "OSD_24_bold",
+     "dark": false,
+     "colour": null
+    },
+    {
+     "key": "scs",
+     "leaf": "fp_scshort",
+     "x": 191.5,
+     "y": 517,
+     "cap": 83.2,
+     "align": "centre",
+     "style": "OSD_24_bold",
+     "dark": true,
+     "colour": null
+    },
+    {
+     "key": "scd",
+     "leaf": "fp_scd",
+     "x": 179.0,
+     "y": 665,
+     "cap": 54.6,
+     "align": "centre",
+     "style": "OSD_24_bold",
+     "dark": true,
+     "colour": null
+    },
+    {
+     "key": "wfl",
+     "leaf": "w_fl",
+     "x": 486.0,
+     "y": 485,
+     "cap": 28.8,
+     "align": "centre",
+     "style": "OSD_24_bold",
+     "dark": false,
+     "colour": null,
+     "switch": "wfl",
+     "colours": {
+      "k": [
+       10,
+       10,
+       12
+      ],
+      "n": null
+     }
+    },
+    {
+     "key": "wfr",
+     "leaf": "w_fr",
+     "x": 756.0,
+     "y": 485,
+     "cap": 28.8,
+     "align": "centre",
+     "style": "OSD_24_bold",
+     "dark": false,
+     "colour": null,
+     "switch": "wfr",
+     "colours": {
+      "k": [
+       10,
+       10,
+       12
+      ],
+      "n": null
+     }
+    },
+    {
+     "key": "wrl",
+     "leaf": "w_rl",
+     "x": 486.0,
+     "y": 661,
+     "cap": 28.8,
+     "align": "centre",
+     "style": "OSD_24_bold",
+     "dark": false,
+     "colour": null,
+     "switch": "wrl",
+     "colours": {
+      "k": [
+       10,
+       10,
+       12
+      ],
+      "n": null
+     }
+    },
+    {
+     "key": "wrr",
+     "leaf": "w_rr",
+     "x": 756.0,
+     "y": 661,
+     "cap": 28.8,
+     "align": "centre",
+     "style": "OSD_24_bold",
+     "dark": false,
+     "colour": null,
+     "switch": "wrr",
+     "colours": {
+      "k": [
+       10,
+       10,
+       12
+      ],
+      "n": null
+     }
+    }
+   ],
+   "labels": [
+    {
+     "text": "PIT WINDOW",
+     "x": 29,
+     "y": 31,
+     "cap": 15.5,
+     "align": "left",
+     "colour": [
+      225,
+      225,
+      230
+     ]
+    },
+    {
+     "text": "NEXT TYRES",
+     "x": 1001,
+     "y": 31,
+     "cap": 15.5,
+     "align": "left",
+     "colour": [
+      225,
+      225,
+      230
+     ]
+    },
+    {
+     "text": "TYRE AGE",
+     "x": 29,
+     "y": 169,
+     "cap": 16.4,
+     "align": "left",
+     "colour": [
+      225,
+      225,
+      230
+     ]
+    },
+    {
+     "text": "REV",
+     "x": 221,
+     "y": 169,
+     "cap": 16.4,
+     "align": "left",
+     "colour": [
+      225,
+      225,
+      230
+     ]
+    },
+    {
+     "text": "STOP TIME",
+     "x": 921,
+     "y": 323,
+     "cap": 18.2,
+     "align": "left",
+     "colour": [
+      225,
+      225,
+      230
+     ]
+    },
+    {
+     "text": "PIT EXIT",
+     "x": 922,
+     "y": 456,
+     "cap": 18.2,
+     "align": "left",
+     "colour": [
+      225,
+      225,
+      230
+     ]
+    },
+    {
+     "text": "REPAIR WING",
+     "x": 922,
+     "y": 589,
+     "cap": 18.2,
+     "align": "left",
+     "colour": [
+      225,
+      225,
+      230
+     ]
+    }
+   ]
+  }
+ }
+}

@@ -16,3 +16,6 @@ __pycache__/
 
 # icon-generated.png is a scratch output of ai-helmets/tools/make_icon.py
 icon-generated.png
+
+# Rust helpers
+target/

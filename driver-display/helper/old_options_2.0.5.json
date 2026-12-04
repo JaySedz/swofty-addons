@@ -1,0 +1,167 @@
+[
+ {
+  "id": "screen",
+  "type": "choice",
+  "label": "Screen",
+  "description": "The wheel screen design every car uses. Only this screen is loaded into the game. Custom is a layout you made in the Dash Editor and imported on the Custom screen page. Applies at the next launch.",
+  "values": [
+   {
+    "value": "ferrari",
+    "label": "Ferrari"
+   },
+   {
+    "value": "classic",
+    "label": "Classic"
+   },
+   {
+    "value": "mclaren",
+    "label": "McLaren"
+   },
+   {
+    "value": "tribute",
+    "label": "Ferrari Tribute"
+   },
+   {
+    "value": "elementtest",
+    "label": "Element Test"
+   },
+   {
+    "value": "f26edit",
+    "label": "Ferrari 2026 (editor)"
+   },
+   {
+    "value": "custom",
+    "label": "Custom (Dash Editor)"
+   }
+  ],
+  "default": "classic",
+  "binds": "db"
+ },
+ {
+  "id": "page_action",
+  "type": "slider",
+  "label": "Page button (UDP Action)",
+  "description": "Bind a button (wheel, controller or keyboard) to this \"UDP Action\" in the game's Controls menu: it steps through the race, car and pit pages. 0 turns it off. Needs the game's UDP telemetry on.",
+  "min": 0,
+  "max": 12,
+  "step": 1,
+  "default": 1,
+  "binds": "native"
+ },
+ {
+  "id": "delta_ref",
+  "type": "choice",
+  "label": "Delta against",
+  "description": "What the live delta compares your lap with: the previous lap or your best lap of the session.",
+  "values": [
+   {
+    "value": "previous",
+    "label": "Previous lap"
+   },
+   {
+    "value": "best",
+    "label": "Best lap"
+   }
+  ],
+  "default": "previous",
+  "binds": "native"
+ },
+ {
+  "id": "start_lights",
+  "type": "toggle",
+  "label": "Start lights screen",
+  "description": "The start lights across the whole screen at a race start. Off keeps the normal page.",
+  "default": true,
+  "binds": "native"
+ },
+ {
+  "id": "shift_lights",
+  "type": "choice",
+  "label": "Shift lights",
+  "description": "The last five rev lights (purple): all at once at the shift point, as the game has them, or progressive, lighting one by one as the revs rise like the greens.",
+  "values": [
+   {
+    "value": "all",
+    "label": "All at once"
+   },
+   {
+    "value": "progressive",
+    "label": "Progressive"
+   }
+  ],
+  "default": "all",
+  "binds": "native"
+ },
+ {
+  "id": "radio_tags",
+  "type": "toggle",
+  "label": "Engineer radio tags",
+  "description": "Your race engineer's important calls (box confirmed, damage, weather and so on) as short tags across the bottom row.",
+  "default": true,
+  "binds": "native"
+ },
+ {
+  "id": "undercut",
+  "type": "toggle",
+  "label": "Undercut alerts",
+  "description": "Calls on the bottom row when your pit window comes: UNDERCUT CHANCE when the car ahead is within 3 s (pit to undercut it), UNDERCUT THREAT when the car behind pits from within 3 s (pit to cover it). Needs the game's UDP telemetry on.",
+  "default": true,
+  "binds": "native"
+ },
+ {
+  "id": "pace_targets",
+  "type": "toggle",
+  "label": "Catch / hold lap times",
+  "description": "Once a lap, the lap time you need to catch the car ahead by the flag (CATCH), or to stay ahead of a quicker car behind (HOLD).",
+  "default": true,
+  "binds": "native"
+ },
+ {
+  "id": "wear_amber",
+  "type": "slider",
+  "label": "Tyre wear amber from (%)",
+  "description": "Tyre wear from this shows amber.",
+  "min": 10,
+  "max": 90,
+  "step": 5,
+  "default": 40,
+  "binds": "native"
+ },
+ {
+  "id": "wear_red",
+  "type": "slider",
+  "label": "Tyre wear red from (%)",
+  "description": "Tyre wear from this shows red.",
+  "min": 20,
+  "max": 100,
+  "step": 5,
+  "default": 70,
+  "binds": "native"
+ },
+ {
+  "id": "ferrari_screen",
+  "type": "choice",
+  "label": "Ferrari wheel screen fix",
+  "description": "Maps the 2025 and 2026 Ferrari's wheel screens straight, so the display isn't bent or cut off at the top. Turn it off if another mod replaces the Ferrari's car model. Applies at the next launch.",
+  "values": [
+   {
+    "value": "on",
+    "label": "On"
+   },
+   {
+    "value": "off",
+    "label": "Off"
+   }
+  ],
+  "default": "on",
+  "binds": "db"
+ },
+ {
+  "id": "verbose",
+  "type": "toggle",
+  "label": "Debug log",
+  "description": "Write the HUD's lap timing and values to swofty/loader.log every 10 seconds.",
+  "default": false,
+  "binds": "native"
+ }
+]
