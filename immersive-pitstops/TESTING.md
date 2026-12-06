@@ -1,4 +1,47 @@
-# Immersive Pitstops 1.1.4: what to test
+# Immersive Pitstops 1.1.8: what to test
+
+## 1.1.9
+
+Version information in both files, for fewer false virus-scanner flags on mod sites. No code changes.
+
+- Right-click native/immersive_pitstops.dll and bin/immersive-pitstops-helper.exe > Properties > Details: Sedz, Immersive Pitstops, 1.1.9.
+- The addon loads as before (log line "loaded 1.1.9") and the Pit Stops page opens.
+
+## 1.1.8
+
+One alert card for every overlay: a single HUD editor row ("Immersive Pitstops Alerts", hud/alerts.json, always composed) instead of a
+Nexus row and a Broadcast row. The card is drawn only while the game's alerts are hidden (Nexus Hub with its popup
+on, or the F1 Broadcast Overlay); otherwise the row is inert (the editor still shows its preview) and the alerts are
+the game's toasts. Hide it in the HUD editor to turn the card off. Check: one row in the HUD editor, the same card
+with either overlay.
+
+## 1.1.7
+
+The alert card is a real HUD element now, in the F1TV race control style (navy panel with a sheen, red "!" badge,
+upper-case F1 Display type read from the overlay addon's own fonts folder). hud/alerts_nexus.json and
+hud/alerts_broadcast.json add a row to the game's HUD editor ("Immersive Pitstops Alerts (Nexus)" / "(Broadcast)"), each only while
+that overlay addon is on, so without Nexus Hub or the F1 Broadcast Overlay nothing is added and alerts are the game's
+toasts. Left at its default place the card follows the overlay (under Nexus's popup / under Race Control and
+Incident); moved in the HUD editor, it stays where it was put. The editor shows a sample card. Check: the build
+log lists the slot; the HUD editor row is there with a preview; moving/resizing/opacity/switching off works; the
+log says "alert card: paint on, F1 fonts loaded" and "alerts: own HUD card under ...".
+
+## 1.1.6
+
+F1 Broadcast Overlay (swofty.f1-broadcast-overlay): it hides the game's race HUD notifications (its log: "stock HUD
+hidden: ... notifications ..."), so the game toasts didn't show. While its DLL is loaded (and Nexus Hub's popup isn't
+in use) alerts are drawn as our own card, centred below its Race Control and Incident boxes, read from its HUD editor
+slots so the card follows them if they're moved. Test: with the Broadcast Overlay on, trigger an alert and check the
+card sits below Race Control / Incident without covering them.
+
+## 1.1.5
+
+Nexus Hub (nexus.banners): while its DLL is loaded and its Notification Popup is on (note_on=1 in
+<game>\swofty/nexus_banners.cfg), every alert is drawn as our own card just below Nexus's popup box (its note_x,
+note_y, note_size; read again at most once a second, so moving it on the Nexus page moves our card), instead of the
+game's HUD toast. Without Nexus Hub, or with its popup off, alerts are the game's toast as before. Test: with Nexus
+on, trigger an alert (e.g. the test switches) and check the card sits under Nexus's cards, centred, red edge, fading
+in and out; then turn Nexus's popup off and check the game toast is back.
 
 ## 1.1.4
 

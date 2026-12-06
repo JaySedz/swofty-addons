@@ -2326,8 +2326,36 @@ void race_messages(double dt)
 
 // 1.0.21, in a race: the backmarker ahead (the game's own message isn't readable: worked out from the live state),
 // the final lap, the pit window opening; in any session: rain in the forecast
+// 2.3.6: a flashback or a restart takes the incident back, and the game then clears its yellow: the dash showed GREEN FLAG
+// / SECTOR CLEAR for a yellow that never happened (a user). A rewind is the car's lap distance going back 30 m or more
+// within a lap, the lap number going back, or a new session (generation); the clears are quiet for 3 s after one.
+// Safe to call more than once a frame (only a change counts).
+ULONGLONG g_rewind_tick = 0;
+uint32_t g_rewind_gen = 0; // bumped at every rewind, so each caller can see a new one
+bool rewind_quiet() { return g_rewind_tick && GetTickCount64() - g_rewind_tick < 3000; }
+void see_rewind(const Reading &r)
+{
+    static int lap = -1;
+    static float m = -1.f;
+    static uint32_t gen = 0;
+    auto ses = swofty::live::session();
+    uint32_t g = ses ? ses->generation : 0;
+    bool back = g != gen || (r.lap >= 0 && lap >= 0 && r.lap < lap) ||
+                (r.lap == lap && m >= 0.f && r.lap_m >= 0.f && r.lap_m < m - 30.f);
+    if (back) {
+        if (!rewind_quiet()) // a flashback's rewind runs over many frames: one line
+            swofty::log("[driver-display] rewind (flashback or restart): flag clears quiet for 3 s");
+        g_rewind_tick = GetTickCount64();
+        g_rewind_gen++;
+    }
+    gen = g;
+    lap = r.lap;
+    m = r.lap_m;
+}
+
 void race_extras(const Reading &r)
 {
+    see_rewind(r);
     int type = udp_tap::g.session_type;
     bool race = type >= 15 && type <= 17;
     // backmarker: the nearest car within 200 m ahead on the road that is half a lap or more behind in the race, not
@@ -2460,6 +2488,9 @@ void race_extras(const Reading &r)
     {
         static int was = -1;
         static uint32_t gen = 0;
+        static std::string clear_txt; // 2.3.6: a sector clear waiting its 0.5 s
+        static ULONGLONG clear_tick = 0;
+        static uint32_t clear_rw = 0;
         auto st = swofty::race_control::now();
         if (!st || !ses) {
             was = -1;
@@ -2483,12 +2514,24 @@ void race_extras(const Reading &r)
                     auto [txt, n] = list(added);
                     row_if(bool(pop_sectors), std::string(n > 1 ? "YELLOW SECTORS" : "YELLOW SECTOR") + txt, 'a', 4.0);
                 } else if (gone) {
+                    // 2.3.6: held 0.5 s and dropped if a flashback / restart comes with it (see_rewind)
                     auto [txt, n] = list(gone);
-                    row_if(bool(pop_sectors), std::string(n > 1 ? "SECTORS" : "SECTOR") + txt + " CLEAR", 'g');
+                    clear_txt = std::string(n > 1 ? "SECTORS" : "SECTOR") + txt + " CLEAR";
+                    clear_tick = GetTickCount64();
+                    clear_rw = g_rewind_gen;
+                    if (rewind_quiet())
+                        clear_txt.clear();
                 }
                 swofty::log("[driver-display] yellow sectors 0x%x -> 0x%x", was, now);
             }
             was = now;
+        }
+        if (!clear_txt.empty() && GetTickCount64() - clear_tick >= 500) {
+            if (clear_rw == g_rewind_gen && !rewind_quiet())
+                row_if(bool(pop_sectors), clear_txt, 'g');
+            else
+                swofty::log("[driver-display] %s not shown: a flashback or restart took the yellow back", clear_txt.c_str());
+            clear_txt.clear();
         }
     }
 
@@ -2819,6 +2862,16 @@ void popups(const Reading &r, const std::string &mode, double dt)
         }
         if (green_left > 0.0)
             green_left -= dt;
+    }
+    // 2.3.6: a flashback or restart takes the caution back with the incident: no green for it (it waits 0.5 s of clear
+    // track, so a rewind seen just after the game clears its yellow still stops it)
+    see_rewind(r);
+    if (rewind_quiet()) {
+        if (green_left > 0.0 || (!caution && caution_for >= 1.0))
+            swofty::log("[driver-display] green flag not shown: a flashback or restart took the caution back");
+        caution_for = 0.0;
+        caution_fcy = false;
+        green_left = 0.0;
     }
     // Under a safety car / VSC (1.0.4): the full screen for its 4 s, then the bottom row turns amber with what is out
     // (SAFETY CAR / VSC, then SC IN THIS LAP / VSC ENDING once the game's safety car event says it is returning) and
@@ -4040,7 +4093,7 @@ void tap_frame(double dt, void *)
 
 SWOFTY_ON_LOAD
 {
-    swofty::log("[driver-display] loaded 2.3.3: hud %s, live %s, telemetry %s", swofty::hud::available() ? "available" : "not available",
+    swofty::log("[driver-display] loaded 2.3.6: hud %s, live %s, telemetry %s", swofty::hud::available() ? "available" : "not available",
                 swofty::live::available() ? "available" : "not available (yet)",
                 swofty::telemetry::available() ? "available" : "not available (yet)");
     swofty::events::on_frame(on_frame);

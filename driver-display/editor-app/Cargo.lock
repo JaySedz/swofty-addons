@@ -279,7 +279,7 @@ dependencies = [
 
 [[package]]
 name = "dd-editor"
-version = "2.3.3"
+version = "2.3.5"
 dependencies = [
  "png",
  "serde_json",

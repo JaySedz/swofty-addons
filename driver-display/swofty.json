@@ -2,7 +2,7 @@
   "schema_version": 1,
   "id": "sedz.driver-display",
   "name": "Driver Display",
-  "version": "2.3.3",
+  "version": "2.3.6",
   "author": "Sedz",
   "description": "A full HUD on the steering wheel display. Use it in cockpit view in place of the game's on-screen HUD, or in any view as an immersive wheel screen.\n\nScreens: Ferrari, McLaren, Red Bull and Classic, each with race, practice/qualifying, car damage and pit pages, plus safety car versions. A button you assign steps through the pages. Flags, safety cars, warnings, penalties and setting changes pop up on screen.\n\nDash Editor: design your own screen. It opens in its own window from the Driver Display page: drag values, coloured boxes, bars, labels and the car damage picture onto every page, or start from a layout based on a real car's wheel. Saved screens appear in the Screen list, built into the game at the next launch.\n\nOn the wheel: lap times and live delta, sectors, position and gaps, tyre temperatures and wear, fuel, ERS, overtake and straight mode, brake bias, damage, pit info and engineer radio calls. The side lights turn blue in overtake and boost, and created career drivers get real-driver rev lights.\n\nEverything is set on the Driver Display page in the launcher's sidebar: pick a screen from pictures, open the Dash Editor, change the settings. Fully compatible with SimHub and other UDP telemetry apps.\n\nNeeds Swofty Launcher 1.10.41 or newer. Turn on the game's UDP telemetry for brake bias, fuel mix, tyre data and the page button. Tested on the Steam copy of the game.",
   "license": "MIT",

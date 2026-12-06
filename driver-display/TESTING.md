@@ -10,6 +10,7 @@ Ticked: confirmed in a test (the version in brackets). Unticked: still to check 
 - [x] A career / modded profile with ~70 addons: loads and runs (0.4.29, 0.4.33).
 - [x] The tap behind the launcher's own UDP hook: `udp tap (try 1): tapped; ... sendto launcher:...` (0.4.x).
 - [x] Practice and qualifying load and run (1.0.17-1.0.22).
+- [ ] 2.3.5: native/driver_display.dll, bin/driver-display-helper.exe and bin/dd-editor.exe show Sedz / Driver Display / 2.3.5 under Properties > Details; the Dash Editor still opens and looks the same (it now has an app manifest and keeps its symbol table).
 - [ ] Time trial loads and runs.
 - [ ] A race with a formation lap, and one without.
 - [ ] No crash leaving a session, restarting a session, returning to the menus, and loading a second session.

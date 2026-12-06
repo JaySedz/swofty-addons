@@ -2,7 +2,7 @@
   "schema_version": 1,
   "id": "sedz.immersive-starts",
   "name": "Immersive Starts",
-  "version": "1.0.2",
+  "version": "1.0.6",
   "author": "Sedz",
   "description": "Makes race starts less predictable: a car can break down on the formation lap or on the grid and not start, stall or get away slowly at lights out. For the AI teams, and for you if you want. A companion to Immersive Pitstops. Needs launcher 1.10.41 or later. Tested on Steam and the EA app.",
   "license": "MIT",
@@ -10,10 +10,12 @@
   "repository": "https://github.com/JaySedz/swofty-addons/tree/main/immersive-starts",
   "category": "career",
   "kind": [
-    "native"
+    "native",
+    "ui"
   ],
   "experimental_features": [
-    "telemetry"
+    "telemetry",
+    "overlay"
   ],
   "compat": {
     "game": "f1_25",
@@ -121,6 +123,9 @@
     }
   ],
   "operations": {
+    "hud": [
+      "hud/alerts.json"
+    ],
     "native": [
       {
         "dll": "native/immersive_starts.dll"

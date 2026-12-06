@@ -46,6 +46,14 @@
 #include <swofty/services.hpp>
 
 #include "ip_link.hpp" // 1.0.1: Immersive Pitstops' Ferrari Mode (the same file as in Immersive Pitstops)
+// 1.0.5: alerts as our own HUD card while Nexus Hub or the F1 Broadcast Overlay hides the game's notifications
+// (the same file as in Immersive Pitstops)
+#define NEXUS_CARD_NAME "Immersive Starts Alerts"
+#define NEXUS_CARD_SAMPLE_TITLE "STALLED"
+#define NEXUS_CARD_SAMPLE_TEXT "The engine stalled on the grid"
+#define NEXUS_CARD_FONT "sedz_is_card"
+#define NEXUS_CARD_LOG "[immersive-starts]"
+#include "nexus_card.hpp"
 
 // chances in whole percent, per car and race
 SWOFTY_SETTING(float, dns_chance, 0.2f);   // did not start (formation lap or grid), 0.1.13: decimal percent
@@ -920,7 +928,7 @@ void tell_dns(uint32_t car)
     auto name = swofty::live::driver_name(car);
     std::string who_s = name && !name->empty() ? *name : "Car " + std::to_string(car);
     const char *why = kWhy[s.why % kWhyN];
-    auto r = swofty::hud::toast(who_s + " - DID NOT START", std::string(why) + ". The team has retired the car.", 6.0f);
+    auto r = nexus_card::toast(who_s + " - DID NOT START", std::string(why) + ". The team has retired the car.", 6.0f);
     swofty::log("[immersive-starts] car %u: message \"%s did not start: %s\"%s", car, who_s.c_str(), why,
                 r == swofty::hud::Result::ok ? "" : " (the HUD could not show it)");
 }
@@ -1022,10 +1030,10 @@ void limp_step()
             if (ferrari_mode_car(car)) { // 1.0.1: Ferrari Mode: no box call
                 swofty::log("[immersive-starts] your car: %s on the formation lap (Ferrari Mode: \"we are checking\", "
                             "no box call)", why);
-                swofty::hud::toast("Losing Power", "We Are Checking", 8.0f);
+                nexus_card::toast("Losing Power", "We Are Checking", 8.0f);
             } else {
                 swofty::log("[immersive-starts] your car: %s on the formation lap: box to retire the car", why);
-                swofty::hud::toast(why, "Box this lap to retire the car.", 8.0f);
+                nexus_card::toast(why, "Box this lap to retire the car.", 8.0f);
             }
         } else if (g_limp_lights.load()) { // no formation lap: it shows on the grid (0.1.23)
             g_limp_mode = limp_grid;
@@ -1033,10 +1041,10 @@ void limp_step()
             if (ferrari_mode_car(car)) { // no formation lap: Ferrari Mode's message here too
                 swofty::log("[immersive-starts] your car: lined up on the grid: %s (Ferrari Mode: \"we are checking\")",
                             why);
-                swofty::hud::toast("Losing Power", "We Are Checking", 6.0f);
+                nexus_card::toast("Losing Power", "We Are Checking", 6.0f);
             } else {
                 swofty::log("[immersive-starts] your car: lined up on the grid: %s, losing power", why);
-                swofty::hud::toast(why, "The power unit is losing power.", 6.0f);
+                nexus_card::toast(why, "The power unit is losing power.", 6.0f);
             }
         } else {
             return;
@@ -1067,7 +1075,7 @@ void limp_step()
             if (!g_box_alert_at)
                 swofty::log("[immersive-starts] your car: in its box, waiting for lights out");
             g_box_alert_at = now;
-            swofty::hud::toast("Retiring car after lights out", kWhy[g_car[car].why % kWhyN], 30.0f);
+            nexus_card::toast("Retiring car after lights out", kWhy[g_car[car].why % kWhyN], 30.0f);
         }
         if (out && !g_limp_retired_at) {
             g_limp_retired_at = now;
@@ -1101,7 +1109,7 @@ void limp_step()
             swofty::log("[immersive-starts] your car: the %s fails %.0f s after lights out (wear not readable: "
                         "drive cut only)", pt.name, (now - out) / 1000.0);
         }
-        swofty::hud::toast(std::string(why) + " - RETIRED", "The car has lost drive. Pull over.", 6.0f);
+        nexus_card::toast(std::string(why) + " - RETIRED", "The car has lost drive. Pull over.", 6.0f);
         return;
     }
     if (!g_limp_retired_at) { // retired once it has nearly stopped, or 8 s after the failure
@@ -1144,7 +1152,7 @@ void retire_dns(uint32_t car, const char *where)
                 who(car), where);
     if (s.player) {
         s.told = true; // 0.1.12: your own message names the problem
-        swofty::hud::toast("DID NOT START", std::string(kWhy[s.why % kWhyN]) + " " + where + ". The team retires the car.",
+        nexus_card::toast("DID NOT START", std::string(kWhy[s.why % kWhyN]) + " " + where + ". The team retires the car.",
                            6.0f);
     }
 }
@@ -1177,7 +1185,7 @@ void on_lights(const swofty::race_control::events::StartLights &e)
             me = int(p->vehicle);
         for (uint32_t i = 0; i < kCars; ++i) {
             if (g_car[i].hold != none && g_car[i].player)
-                swofty::hud::toast(g_car[i].hold == stall ? "STALLED" : "ANTI-STALL",
+                nexus_card::toast(g_car[i].hold == stall ? "STALLED" : "ANTI-STALL",
                                    g_car[i].hold == stall ? "The engine stalled on the grid" : "Slow getaway", 4.0f);
         }
         swofty::log("[immersive-starts] lights out (AI hook %s, game tick %s)",
@@ -1334,7 +1342,8 @@ void frame(double dt, void *)
 
 SWOFTY_ON_LOAD
 {
-    swofty::log("[immersive-starts] loaded 1.0.2: DNS %.1f %%, stall %.1f %%, slow getaway %.1f %%, your car %s; "
+    nexus_card::init(); // the alert card's paint and fonts (nexus_card.hpp)
+    swofty::log("[immersive-starts] loaded 1.0.6: DNS %.1f %%, stall %.1f %%, slow getaway %.1f %%, your car %s; "
                 "log %s", double(float(dns_chance)), double(float(stall_chance)), double(float(slow_chance)),
                 bool(player_issues) ? "included" : "left out", bool(start_log) ? "on" : "off");
     find_status_request();

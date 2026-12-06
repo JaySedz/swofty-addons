@@ -54,6 +54,14 @@
 #include <vector>
 
 #include "ip_link.hpp"
+// 1.1.7: alerts as our own HUD card while Nexus Hub or the F1 Broadcast Overlay hides the game's notifications
+// (the same file as in Immersive Starts)
+#define NEXUS_CARD_NAME "Immersive Pitstops Alerts"
+#define NEXUS_CARD_SAMPLE_TITLE "STUCK WHEEL NUT"
+#define NEXUS_CARD_SAMPLE_TEXT "A wheel nut stuck on your stop"
+#define NEXUS_CARD_FONT "sedz_ip_card"
+#define NEXUS_CARD_LOG "[immersive-pitstops]"
+#include "nexus_card.hpp"
 
 #include <swofty/events.hpp>
 #include <swofty/services.hpp>
@@ -942,7 +950,7 @@ void retire(uint32_t car, Stop &st, const char *when)
             g_td[car].store(td_waiting);
             swofty::log("[immersive-pitstops] car %u: the team gives up on the stuck wheel nut (%s, %.1f s in the box); "
                         "the wheel is taken off for Terminal Damage's push into the garage", car, when, st.in_box);
-            swofty::hud::toast("RETIRED", "Stuck wheel nut: the team retires the car", 6.0f);
+            nexus_card::toast("RETIRED", "Stuck wheel nut: the team retires the car", 6.0f);
             return;
         }
         swofty::log("[immersive-pitstops] car %u: Terminal Damage is running but the wheel couldn't be taken off; the "
@@ -961,7 +969,7 @@ void retire(uint32_t car, Stop &st, const char *when)
     swofty::log("[immersive-pitstops] car %u: the team gives up on the stuck wheel nut (%s, %.1f s in the box): retired",
                 car, when, st.in_box);
     if (st.player)
-        swofty::hud::toast("RETIRED", "Stuck wheel nut: the team retires the car", 6.0f);
+        nexus_card::toast("RETIRED", "Stuck wheel nut: the team retires the car", 6.0f);
 }
 
 void (*orig_update)(void *, float) = nullptr;
@@ -2175,14 +2183,14 @@ constexpr double kStayOutAfter = 6;
 void loose_alert(int car, bool again)
 {
     if (fer(uint32_t(car), cfg::kMisinfo)) {
-        swofty::hud::toast("SOMETHING IS WRONG", "Something is wrong. We are checking", 6.0f);
+        nexus_card::toast("SOMETHING IS WRONG", "Something is wrong. We are checking", 6.0f);
         g_stay_out_in = kStayOutAfter;
         swofty::log("[immersive-pitstops] loose wheel: Ferrari Mode, car %d is told something is wrong; stay out in "
                     "%.0f s", car, kStayOutAfter);
     } else if (again) {
-        swofty::hud::toast("LOOSE WHEEL", "The wheel still isn't on properly. Box this lap!", 6.0f);
+        nexus_card::toast("LOOSE WHEEL", "The wheel still isn't on properly. Box this lap!", 6.0f);
     } else {
-        swofty::hud::toast("LOOSE WHEEL", "The wheel isn't on properly. Box this lap!", 8.0f);
+        nexus_card::toast("LOOSE WHEEL", "The wheel isn't on properly. Box this lap!", 8.0f);
     }
 }
 constexpr double kCrossWait = 1.5;  // a red flag moves cars into the pit lane, which reads as a line crossing
@@ -2265,7 +2273,7 @@ void frame(double dt, void *)
             }
         }
         for (auto &p : show)
-            swofty::hud::toast(p.title.c_str(), p.text.c_str(), p.secs);
+            nexus_card::toast(p.title.c_str(), p.text.c_str(), p.secs);
         // a done called stop: drop its call once you've been back on track a while (kept through flashbacks)
         if (call::g_called_done.load()) {
             uint32_t pit = me_ok ? g_status[me_car].load() : 2;
@@ -2289,7 +2297,7 @@ void frame(double dt, void *)
             g_state.store(none);
             if (int c = g_car.load(); c >= 0)
                 iplink::g_loose[c].store(0);
-            swofty::hud::toast("RED FLAG", "The crew fix the loose wheel", 5.0f);
+            nexus_card::toast("RED FLAG", "The crew fix the loose wheel", 5.0f);
             swofty::log("[immersive-pitstops] loose wheel: red flag; car %d's wheel is fixed", g_car.load());
         }
         for (uint32_t i = 0; i < kCars; ++i)
@@ -2317,7 +2325,7 @@ void frame(double dt, void *)
                 g_stay_out_in = -1;
             } else if ((g_stay_out_in -= dt) <= 0) {
                 g_stay_out_in = -1;
-                swofty::hud::toast("STAY OUT", "Stay out, stay out. Do not box", 6.0f);
+                nexus_card::toast("STAY OUT", "Stay out, stay out. Do not box", 6.0f);
                 swofty::log("[immersive-pitstops] loose wheel: Ferrari Mode, car %d is told to stay out", car);
             }
         }
@@ -2350,7 +2358,7 @@ void frame(double dt, void *)
             if (auto pc = swofty::live::car(uint32_t(car)); pc && swofty::live::has(*pc, SWOFTY_LIVE_HAVE_PROGRESS))
                 g_tear_lap = pc->lap;
             g_stay_out_in = -1;
-            swofty::hud::toast("LOOSE WHEEL",
+            nexus_card::toast("LOOSE WHEEL",
                                fer(uint32_t(car), cfg::kMisinfo) ? "The wheel has come off"
                                                                  : "You didn't box: the wheel has come off",
                                6.0f);
@@ -2399,7 +2407,7 @@ void frame(double dt, void *)
                             "retiring it", car, g_missed_for);
                 iplink::retiring(uint32_t(car), ip_link::retire_loose_wheel);
                 if (post_retired(uint32_t(car)))
-                    swofty::hud::toast("RETIRED", "Loose wheel: the team retires the car", 6.0f);
+                    nexus_card::toast("RETIRED", "Loose wheel: the team retires the car", 6.0f);
                 else
                     iplink::not_retired(uint32_t(car));
             }
@@ -2571,7 +2579,8 @@ const ip_link::State g_link_state{sizeof(ip_link::State), &link_car, &link_ferra
 
 SWOFTY_ON_LOAD
 {
-    swofty::log("[immersive-pitstops] loaded 1.1.4: pit box hold %s, at most %d s; the chances are on the Immersive Pitstops "
+    nexus_card::init(); // the alert card's paint and fonts (nexus_card.hpp)
+    swofty::log("[immersive-pitstops] loaded 1.1.9: pit box hold %s, at most %d s; the chances are on the Immersive Pitstops "
                 "page; log %s", bool(hold_box) ? "on" : "off", int(max_hold), bool(pit_log) ? "on" : "off");
     find_status_request();
     hold::find();

@@ -1,0 +1,5 @@
+#define VI_PRODUCT "Driver Display"
+#define VI_DESC "Driver Display game plugin (Swofty Launcher addon)"
+#define VI_FILE "driver_display.dll"
+#define VI_EXE 0
+#include "version_info.rc"

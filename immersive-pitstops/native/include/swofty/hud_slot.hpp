@@ -14,7 +14,10 @@
 // An addon's own entry in the game's HUD editor. A `hud.slot` record in one of the addon's
 // operations.hud files makes the entry, its selection box and its saved placement; this header
 // reads the placement the game applies, live while the player edits it, so a native overlay
-// draws at the slot's rect. Describe the slot here with the same id, rect and anchor as the record.
+// draws at the slot's rect. Describe the slot here with the same id, rect and anchor as the record. While the editor is
+// open the read answers for the layout on the editor's tab; a slot that layout lacks reads switched off and not in the
+// editor, so draw nothing for it. A slot the player hides on the editor's canvas reads switched off while the editor
+// is open, so draw no preview for it; in a session it reads as placed.
 
 extern "C" {
 
@@ -29,6 +32,8 @@ typedef struct SwoftyHudSlotState {
     float box[4];
     uint32_t element_key;
     char key[96];
+    float default_x, default_y;
+    int32_t has_default;
 } SwoftyHudSlotState;
 }
 
@@ -137,6 +142,8 @@ inline Result read(const Slot &s, SwoftyHudSlotState &st)
     auto fn = detail::read_fn();
     if (!fn)
         return Result::unavailable;
+    default_offset(s, st.default_x, st.default_y);
+    st.has_default = s.w > 0 && s.h > 0;
     return fn(s.id, reinterpret_cast<const void *>(&detail::anchor), &st) == 0 ? Result::ok : Result::no_slot;
 }
 

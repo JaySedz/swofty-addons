@@ -7,6 +7,9 @@ if exist build\pkg rmdir /s /q build\pkg
 mkdir build\pkg\native
 copy /y native\immersive_starts.dll build\pkg\native\ >nul
 copy /y swofty.json build\pkg\ >nul
+rem the HUD editor rows for the alert cards, each only while its overlay addon is on
+if not exist build\pkg\hud mkdir build\pkg\hud
+copy /y hud\*.json build\pkg\hud\ >nul
 copy /y README.md build\pkg\ >nul
 copy /y LICENSE build\pkg\ >nul
 copy /y icon.png build\pkg\ >nul

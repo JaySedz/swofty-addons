@@ -524,6 +524,22 @@ def order_widgets(tpl):
         raise SystemExit(f'{last_f + 1} coloured widgets: past the screen limit {cap} (2.0.14 lost its colours at 84); use boxes')
 
 
+# 2.3.4: the game keeps the wheel screen's top-level node count in one byte (so modulo 256) and walks the screen with a
+# 256-entry stack, all of a node's children pushed at once: a remainder near 256 overflowed it and the game aborted
+# itself (Ne_FatalAbort from F1_25.exe+0x4169bf0; a custom layout of 753 nodes = 241). The working screens sit at 55-92.
+TOP_MOD_MAX = 160
+TOP_PAD_TO = 8
+
+
+def pad_top_level(lcd):
+    """2.3.4: empty nodes at the end take a top-level count with a remainder past TOP_MOD_MAX to TOP_PAD_TO past the next
+    multiple of 256."""
+    m = len(lcd.scene.get('children')) % 256
+    if m > TOP_MOD_MAX:
+        for i in range(256 - m + TOP_PAD_TO):
+            lcd.add_null(f'rd_pad{i:03d}')
+
+
 def order_nodes(lcd, tpl):
     """Colour overrides reach the first nodes of the layout only, about the stock layout's 133 (0.4.36: the BEHIND
     gap at node 131 coloured, the tyre temperatures from node 135 white, whatever the widget order). The nodes the
@@ -2071,6 +2087,7 @@ def main():
     strip_stock(lcd, tpl, shared_stock_elements(lcd))
     order_widgets(tpl)
     order_nodes(lcd, tpl)
+    pad_top_level(lcd)
     archive_check(lcd.encode(), tpl.encode())  # before anything is written: a refused layout never reaches ui/
     # written after order_nodes (1.0.19): until 1.0.18 it was written before, so the coloured nodes never came first
     # in the game's file and every colour past about node 113 of the creation order showed white (the gaps, the

@@ -14,6 +14,9 @@ mkdir build\pkg\bin
 copy /y native\immersive_pitstops.dll build\pkg\native\ >nul
 copy /y bin\immersive-pitstops-helper.exe build\pkg\bin\ >nul
 copy /y swofty.json build\pkg\ >nul
+rem the HUD editor rows for the alert cards, each only while its overlay addon is on
+if not exist build\pkg\hud mkdir build\pkg\hud
+copy /y hud\*.json build\pkg\hud\ >nul
 copy /y README.md build\pkg\ >nul
 copy /y LICENSE build\pkg\ >nul
 copy /y icon.png build\pkg\ >nul

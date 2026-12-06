@@ -1,0 +1,5 @@
+#define VI_PRODUCT "Immersive Pitstops"
+#define VI_DESC "Immersive Pitstops game plugin (Swofty Launcher addon)"
+#define VI_FILE "immersive_pitstops.dll"
+#define VI_EXE 0
+#include "version_info.rc"

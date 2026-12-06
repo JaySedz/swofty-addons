@@ -1,0 +1,7 @@
+#define VI_PRODUCT "Driver Display"
+#define VI_DESC "Driver Display Dash Editor"
+#define VI_FILE "dd-editor.exe"
+#define VI_EXE 1
+#include "version_info.rc"
+// the application manifest: runs as the invoking user, per-monitor DPI aware, Windows 10/11
+1 24 "editor.manifest"

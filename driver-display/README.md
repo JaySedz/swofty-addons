@@ -9,7 +9,7 @@ calls to Windows' `sendto`. **It passes the game's own packets through unchanged
 sends and receives nothing of its own, so SimHub and other telemetry apps keep receiving everything. The source
 is linked in the addon's repository field. See "Reading the game's UDP packets" below.
 
-**Status: 2.3.3. Needs launcher 1.10.41 or newer.** Tested on the Steam copy of the game. The EA app copy gets live
+**Status: 2.3.6. Needs launcher 1.10.41 or newer.** Tested on the Steam copy of the game. The EA app copy gets live
 race data from launcher 1.10.40 and the telemetry feed from 1.10.41, the data the dash was missing there, and the
 one game function the dash hooks (the wheel LEDs) is bound on the EA build too; it hasn't been tested on EA yet
 (reports welcome: the log's "[driver-display] udp tap" and "rev lights" lines say what it found). Turn off Wheel Dash (`ross.wheel-dash`) and Wheel OSD (`ashton.wheel-osd`) while using it:
@@ -125,7 +125,7 @@ repair) is the MFD's own data and nothing outside it can read it, so the page ca
   They show for 4 s when they come out (then a blinking strip along the top and bottom
   edges: some wheels, such as the Ferrari's, cut the top off); each team screen has its own flags (2.2.9). After the flag
   screen the background stays dark amber under a safety car / VSC and dark red under a red flag. When a safety
-  car, VSC or yellow clears, a **green flag** flashes over the whole screen for 3 s.
+  car, VSC or yellow clears, a **green flag** flashes over the whole screen for 3 s (not when a flashback or restart takes the incident back).
 - **Safety car / VSC:** after the flag screen the bottom row turns amber with SAFETY CAR or VSC (SC IN THIS LAP /
   VSC ENDING when the game says it is ending), and the delta box becomes SC DELTA: the game's safety car delta,
   green while above it, red when too fast. Going under it shows SLOW DOWN in white on black for 3 s, and in the bar
@@ -205,7 +205,7 @@ repair) is the MFD's own data and nothing outside it can read it, so the page ca
   telemetry off, RETIRED comes from the launcher's race control events instead, and the practice / qualifying
   layout from the live session type.
 - **New in 1.2** (from launcher 1.10, no UDP needed unless noted): YELLOW SECTOR 2 in amber as a sector's yellow
-  comes out and SECTOR 2 CLEAR in blue as it ends; on the car page a punctured tyre turns amber as it deflates and
+  comes out and SECTOR 2 CLEAR in blue as it ends (not after a flashback or restart); on the car page a punctured tyre turns amber as it deflates and
   red from halfway to a burst. Safety car screen: while a safety car or VSC is out (after its flag screen), the race
   page's top two rows become a yellow panel with SC / VSC DELTA, the gear over the speed and EST. PIT EXIT POS (the
   delta and pit exit position need UDP); the bottom row keeps the tyres, ERS SOC (with the lap under it) and fuel.

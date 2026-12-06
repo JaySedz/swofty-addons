@@ -32,6 +32,10 @@ const WHITE_VIEW: &str = "eaid://ui_package/art/textures/rd_ovl_wht0.tif";
 const QUAD: &str = "mod_1_icon_bg";
 const SLOT: &str = "mod_icon_bg";
 const TEXT_SCALE_MAX: f64 = 1.9;
+// 2.3.4: the game keeps the screen's top-level node count in one byte (modulo 256) and walks it with a 256-entry stack:
+// a remainder near 256 made it abort (a custom layout of 753 nodes = 241); build_ui.pad_top_level
+const TOP_MOD_MAX: usize = 160;
+const TOP_PAD_TO: usize = 8;
 const KM: f64 = 1670.0 / 1280.0;
 const WHITE: [u8; 3] = [240, 240, 240];
 const L_BACK: i32 = 50;
@@ -1205,6 +1209,14 @@ pub fn build(game: &GameFiles, spec: &Value, pic: &dyn Fn(&str) -> Result<Gray, 
     report.push(format!("colour nodes: up to node {n0} / {n1}"));
     if n1 > 104 {
         return Err("the coloured nodes reach past node 104, the tested limit".into());
+    }
+    let top = b.lcd.children_mut().items.len();
+    if top % 256 > TOP_MOD_MAX {
+        let pad = 256 - top % 256 + TOP_PAD_TO;
+        for i in 0..pad {
+            b.lcd.add_null(&format!("rd_pad{i:03}"), &mut b.rng)?;
+        }
+        report.push(format!("top-level nodes: {top} ({} past 256s) + {pad} empty", top % 256));
     }
     let lcd = b.lcd.encode();
     let tpl = b.tpl.encode();
