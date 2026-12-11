@@ -1,0 +1,4 @@
+# 2.3.8: the Linux helper (bin/driver-display-helper), a static binary built on Windows with Rust's own linker
+[target.x86_64-unknown-linux-musl]
+linker = "rust-lld"
+rustflags = ["-C", "target-feature=+crt-static"]

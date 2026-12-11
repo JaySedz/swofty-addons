@@ -518,7 +518,7 @@ def order_widgets(tpl):
     # 2.0.15: 2.0.14's Ferrari grid screen lost colours (REV, pop-ups, STRAIGHT white) at 84 coloured widgets; 2.0.11-13
     # at 48 were fine. Kept at or under 64 until the real limit is known
     # 2.1.0: per screen (screen.json colour_limit): the classic display ran with 96 in 1.5.5
-    cap = json.load(open(os.path.join(ROOT, 'screens', SCREEN, 'screen.json'), encoding='utf-8')).get('colour_limit', 64)
+    cap = json.load(open(os.path.join(ROOT, 'screens', SCREEN, 'screen.json'), encoding='utf-8')).get('colour_limit', 70)  # 2.3.12: 64 -> 70 (the Red Bull screen runs 70)
     if last_f >= cap:
         print('coloured:', ' '.join(w[0].get('name').v for w in col + col_f))
         raise SystemExit(f'{last_f + 1} coloured widgets: past the screen limit {cap} (2.0.14 lost its colours at 84); use boxes')
@@ -1931,6 +1931,10 @@ def main():
             elif role == 'ot':  # 2.0.2: the Dash Editor's overtake light: off / available / on
                 for t, colour in (('n', r.get('off', c)), ('a', r.get('avail', (22, 63, 143))), ('o', r.get('on', (40, 123, 255)))):
                     cell_box(f'rd_tp{st}_ot{t}{j}', rect, tuple(colour), H + f'tp{st}_ot_{t}', r.get('layer', L_BACK + 3),
+                             r.get('round'))
+            elif role == 'pedal':  # 2.3.11: the throttle / brake light
+                for t, colour in (('n', r.get('off', (30, 30, 34))), ('t', c), ('b', r.get('brake', (225, 40, 40)))):
+                    cell_box(f'rd_tp{st}_pd{t}{j}', rect, tuple(colour), H + f'tp{st}_pd_{t}', r.get('layer', L_BACK + 3),
                              r.get('round'))
             elif role == 'wband':  # 2.2.0: a tyre wear's cell in its band's colour (the wear limits in the settings)
                 for t, colour in (('g', r.get('green', (82, 184, 73))), ('a', (245, 175, 30)), ('r', (225, 40, 40))):

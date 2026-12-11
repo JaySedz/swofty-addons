@@ -22,6 +22,14 @@ if not exist editor-app\target\release\dd-editor.exe (echo the Dash Editor is mi
 copy /y editor-app\target\release\dd-editor.exe build\pkg\bin\ >nul
 rem 2.0.7: the editor's built-in screen font (Titillium Web Bold) and its licence
 copy /y editor\fonts\OFL-TitilliumWeb.txt build\pkg\bin\ >nul
+rem 2.3.8: the Linux helper (cargo build --release --target x86_64-unknown-linux-musl in helper: a static binary, built
+rem here with Rust's own linker, see helper\.cargo\config.toml) and its label font, as Linux has no Bahnschrift
+set "LNX=helper\target\x86_64-unknown-linux-musl\release\driver-display-helper"
+if not exist %LNX% (echo the Linux helper is missing: run cargo build --release --target x86_64-unknown-linux-musl in helper & exit /b 1)
+copy /y %LNX% build\pkg\bin\ >nul
+copy /y editor\fonts\TitilliumWeb-Bold.ttf build\pkg\bin\ >nul
+rem 2.3.8: the Linux Dash Editor, when it has been built on Linux (editor-app, see README)
+if exist editor-app\target\x86_64-unknown-linux-gnu\release\dd-editor copy /y editor-app\target\x86_64-unknown-linux-gnu\release\dd-editor build\pkg\bin\ >nul
 rem 2.0.0: every built screen's folder (ui\<screen>: its layout, template, textures, clips; not its ops.json)
 for /d %%S in (ui\*) do if exist %%S\lcd_display.idf (
   mkdir build\pkg\%%S build\pkg\%%S\tex

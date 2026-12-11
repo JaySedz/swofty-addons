@@ -1,5 +1,44 @@
 # Immersive Pitstops 1.1.8: what to test
 
+## 1.1.14
+
+The 1.1.13 test lines at the flag and at the session's end are removed (penalty serving confirmed in game). No other changes.
+
+- The log shows "loaded 1.1.14"; serving a penalty still logs `penalty served; total A -> 0.0 s; penalty log A -> 0 s`.
+
+## 1.1.13
+
+Fixes from the 1.1.12 test. Pit log on, as before.
+
+- A stop-go with time penalties pending: the game's own stop-go stop now also serves the time. The log shows `stop-go
+  (...10SP), serving its N s time penalty on top, held mid-wait`, then `penalty wait held N s longer` and `N s penalty
+  served`. The crew wait 10 s plus the time penalty.
+- Served time at the end of the race: the served seconds now also come off the game's penalty log (the per-penalty
+  records), not only the total. `penalty served` lines end with `penalty log A -> B s`.
+- At the flag every car with penalties logs `at the flag: penalty total T s, L s in N penalty log record(s), S s served
+  in the pits this race`, and again `at the session's end`. Send the log plus what the results screen shows for your
+  time and penalties (a +N s note, or just a longer time?). The 1.1.12 race was 7 penalties, 23 s, all served, and
+  23 s was still added.
+
+## 1.1.12
+
+Time penalties are served at the next pit stop, for every car in races (Extra Features > Serve Time Penalties, on by
+default). Turn on the pit log in the addon settings for the `[immersive-pitstops]` lines.
+
+- Get a 5 s time penalty (e.g. track limits or the pit exit white line), then pit. The log shows `car N: 5 s time
+  penalty ... total now 5.0 s`, then `serving 5 s ... (F1StartJobDoStandardStop2585SP)`. The crew wait about 5 s, then
+  do the stop.
+- When the crew finish: `5 s penalty served; total 5.0 -> 0.0 s` and the PENALTY SERVED alert after release.
+- The race results: the served 5 s is NOT added to your time again. This is the key check.
+- A 10 s penalty: the 10SP version, crew wait about 10 s.
+- 15 s or more (two penalties before a stop): the 10SP version plus `penalty wait held N s longer`; the crew stand
+  still mid-wait for the rest. Check that nothing jumps or pops when they carry on.
+- A penalty you never serve (no stop after it): added to the race time at the end as before.
+- An AI car with a penalty: its stop takes longer by the penalty and its log lines appear.
+- Watch for: a STOP-GO SERVED message or anything odd from the game (its penalty stops have a "Penalty" event the
+  game may react to), and the pit lane releasing a car mid-wait.
+- The switch off: stops are normal and penalties are added at the end.
+
 ## 1.1.9
 
 Version information in both files, for fewer false virus-scanner flags on mod sites. No code changes.

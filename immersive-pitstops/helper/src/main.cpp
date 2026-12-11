@@ -620,6 +620,10 @@ J::Value extras_tab()
     fields.push_back(J::Value::object({{"toggle", J::Value::object({
         {"id", "papaya"}, {"label", "Papaya Rules"}, {"value", papaya},
         {"help", "McLaren only, player and AI. Both McLarens get identical pit stops."}})}}));
+    // 1.1.12: time penalties served at the next pit stop
+    fields.push_back(J::Value::object({{"toggle", J::Value::object({
+        {"id", "serve"}, {"label", "Serve Time Penalties"}, {"value", g.config["penalties"]["serve"].as_bool(true)},
+        {"help", "All cars, player and AI. As in real F1, time penalties are served at your next pit stop: the crew wait out the penalty before they start work. Time not served by the end of the race is added to your race time."}})}}));
     J::Value blocks = J::Value::array();
     blocks.push_back(text_block("Extra team features, on top of the team tab's values", "muted"));
     blocks.push_back(form("extras", std::move(fields)));
@@ -750,6 +754,11 @@ J::Value event(const J::Value &e)
                 if (!g.config["mclaren"].is_object())
                     g.config["mclaren"] = J::Value::object();
                 g.config["mclaren"]["identical"] = values["papaya"].as_bool();
+            }
+            if (values["serve"].is_bool()) {
+                if (!g.config["penalties"].is_object())
+                    g.config["penalties"] = J::Value::object();
+                g.config["penalties"]["serve"] = values["serve"].as_bool();
             }
         } else {
             return "reload";

@@ -1343,7 +1343,7 @@ void frame(double dt, void *)
 SWOFTY_ON_LOAD
 {
     nexus_card::init(); // the alert card's paint and fonts (nexus_card.hpp)
-    swofty::log("[immersive-starts] loaded 1.0.6: DNS %.1f %%, stall %.1f %%, slow getaway %.1f %%, your car %s; "
+    swofty::log("[immersive-starts] loaded 1.0.7: DNS %.1f %%, stall %.1f %%, slow getaway %.1f %%, your car %s; "
                 "log %s", double(float(dns_chance)), double(float(stall_chance)), double(float(slow_chance)),
                 bool(player_issues) ? "included" : "left out", bool(start_log) ? "on" : "off");
     find_status_request();

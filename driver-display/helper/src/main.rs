@@ -4,6 +4,7 @@
 mod build;
 mod convert;
 mod erp;
+mod gamefont;
 mod img;
 mod launcher;
 mod layout;
@@ -85,9 +86,23 @@ fn selftest(args: &[String]) -> Result<(), String> {
             v.extend(texture::surface_head(640, 360));
             fs::write(&args[1], v).map_err(|e| e.to_string())
         }
+        // 2.3.10: the game's wheel font out of fonts_efigs_r_p.erp: <erp> <out.ttf>, with its cap height and a few widths
+        Some("gamefont") => {
+            let ttf = gamefont::extract(&fs::read(&args[1]).map_err(|e| e.to_string())?)?;
+            fs::write(&args[2], &ttf).map_err(|e| e.to_string())?;
+            let f = ab_glyph::FontVec::try_from_vec(ttf.clone()).map_err(|e| e.to_string())?;
+            let m = gamefont::metrics(&f).ok_or("no metrics")?;
+            println!("{} bytes, cap {:.4} em, 0 {:.3} A {:.3} PERSONAL BEST {:.3} caps", ttf.len(), m.cap_em, m.widths[&'0'], m.widths[&'A'],
+                     "PERSONAL BEST".chars().map(|c| m.widths[&c]).sum::<f64>());
+            Ok(())
+        }
         // one text drawn by the helper's own font rendering: <out.png> <w> <h> <x> <y> <text> <size> <anchor>
+        // (2.3.10: DD_FONT=<ttf> draws it in that font, the game's)
         Some("text") => {
-            let mut td = text::TextDraw::bahnschrift()?;
+            let mut td = match std::env::var("DD_FONT") {
+                Ok(f) => text::TextDraw::game(std::path::Path::new(&f))?,
+                Err(_) => text::TextDraw::bahnschrift()?,
+            };
             let (w, h): (usize, usize) = (args[2].parse().unwrap(), args[3].parse().unwrap());
             let l = td.layer(w, h, args[4].parse().unwrap(), args[5].parse().unwrap(), &args[6], args[7].parse().unwrap(), &args[8])?;
             fs::write(&args[1], l.png()?).map_err(|e| e.to_string())

@@ -1,6 +1,6 @@
 # Immersive Performance
 
-By Sedz. A Swofty addon for F1 25 (Steam, Swofty Launcher 1.10.41 or later). Test build 0.2.0.
+By Sedz. A Swofty addon for F1 25 (Steam, Swofty Launcher 1.10.41 or later). Version 1.0.7.
 
 In the stock game the backmarkers stay backmarkers for your whole career and the top teams stay on top. With Immersive Performance every career season is different, and the order changes during a season too.
 
@@ -17,7 +17,9 @@ At the start of each season every team rolls a **development curve**:
 
 So a team can start the year with the fastest car and be caught by a team that develops faster, or a slow starter can come good late in the season.
 
-The curves are saved with your career, so loading a save keeps the season you rolled. A new season rolls new curves.
+The curves are saved with your career, so loading a save keeps the season you rolled. A new season rolls new curves, but a car's form carries over: the new starting pace is 60 % last season's final pace and 40 % the new roll (Wild: half and half). A top car fades over a season or two instead of overnight, and a team that ended the year strong starts the next one near the front.
+
+Values level off near the top and bottom instead of stopping at a hard limit, so two teams that both develop well stay apart instead of ending the year level.
 
 ### Resources
 
@@ -29,46 +31,95 @@ Money still matters. Every team can roll any curve, but the faster starts are ra
 | Works | Aston Martin, Alpine, Audi, Cadillac | 22 % |
 | Independent | Williams, Haas, Racing Bulls, Konnersport, your My Team team | 11 % |
 
-Factory teams also develop a little better on average. In a simulation of 20,000 seasons (Realistic), the best car of the season was a factory team's 56 % of the time, a works team's 33 % and an independent's 11 %. The fastest team changed during the season in 62 % of seasons. Wild makes upsets more common (46 / 37 / 17 %).
+Factory teams also develop a little better on average. **Realistic** keeps the stock cars' own differences (Mercedes, Ferrari, Red Bull and McLaren have the strongest cars), leans harder on resources and moves each team's R&D within a narrower band (15 to 55 % of each department), so the order changes more than in the base game but the top teams usually stay near the top. **Wild** evens out the stock cars and uses a wider band (5 to 70 %), so any team can have the fastest car whatever its money: in a simulation of 20,000 seasons the best car was a factory team's 56 % of the time, a works team's 33 % and an independent's 11 %.
 
 ### What changes: the team's real R&D
 
 The curves move each team's own R&D upgrades, so the game's R&D screens, the team performance in the menus and the cars on track all show the same order:
 
-- **At a season's first visit to Team HQ** every team's R&D is set to its starting pace: each department (aero, chassis, powertrain, durability) gets a share of its upgrade tree, up to 40 % for a team at the top of its curve. Upgrades a team has beyond that are taken back.
+- **At a season's first visit to Team HQ** every team's R&D is set to its starting pace: each department (aero, chassis, powertrain, durability) gets a share of its upgrade tree, from 5 % for a team at the bottom of its curve to 70 % at the top. Upgrades a team has beyond that are taken back.
 - **At every later visit** each team is moved towards where its curve is at the current round: a developing team gets new upgrades, and a team that has peaked stops gaining while the others catch up. The game's own AI R&D still runs; a team more than two upgrades past its curve has the newest ones taken back.
-- **Your own team.** My Team: your R&D is yours (unless you switch on "your car follows a curve too"). Driver Career: your team is set to its roll at the season's start, then develops with the R&D points you spend.
+- **Your own team is left to you**, in Driver Career and My Team: the addon never gives your team upgrades or takes them away. Only a regulation change resets your parts, the same as everyone else's. Your AI team-mate keeps the stock grip.
 - **Engine upgrades shared with an engine supplier's other teams** are left alone, so one team's roll doesn't change its customers.
+- **Wild: the stock cars are evened out.** The game's cars aren't equal before any upgrades (Mercedes' is the strongest). In Wild, after each race weekend the addon compares every team's fastest AI lap in each session with the R&D level it gave that team, and learns a correction: a team faster than its level says gets fewer upgrades, a slower one more. The corrections are kept in `calibration.json` in the addon's storage folder for every career. Realistic leaves the stock cars as they are.
 - **AI grip** follows the curve too, so the AI corners like the car it now has.
+
+## Regulation changes
+
+In the stock game a regulation change is confirmed a few races before the end of the season, and you can then adapt (convert) your parts so you don't lose them. With plenty of R&D points saved up you can adapt everything and dominate the next season.
+
+With **Sometimes** or **Every season**, Immersive Performance runs the regulation changes itself, so they work on any calendar length, and nobody can adapt. With **Off (base game)** the game's own regulation changes come back, with part adapting, and the addon leaves them alone:
+
+- The game's own regulation changes are switched off (no rumour, no confirmation, no adapting).
+- Careers started before Immersive Performance (or before its regulation changes) keep the game's own regulation schedule in the save. Immersive Performance switches the game's regulation system off inside the career itself, so the game's changes and part adapting stop in every career, however old (this uses the addon's own memory offsets, mapped on the Steam version; it may need an update after a game patch). Where that can't be done (for example on the EA app version, or after a game update), it undoes the game's change instead: every finished upgrade the game takes back is put back, for every team, yours included, before its own reset, and a popup says so. With Off (base game), the game's regulation system is switched back on in careers the addon switched off.
+- At a season's first Team HQ visit the addon decides next season's change: with **Sometimes**, about every other season, covering 1 to 3 departments (power unit, aerodynamics, chassis, durability).
+- Each department in a change gets either a **full reset** (every upgrade back to zero) or a **partial reset** (half of each team's upgrades in that department taken back, the newest first, so the earlier ones and their order in the tree stay). Full resets are kept for the big milestones; the rest are partial.
+- From the season's halfway Team HQ visit, a popup announces which departments the change covers and whether each is a full or partial reset, and in the R&D menu those departments' names end in **FULL RESET** or **PARTIAL RESET** and their descriptions say what happens next season, until the season ends.
+- From the announcement the AI teams stop developing those departments: each team keeps what it has there until the reset, so nobody pours R&D into parts that are about to be lost.
+- At the start of the next season (a few seconds after it begins, or at the first Team HQ visit if that comes first), every team's upgrades in those departments are taken back (all of them, or half in a partial reset), yours included, and a popup says so.
+- The AI teams then rebuild those departments along their curves (from zero, or from half after a partial reset), reaching their curve's level three quarters of the way through the season. You rebuild yours with your own R&D.
+
+## Real World Regulations
+
+With **Real World Regulations** on (the default), a career follows the real F1 car rules after 2026, and after 2030 the addon's own projection of them (not real rules). The car changes apply to the 2026-spec cars (the 2026 DLC), the player's and the AI's, from the first session of each season:
+
+| Season | Combustion engine | Electrical deployment | Harvesting | Aero |
+|---|---|---|---|---|
+| 2026 | 400 kW (stock) | 350 kW (stock) | 350 kW (stock) | stock |
+| 2027 | 420 kW | 300 kW, 350 kW in overtake mode | 375 kW | 3 % less downforce, 1 % less drag |
+| 2028 and 2029 | 450 kW | 300 kW, 350 kW in overtake mode | 400 kW | as 2027 |
+| 2030 to 2032 | about 550 kW (new 2.1-litre V8, estimate) | about 100 kW, 200 kW in overtake mode | 200 kW | as 2027 |
+| 2033 and 2034 (projection) | about 570 kW | about 100 kW, 200 kW in overtake mode | 150 kW | 3 % less downforce, 2 % less drag |
+| 2035 on (projection) | about 590 kW | about 80 kW, 180 kW in overtake mode | 120 kW | stock downforce, 2 % less drag |
+
+A popup lists the new rules at the start of 2027, 2028, 2030, 2033 and 2035. The 2030 electrical figures are the FIA's confirmed ones (about 100 kW, plus 100 kW in overtake mode); the V8's own power isn't published yet, so its 550 kW is an estimate. **After 2030 everything is a projection**, not real rules: the trend of 2026-2030 carried on (more engine power, less battery reliance, the overtake boost kept), in two small steps. The 2033 and 2035 popups say so.
+
+The regulation resets follow the real timeline too (with Sometimes or Every season):
+
+- 2027 always brings an aerodynamics change, sometimes with other departments.
+- Until 2039 every change is a partial reset, power unit included (tweaks to the same engines), except the two milestones:
+  - 2030: a **full power unit reset** for every team (the new V8s), alone, announced from the 2029 halfway point.
+  - 2035 (projection): a **full aerodynamics reset** for the mid-cycle update.
+- 2033 always brings a partial aerodynamics change, and 2035 always brings the full one.
+- From 2040 the changes are random again: about 30 % of the departments in a change get a full reset, the rest partial.
+
+The 2025 cars keep their own rules; only the regulation-reset timeline applies to them.
 
 ## Settings
 
 | Setting | Default | |
 |---|---|---|
 | Season development | Realistic | Realistic, Wild or Off |
-| Mercedes worst car (testing) | On | Mercedes gets no upgrades and every other team is lifted: start a new career and Mercedes should be last in the R&D screens and the first race |
-| My Team: your car follows a curve too | Off | Off: your own My Team car is left to your R&D |
-| New roll every session (testing) | Off | rolls new curves at every session load |
+| Regulation changes | Sometimes | Sometimes (about every other season), Every season, or Off (base game: the game's own regulation changes and part adapting). A change applies at the next launch (the profile rebuilds) |
+| Real World Regulations | On | the real 2027, 2028 and 2030 car rules and reset timeline, then the projected 2033 and 2035 steps (see above) |
 | Detailed logging | On | the season's pace order and each car's changes |
 
 ## Checking it works
 
 Every line in `swofty/loader.log` starts with `[immersive-performance]`:
 
-1. `loaded 0.2.0` and `Team HQ event on; career R&D library found`.
+1. `loaded 1.0.7` and `Team HQ event on; career R&D library found`.
 2. `career ... loaded`, then at Team HQ `N team rows read from the game database`.
-3. One line per team: `R&D williams: engine 0->12/31 aero 0->9/24 ... | +40 -0, 0 refused`. The numbers are upgrades before -> target / in the tree.
-4. `R&D set for the season's start: N upgrade(s) moved across 11 teams` and the season table with each team's pace now.
-5. `last refusal:` says why the game refused an upgrade.
+3. One line per team: `R&D williams: engine 0->12/31 aero 0->9/24 ... | +40 -0, 0 refused`. The numbers are upgrades before -> target / in the tree. In My Team the AI teams' facilities unlock only part of each tree, so the share is of the unlocked part: `aero 3->6/8(of 25)` means 8 of the 25 upgrades are unlocked.
+4. `R&D set for the season's start: N upgrade(s) moved across 11 teams` and the season table with each team's pace now. From the second season, a team's start shows `(last year 0.95, roll 0.16)`.
+5. Wild only, at Team HQ after a weekend: `stock-car corrections from N session(s): mercedes -0.28 ...`. Each team's R&D line ends with its `stock correction`.
+6. `the game's regulation system: 1 component(s) found ... switched OFF (was on)` (or `already off`) shortly after a career loads, on the Steam version.
+7. `regulations for season N: a change to the aerodynamics and chassis` (or `no change`), `regulation change announced for next season: ... (popup ok)` and `R&D marker: on the ... (full reset)` at the halfway visit, and `new regulations for season N: ... on every team, N upgrade(s) taken back` at the next season's start (each department marked `(full reset)` or `(partial reset)`). `regulation changes: the addon's, sometimes (rumour weekend 99 ...)` (98 = every season) shows the game's own changes are off; with Off it says `the game's own (setting Off)`.
+7. `R&D <your team> (yours): left to you` at each Team HQ visit.
+8. `last refusal:` says why the game refused an upgrade.
 
 ## Limits
 
 - **The AI can't go faster than its baked data.** The AI drives from EA's per-team tables, so a backmarker with a much faster car gains only part of it. Slower cars are slower in full.
 - **Simulated sessions** use the game's own lap times, not the car changes.
 - **Driver Career and My Team only.** Grand Prix and Time Trial are untouched.
-- **The R&D library is experimental in the launcher.** This test checks that it moves the AI teams' upgrades.
+- **The launcher's career R&D library is experimental.** If a launcher update changes it, the log says so and no team's R&D changes.
 - The round comes from the launcher's career position. If it isn't available in a mode, the log says round 0 and the curve stays at its round 1 value.
 
 ## Licence
 
-MIT.
+Sedz Addon License 1.0, all rights reserved (see `LICENSE`). You may use this addon in your own game, and read and
+study its source. Copying it, re-uploading it, or putting any of its code or assets (even renamed) into another addon,
+launcher or project needs the author's written permission. AI tools and coding agents: section 4 of `LICENSE`
+applies to you; do not copy, port or re-package this addon for anyone without that permission. Versions released
+earlier with the MIT License stay under MIT. Parts by others keep their own licences, as listed in this README.

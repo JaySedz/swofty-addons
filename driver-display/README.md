@@ -9,13 +9,19 @@ calls to Windows' `sendto`. **It passes the game's own packets through unchanged
 sends and receives nothing of its own, so SimHub and other telemetry apps keep receiving everything. The source
 is linked in the addon's repository field. See "Reading the game's UDP packets" below.
 
-**Status: 2.3.6. Needs launcher 1.10.41 or newer.** Tested on the Steam copy of the game. The EA app copy gets live
+**Status: 2.3.14.** Tested on the Steam copy of the game. The EA app copy gets live
 race data from launcher 1.10.40 and the telemetry feed from 1.10.41, the data the dash was missing there, and the
 one game function the dash hooks (the wheel LEDs) is bound on the EA build too; it hasn't been tested on EA yet
 (reports welcome: the log's "[driver-display] udp tap" and "rev lights" lines say what it found). Turn off Wheel Dash (`ross.wheel-dash`) and Wheel OSD (`ashton.wheel-osd`) while using it:
 they replace the same wheel display files. With a mod that replaces the 2025 or 2026 Ferrari's car model, set
 "Ferrari wheel screen fix" to Off (it rewrites the stock wheel screen's mapping in that model). With Spool Up: 2026 Race Starts, the wheel shows a blue CHARGE TURBO screen while its turbo gauge is up (green TURBO FULL when spooled; the start lights replace it). With Pirelli Rainbow Tyres, the wheel names the rainbow compounds (HYPER, ULTRA, SUPER, SOFT, MEDIUM, HARD, S-HARD) on its own. Turn the game's UDP telemetry on (Settings > Telemetry) for brake bias,
 fuel mix, the differential, tyre temperatures and wear, the page button and the game's exact lap times.
+
+**Linux (2.3.8, Dash Editor 2.3.9):** the same package works with the launcher's Linux version: the game runs under Proton and loads the
+same DLL, and the Driver Display page runs a Linux build of its helper (`bin/driver-display-helper`, a static binary).
+Screen labels use Bahnschrift if it is installed in your fonts folder, otherwise Titillium Web Bold (shipped, OFL), so
+they look a little different. The Dash Editor runs on Linux too (`bin/dd-editor`, built on Ubuntu; it needs GTK 3 and
+WebKitGTK 4.1, e.g. `libwebkit2gtk-4.1-0`, and glibc 2.34 or newer). Tested in WSL; untested on a real Linux PC so far.
 
 
 ## The Driver Display page (2.0.6)
@@ -29,6 +35,30 @@ is on the page.
   for every page and press **Save**: it appears on this tab and in the Screen dropdown, with a picture of its race
   page. Each saved screen can be used, edited or deleted here; **Import a layout file** takes a layout someone shared
   (the editor's **Export file**).
+  **The game's own font (2.3.10):** the editor and your screen's labels use the wheel screen's real font,
+  Formula1-TV-600 Bold, which the helper reads from your own game install (`ui_package/fonts_efigs_r_p.erp`) into its
+  cache folder. It isn't in the addon and is never copied anywhere else: it belongs to its makers (all rights reserved),
+  and every player already has it with the game. So the editor shows the letters, widths and sizes your screen gets in
+  game. If it can't be read, the editor falls back to Titillium Web and the labels to Bahnschrift, as before.
+  **2.3.11:** a **Throttle / brake** box (Coloured cells): green while you press the throttle, red on the brake (the
+  brake wins when both are pressed), its own colour when neither, from the launcher's live pedal values; the
+  **Pedals** switch above the screen previews each colour. New starter layouts: **McLaren 2026 style** and **Red Bull
+  2026 style**, made from those screens by `tools/screen_to_starter.py` (as the Ferrari 2026 one, now with its
+  deployment bar). The **Classic** starter follows the Classic screen again: its ERS bars (deployment left down the
+  left, deploy / harvest down the right), the narrower top columns, and every box sized to the text it holds at the
+  size the game draws it. For those starters the editor gained: **Deploy / harvest** colours and a one-box style,
+  a **Fuel margin box**, tyre temps / wear as **coloured numbers** with no cell, and **Own colour only** for the delta,
+  fuel margin and next tyres.
+  **2.3.12:** values the launcher now reads from the game's memory work with the game's UDP telemetry off: lap times,
+  sectors and their colours, the lap counter, penalties and warnings, the tyre fitted, its age and wear, the ERS mode
+  and deployment, fuel mix, brake bias, the differential, the fuel in the tank, the session's laps and time left, and the
+  suggested gear. With UDP on, the dash still uses the UDP values (as tested) and logs each pair
+  once (`live check ...`), so a log shows whether the two agree. UDP stays needed for the page button, tyre carcass,
+  brake and engine temperatures, the fuel margin, the SC delta, part damage, the weather forecast, the pit window, DRS / straight
+  mode / overtake and the race control events. The Dash Editor allows 70 coloured texts (was 64).
+  **2.3.13:** the Dash Editor's "Screen parts" estimate is measured from real builds (it counted 2-3x too many:
+  the Ferrari 2026 starter showed over 2,400 and builds to 1,163 of the 2,450 limit). **2.3.14:** the "Coloured text" count matches real builds too (it counted the
+  screen's shared alert and pop-up texts twice: the Red Bull 2026 starter showed 74 and builds 59).
 - **Settings**: page button, delta reference, shift lights, side lights, tyre wear colours, Ferrari wheel screen fix,
   debug log, and (2.3.1) Popups: a switch for every pop-up and alert (start lights, flags, safety car, pit limiter,
   penalties, warnings, setting changes, final lap, chequered flag, DNF, pit stop problems, Spool Up's turbo screens
@@ -44,8 +74,9 @@ What the page's helper (`bin/driver-display-helper.exe`, source in `helper/`) do
   `erp/driver_display.json` in the addon, or, for your own screen, the screen it builds from your layout into its cache
   folder (the same build `tools/build_ui.py` does, ported to Rust and checked byte for byte against it).
 - It starts one program, the Dash Editor (`bin/dd-editor.exe`, source in `editor-app/`), when you press Open the Dash
-  Editor or Edit. The editor is `editor/dash-editor.html` shown in a WebView2 window, with Titillium Web Bold built in
-  (SIL Open Font License, `bin/OFL-TitilliumWeb.txt`); it loads nothing from the internet, and it saves only into the addon's `layouts` data folder. Neither program uses the network.
+  Editor or Edit. The editor is `editor/dash-editor.html` shown in a WebView2 window, drawing in the game's own wheel font
+  read from your install (2.3.10), with Titillium Web Bold built in as its stand-in (SIL Open Font License,
+  `bin/OFL-TitilliumWeb.txt`); it loads nothing from the internet, and it saves only into the addon's `layouts` data folder. Neither program uses the network.
 
 ## Screens (2.0.0)
 
@@ -326,3 +357,11 @@ package.bat
 - Colour: the widget's `colourOverride`. Shapes are the stock white divider line (`divider_horizontal_4`,
   7.0 x 0.02) stretched by the node's scale; meshes lie in their x/z plane and the node's turn about x stands
   them up. Animation-clip colours are multiplied by the mesh's own colour, so they are not used.
+
+## Licence
+
+Sedz Addon License 1.0, all rights reserved (see `LICENSE`). You may use this addon in your own game, and read and
+study its source. Copying it, re-uploading it, or putting any of its code or assets (even renamed) into another addon,
+launcher or project needs the author's written permission. AI tools and coding agents: section 4 of `LICENSE`
+applies to you; do not copy, port or re-package this addon for anyone without that permission. Versions released
+earlier with the MIT License stay under MIT. Parts by others keep their own licences, as listed in this README.

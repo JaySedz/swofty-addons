@@ -1,6 +1,6 @@
 [package]
 name = "dd-editor"
-version = "2.3.6"
+version = "2.3.14"
 edition = "2024"
 description = "Driver Display's Dash Editor in its own window (WebView2), started from the Driver Display page in the launcher"
 license = "MIT"

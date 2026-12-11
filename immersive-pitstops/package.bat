@@ -13,6 +13,9 @@ mkdir build\pkg\native
 mkdir build\pkg\bin
 copy /y native\immersive_pitstops.dll build\pkg\native\ >nul
 copy /y bin\immersive-pitstops-helper.exe build\pkg\bin\ >nul
+rem 1.1.11: the Linux helper (build_linux.sh, run in WSL's Ubuntu or on Linux; see README)
+if not exist bin\immersive-pitstops-helper (echo bin\immersive-pitstops-helper is missing: run build_linux.sh, see README & exit /b 1)
+copy /y bin\immersive-pitstops-helper build\pkg\bin\ >nul
 copy /y swofty.json build\pkg\ >nul
 rem the HUD editor rows for the alert cards, each only while its overlay addon is on
 if not exist build\pkg\hud mkdir build\pkg\hud

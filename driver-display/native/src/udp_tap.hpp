@@ -159,6 +159,7 @@ inline void decode(const uint8_t *d, size_t n)
             g.pit_rejoin = s[655];
             g.session_size = int(n);
             g.session_tick = now;
+            g.udp_session_tick = now;
         }
         break;
     }
@@ -171,6 +172,7 @@ inline void decode(const uint8_t *d, size_t n)
         g.cur_lap_ms = rd<uint32_t>(c + 4);   // currentLapTimeInMS
         g.lap_dist = rd<float>(c + 20);       // lapDistance
         g.sc_delta = rd<float>(c + 28);       // safetyCarDelta
+        g.sc_ok = true;
         g.lap_num = c[33];                    // currentLapNum
         g.lap_invalid = c[37] != 0;           // currentLapInvalid
         if (per >= 51) {
@@ -186,6 +188,7 @@ inline void decode(const uint8_t *d, size_t n)
         if (per >= 38)
             sectors(d, per, cars, me);
         g.lap_tick = now;
+        g.udp_lap_tick = now;
         break;
     }
     case 3: { // event: a 4-letter code; "BUTN" carries the buttons held down (u32), UDP Action 1..12 from bit 20;
@@ -270,6 +273,7 @@ inline void decode(const uint8_t *d, size_t n)
             return;
         g.diff = d[kHeader + per * me + 2];
         g.setup_tick = now;
+        g.udp_setup_tick = now;
         break;
     }
     case 6: { // car telemetry: brakesTemperature u16[4] @22, tyresInnerTemperature u8[4] @34 (RL RR FL FR); 3 bytes
@@ -328,6 +332,7 @@ inline void decode(const uint8_t *d, size_t n)
         g.tyre_visual = c[26];              // visualTyreCompound
         g.tyre_age = c[27];                 // tyresAgeLaps
         g.status_tick = now;
+        g.udp_status_tick = now;
         g.from_launcher = false;
         break;
     }
@@ -355,6 +360,8 @@ inline void decode(const uint8_t *d, size_t n)
         if (per >= w + 9) // drsFault, ersFault, gearBoxDamage
             g.dmg_gearbox = c[w + 8];
         g.damage_tick = now;
+        g.udp_damage_tick = now;
+        g.wear_tick = now;
         break;
     }
     default:

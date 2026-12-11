@@ -297,6 +297,9 @@ struct B<'a> {
     box_palette: Vec<[u8; 3]>,
     stock_material: &'a [u8],
     tp_combos: BTreeSet<String>,
+    /// 2.3.10: the spec's live_scale (a Dash Editor screen drawn in the game's font): live text (not the gear) scaled
+    /// by it, as the game draws it bigger than 1.1 x the cap asked for
+    live_scale: f64,
     /// 2.2.6: the deployment bar was built (its string table and clip join the ops)
     dep_built: bool,
 }
@@ -442,7 +445,7 @@ impl B<'_> {
     fn tp_text(&mut self, name: &str, x: f64, y: f64, leaf: Option<&str>, vis: &str, cap: f64, align: &str, style: &str,
                colour: Option<[u8; 3]>, layer: Option<i32>, value: &str) -> Result<(), String> {
         let size = cap / if style == "OSD_80_bold" { 0.88 } else { 1.1 };
-        let mut scale = if style == "OSD_80_bold" { m_(size) / 250.0 } else { size / 34.0 };
+        let mut scale = if style == "OSD_80_bold" { m_(size) / 250.0 } else { size / 34.0 * self.live_scale };
         scale = scale.min(TEXT_SCALE_MAX);
         let lw = w_(900.0);
         let left = if align == "centre" { centred(x_(m_(x)), lw, scale) } else { x_(m_(x)) };
@@ -581,6 +584,7 @@ pub fn build(game: &GameFiles, spec: &Value, pic: &dyn Fn(&str) -> Result<Gray, 
         box_palette: Vec::new(),
         stock_material: &game.stock_material,
         tp_combos: BTreeSet::new(),
+        live_scale: spec.get("live_scale").and_then(Value::as_f64).unwrap_or(1.0),
         dep_built: false,
     };
     let _ = game.clip_frags;
@@ -911,7 +915,7 @@ pub fn build(game: &GameFiles, spec: &Value, pic: &dyn Fn(&str) -> Result<Gray, 
         for (gi, ((col, sts), ks)) in groups.iter().enumerate() {
             let mut im = Gray::new(1672, 944, 0);
             for (t, x, y, cap, align, _) in ks {
-                let px = m_(cap * 1.1 / 0.7);
+                let px = m_(text.label_px(*cap)); // 2.3.10: the game's font when the helper found it
                 let size = 6.max(pyround(px) as i64) as u32;
                 text.draw(&mut im, m_(*x as f64), m_(*y), t, size, if align == "centre" { "ms" } else { "ls" })?;
             }
@@ -1010,6 +1014,11 @@ pub fn build(game: &GameFiles, spec: &Value, pic: &dyn Fn(&str) -> Result<Gray, 
                             ("o", r.get("on").and_then(rgb3).unwrap_or([40, 123, 255]))];
                 for (t, colour) in cols {
                     cell_box(&mut b, &mut round, &format!("rd_tp{st}_ot{t}{j}"), rect, colour, &format!("{H}tp{st}_ot_{t}"), layer, radius)?;
+                }
+            } else if role == "pedal" { // 2.3.11: the throttle / brake light
+                let cols = [("n", r.get("off").and_then(rgb3).unwrap_or([30, 30, 34])), ("t", c), ("b", r.get("brake").and_then(rgb3).unwrap_or([225, 40, 40]))];
+                for (t, colour) in cols {
+                    cell_box(&mut b, &mut round, &format!("rd_tp{st}_pd{t}{j}"), rect, colour, &format!("{H}tp{st}_pd_{t}"), layer, radius)?;
                 }
             } else if role == "wband" {
                 let sw = r["switch"].as_str().unwrap();
@@ -1201,7 +1210,7 @@ pub fn build(game: &GameFiles, spec: &Value, pic: &dyn Fn(&str) -> Result<Gray, 
     report.push(format!("the game's wheel screen: {g} elements ({h} nodes) out, {dr} widget node path(s) with them"));
     let (w0, w1) = layout::order_widgets(&mut b.tpl);
     report.push(format!("colour widgets: up to widget {w0} / {w1}"));
-    let cap = spec.get("colour_limit").and_then(Value::as_i64).unwrap_or(64);
+    let cap = spec.get("colour_limit").and_then(Value::as_i64).unwrap_or(70); // 2.3.12: 64 -> 70 (the Red Bull screen runs 70)
     if w1 > 98 || w1 >= cap {
         return Err(format!("{} coloured widgets: past the screen limit {cap}", w1 + 1));
     }

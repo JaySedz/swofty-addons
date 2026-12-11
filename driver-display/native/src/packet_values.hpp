@@ -12,6 +12,12 @@ namespace udp_tap {
 struct Values {
     std::atomic<uint32_t> packets{0};
     std::atomic<uint64_t> status_tick{0}, damage_tick{0}, setup_tick{0}, lap_tick{0}, tel_tick{0}; // GetTickCount64 of the last
+    // 2.3.12: the same groups as the tap alone fills them (the ticks above are also kept fresh by the launcher's live
+    // state while the game's UDP output is off: live_fill in driver_display.cpp), wear_tick for the tyre wear alone
+    // (the live state has the wear but no part damage), and sc_ok while sc_delta holds a real value
+    std::atomic<uint64_t> udp_status_tick{0}, udp_damage_tick{0}, udp_setup_tick{0}, udp_lap_tick{0}, udp_session_tick{0};
+    std::atomic<uint64_t> wear_tick{0};
+    std::atomic<bool> sc_ok{false};
     std::atomic<int> mix{-1}, bbal{-1}, diff{-1}, ers_mode{-1};
     std::atomic<int> pit_limiter{-1}; // car status pitLimiterStatus: 0 off, 1 on
     std::atomic<int> fia_flag{0}; // the flag the game shows this car: -1 unknown, 0 none, 1 green, 2 blue, 3 yellow

@@ -2,10 +2,10 @@
   "schema_version": 1,
   "id": "sedz.ai-helmets",
   "name": "AI Helmets",
-  "version": "1.0.9",
+  "version": "1.0.13",
   "author": "Sedz",
   "description": "Set AI drivers' helmets. Import helmets of your own or use helmets from the in game database.",
-  "license": "MIT",
+  "license": "Sedz Addon License 1.0 (all rights reserved)",
   "repository": "https://github.com/JaySedz/swofty-addons/tree/main/ai-helmets",
   "icon": "icon.png",
   "category": "helmets",
@@ -36,7 +36,7 @@
     }
   ],
   "launcher": {
-    "program": { "windows": "bin/ai-helmets-helper.exe" },
+    "program": { "windows": "bin/ai-helmets-helper.exe", "linux": "bin/ai-helmets-helper" },
     "sections": [{ "id": "helmets", "title": "AI Helmets", "icon": "users" }],
     "build": true
   },

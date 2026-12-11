@@ -2,10 +2,10 @@
   "schema_version": 1,
   "id": "sedz.immersive-performance",
   "name": "Immersive Performance",
-  "version": "0.2.0",
+  "version": "1.0.7",
   "author": "Sedz",
-  "description": "Every career season is different: each team rolls a development curve at the start of the season (how fast the car starts, how much it develops and when), and the addon moves every team's real R&D upgrades to follow it, so the game's own screens show the new order. A team can dominate the early races and be caught later in the year. Factory teams roll fast cars more often than independents, but anyone can. Driver Career and My Team, for the AI teams (and your own, if you choose). Test build.",
-  "license": "MIT",
+  "description": "Makes season performance less predictable: each team rolls a development curve at the start of the season, and the addon moves the AI team's R&D upgrades to follow it. A team can win early races and then slow down later in the year. Your own team's R&D is not affected. Regulation changes now set the department back to zero, no more adapting all the parts and dominating the next season. For driver career and myteam.",
+  "license": "Sedz Addon License 1.0 (all rights reserved)",
   "icon": "icon.png",
   "repository": "https://github.com/JaySedz/swofty-addons/tree/main/immersive-performance",
   "category": "career",
@@ -33,7 +33,7 @@
       "id": "development",
       "type": "choice",
       "label": "Season development",
-      "description": "Realistic: each team's car follows its rolled curve through the season. Wild: bigger gaps, and upsets come more often. Off: the game's own performance.",
+      "description": "Realistic: Each team follows its development curve, the order will change more than the base game, but the top teams will still have an advantage. Wild: Bigger gaps between the teams, and the advantage is removed, so any team can become the fastest.",
       "values": [
         {
           "value": "realistic",
@@ -52,27 +52,33 @@
       "binds": "native"
     },
     {
-      "id": "myteam_own",
-      "type": "toggle",
-      "label": "My Team: your car follows a curve too",
-      "description": "Off: your own My Team team's R&D is left to you, and only the other teams follow curves. On: your team's R&D follows a curve like an independent team's.",
-      "default": false,
-      "binds": "native"
+      "id": "regs",
+      "type": "choice",
+      "label": "Regulation changes",
+      "description": "Sometimes: About every other season. Every Season: A regulation change every year. Each change is a full reset (back to zero) at the big milestones and a partial reset (half of the upgrades taken back) otherwise. Off: the base game changes, with the ability to adapt parts.",
+      "values": [
+        {
+          "value": "sometimes",
+          "label": "Sometimes"
+        },
+        {
+          "value": "every",
+          "label": "Every season"
+        },
+        {
+          "value": "off",
+          "label": "Off (base game)"
+        }
+      ],
+      "default": "sometimes",
+      "binds": "db"
     },
     {
-      "id": "test_mercedes_worst",
+      "id": "real_regs",
       "type": "toggle",
-      "label": "Mercedes worst car (testing)",
-      "description": "Gives Mercedes no R&D upgrades and lifts every other team, so Mercedes is clearly the slowest car. For checking the addon works: start a new career, check the R&D screens and the first race. On in this test build.",
+      "label": "Real World Regulations",
+      "description": "Follows the real F1 car rules after 2026 in a 2026 career. 2027: more combustion engine power (420 kW), less electrical deployment (300 kW, 350 kW in overtake mode), more harvesting and a little less downforce. 2028: 450 kW combustion power and more harvesting. 2030: the new V8 power units with about 100 kW of electrical power (200 kW in overtake mode), and a power unit regulation reset. After 2030 the rules are a projection, not real rules: 2033 and 2035 bring more engine power and less battery reliance, with the overtake boost kept. The regulation resets are partial (half of the upgrades taken back), with full resets for the 2030 power unit and the 2035 aerodynamics.",
       "default": true,
-      "binds": "native"
-    },
-    {
-      "id": "reroll_test",
-      "type": "toggle",
-      "label": "New roll every session (testing)",
-      "description": "Every team rolls a new curve at each session load, to see different seasons quickly. It replaces the season's saved rolls. Off by default.",
-      "default": false,
       "binds": "native"
     },
     {
@@ -89,6 +95,10 @@
       {
         "dll": "native/immersive_performance.dll"
       }
+    ],
+    "database": [
+      "db/regulations.json",
+      "db/regulations_every.json"
     ]
   }
 }

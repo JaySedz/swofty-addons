@@ -1,4 +1,4 @@
-// SPDX-License-Identifier: MIT
+// Sedz Addon License 1.0, all rights reserved (see LICENSE).
 // Immersive Performance, the native part.
 //
 // Season development. At the start of each career season every team rolls a development curve:
@@ -14,12 +14,43 @@
 // game's own screens and the cars agree. At each Team HQ visit every team's upgrades in each department are moved
 // towards its curve: share of the department's tree = kMaxShare x curve value. Missing upgrades are researched (and in
 // My Team developed and fitted) at once; extra ones are cancelled or reset. At a season's first visit every team is
-// set exactly to its starting value. Your own team: in My Team left to you (unless myteam_own); in Driver Career set
+// set exactly to its starting value. Your own team: (0.2.6) never steered; before, in Driver Career set
 // at the season's start only, then left to the R&D points you spend. Engine rows shared with an engine supplier's
 // other teams are left alone.
 // The live layer kept: ai.grip_scale on AI cars from the curve, so the AI corners like the car it has.
 // 0.1.0 changed power, downforce, drag and weight with live layers instead; the menus didn't show it.
 // Not used: car.upgrades.fit is declared by the launcher but its core never fires it (checked 2026-12-05).
+// 0.2.2: (1) a new season's starting pace carries half of last season's final pace (Wild a third), so a top car
+// fades over a season or two instead of overnight; (2) a soft ceiling and floor: values level off towards 1 and 0
+// instead of piling up there; (3) the R&D share runs 5 % .. 70 % of each tree (was 0 .. 40 %), and a learned per-team
+// stock-car correction: after each weekend the AI cars' best laps are compared with each team's R&D level, and a team
+// faster than its level says (a strong stock car, as Mercedes) gets fewer upgrades, a slower one more. The
+// corrections are learned once for every career (calibration.json in the addon's storage folder).
+// 0.2.3: the regulation changes are confirmed (and parts can be adapted) only at the season's last race: a database
+// op file (db/regulations.json, option late_regs / regs_round) sets 3_confirmation_weekend of every schedule. Logging
+// to learn how a regulation change shows in the R&D: the loaded schedule values, and every team's upgrades counted by
+// department and state at each Team HQ visit (the wipe of adapted parts waits for that).
+// 0.2.4 (trace build): wraps the launcher's bindings of the game's adapting code and only logs, to see when the game
+// opens adapting and how it marks parts adapted: Career_UpgradesRegChanges_ApplyPercentForTeam (a team's upgrades, a
+// percentage of them marked adapted), Career_Update_RnDAdaptPartPanel (the adapt confirmation screen) and the save
+// writers of the adapt percentages. Nothing is changed.
+// 0.2.5: the ApplyPercentForTeam wrap removed: the launcher has no Steam binding for it, so the core dropped the whole
+// addon in 0.2.4 (no R&D steering, no logging). Only bindings the core binds on this build are wrapped.
+// 0.2.6: the player's team is never steered (Driver Career and My Team): its R&D is the player's, only regulation
+// changes take parts away. Regulation changes are the addon's own: rolled for the next season at the season's first
+// Team HQ visit (option regs: about every other season, every season or off), announced with a popup from the
+// season's halfway visit, and applied at the next season's first visit: every team's upgrades in the affected
+// departments (shared engine rows too) are reset to zero, the player's included. The AI teams then rebuild those
+// departments from zero along their curves. The game's own regulation changes are switched off by db/regulations.json
+// (rumour and confirmation at round 99, no department affected), so there is nothing to adapt. The trace wraps are gone.
+// 0.2.9: popups only (the 0.2.7 email hook found the game's vtable still encrypted at Team HQ). Realistic keeps the
+// stock cars' differences (no stock-car correction) with stronger resource tilts, a smaller development range and an
+// R&D share of 15 .. 55 %, so the top teams stay near the top. Wild is 0.2.8's Realistic: the old tilts, 5 .. 70 %
+// shares and the learned stock-car correction, so anyone can be fastest. The stock_comp option is gone.
+// 0.2.10: from the announcement until the reset the AI teams add nothing to the affected departments: each team's
+// count there is held (seasons.<N>.regs.held), and the game's own AI R&D above it is taken back.
+// R&D marker: from the announcement until the reset, the affected departments' names (lng_rnd_dept_<frame>) end in
+// " - NEW REGS" and their overview descriptions say they reset next season (swofty::lang runtime text overrides).
 // Only launcher APIs: no offsets or byte patterns of our own.
 #include <windows.h>
 
@@ -36,6 +67,8 @@
 #include <random>
 #include <string>
 #include <string_view>
+#include <cstring>
+#include <thread>
 #include <utility>
 #include <vector>
 
@@ -50,18 +83,26 @@
 #include <swofty/systems/pitlane.hpp>
 #include <swofty/systems/rnd.hpp>
 #include <swofty/db.hpp>
+#include <swofty/popup.hpp>
+#include <swofty/lang.hpp>
+#include <swofty/storage.hpp>
+#include <swofty/mem.hpp>
 
 SWOFTY_SETTING(std::string_view, development, "realistic"); // off, realistic, wild
-SWOFTY_SETTING(bool, myteam_own, false);                     // your own My Team car follows a curve too
-SWOFTY_SETTING(bool, reroll_test, false);                    // a new roll at every session (testing)
+// regs (sometimes / every / off) is a db option since 0.2.12: Off keeps the game's own changes. The plugin reads it
+// back from the built database: rumour weekend 99 = sometimes, 98 = every season, anything else = the game's own.
+constexpr bool reroll_test = false;           // 1.0.1: testing switch removed from the settings;                    // a new roll at every session (testing)
+SWOFTY_SETTING(bool, real_regs, true);                       // 1.1.0: the real 2027-2030 car rules on the 2026 cars (1.0.5: + projected 2033, 2035)
 SWOFTY_SETTING(bool, perf_log, true);                        // the season table and each team's R&D
-SWOFTY_SETTING(bool, test_mercedes_worst, true);             // testing: Mercedes gets the worst car on the grid
+constexpr bool test_mercedes_worst = false;   // 1.0.1: testing switch removed from the settings;            // testing: Mercedes gets the worst car on the grid
 
 namespace {
 
 constexpr const char *kAddon = "sedz.immersive-performance";
-constexpr const char *kVersion = "0.2.0";
-constexpr double kMaxShare = 0.40; // a team at 1 on its curve has 40 % of each department's tree
+constexpr const char *kVersion = "1.0.7";
+// a team at 0 on its curve has this share of each department's tree, at 1 the max: Realistic 15 .. 55 % (the stock cars'
+// own differences stay), Wild 5 .. 70 %
+constexpr double kMinShareR = 0.15, kMaxShareR = 0.55, kMinShareW = 0.05, kMaxShareW = 0.70;
 constexpr uint32_t kCars = 32;
 constexpr uint32_t kDataVersion = 1;
 
@@ -89,6 +130,8 @@ Tier tier_of(const std::string &team)
 
 // A car's team: "myteam" for a My Team car, else its badge without "_26", underscores and season (as Immersive Pitstops
 // reads it: "red_bull_26" -> "redbull"). A Swofty Seasons badge "sw10_force_india" -> "force_india".
+std::string norm_team(std::string raw); // the R&D section: one naming for car badges and team rows
+
 std::string team_of(uint32_t car)
 {
     SwoftyParticipant p{};
@@ -98,29 +141,7 @@ std::string team_of(uint32_t car)
     auto b = swofty::live::team_badge(car);
     if (!b || b->empty())
         return "";
-    std::string raw;
-    for (char c : *b)
-        raw += char(std::tolower(static_cast<unsigned char>(c)));
-    if (raw.size() > 5 && raw[0] == 's' && raw[1] == 'w' && std::isdigit(static_cast<unsigned char>(raw[2])) &&
-        std::isdigit(static_cast<unsigned char>(raw[3])) && raw[4] == '_')
-        raw = raw.substr(5);
-    std::string k;
-    for (char c : raw)
-        if (c != '_')
-            k += c;
-    if (k.size() > 2 && k.compare(k.size() - 2, 2, "26") == 0)
-        k.resize(k.size() - 2);
-    if (k == "astonmartin" || k == "forceindia" || k == "racingpoint")
-        return "astonmartin";
-    if (k == "alfaromeo" || k == "sauber" || k == "audi" || k == "kicksauber")
-        return "audi";
-    if (k == "renault" || k == "lotus")
-        return "alpine";
-    if (k == "gmcadillac")
-        return "cadillac";
-    if (k == "racingbulls" || k == "alphatauri" || k == "tororosso" || k == "rb" || k == "vcarb")
-        return "racingbulls";
-    return k;
+    return norm_team(*b); // 0.2.11: also strips a 25 suffix, like the team rows (0.2.10 only stripped 26 here)
 }
 
 // ---- the curves ---------------------------------------------------------------------------------------------------
@@ -129,6 +150,7 @@ struct Curve {
     double start = 0.5, dev = 0, turn = 0.5;
     double dept[kDepts] = {0, 0, 0};
     std::string tier;
+    double prev = -1, rolled = -1; // carried over: last season's final pace and this season's own roll (-1: none)
 };
 
 std::string dev_str()
@@ -156,10 +178,22 @@ double smooth(double t)
 
 // The team's competitiveness at x (0 the first round, 1 the last) in one department, 0 .. 1. Most of the
 // development lands in a window 0.7 of a season wide around `turn`.
+// The soft ceiling and floor: straight through 0.15 .. 0.85, then levelling off towards 1 and 0 (0.2.1 clamped,
+// and three teams sat at 1.00 with nothing between them by the end of the season).
+double soft(double r)
+{
+    constexpr double knee = 0.15;
+    if (r > 1 - knee)
+        return 1 - knee + knee * (1 - std::exp(-(r - (1 - knee)) / knee));
+    if (r < knee)
+        return knee - knee * (1 - std::exp(-(knee - r) / knee));
+    return r;
+}
+
 double value_at(const Curve &c, double x, int d)
 {
     double grown = c.start + c.dev * smooth((x - c.turn) / 0.7 + 0.5);
-    return std::clamp(grown + c.dept[d], 0.0, 1.0);
+    return soft(grown + c.dept[d]);
 }
 
 double value_avg(const Curve &c, double x)
@@ -205,18 +239,18 @@ double uniform()
 Curve roll(const std::string &team, Swing s)
 {
     Tier t = tier_of(team);
-    double p = t == Tier::factory ? 0.55 : t == Tier::works ? 0.9 : 1.9;   // start tilt
-    double q = t == Tier::factory ? 0.85 : t == Tier::works ? 1.0 : 1.15;  // development tilt
-    if (s == Swing::wild) {
-        p = 1 + (p - 1) * 0.5;
-        q = 1 + (q - 1) * 0.5;
-    }
+    // Wild (0.2.8's Realistic): top-fifth start 33 / 22 / 11 %. Realistic: 43 / 18 / 9 %, and development -0.20 .. +0.30.
+    bool wild = s == Swing::wild;
+    double p = wild ? (t == Tier::factory ? 0.55 : t == Tier::works ? 0.9 : 1.9)
+                    : (t == Tier::factory ? 0.4 : t == Tier::works ? 1.1 : 2.4);   // start tilt
+    double q = wild ? (t == Tier::factory ? 0.85 : t == Tier::works ? 1.0 : 1.15)
+                    : (t == Tier::factory ? 0.8 : t == Tier::works ? 1.0 : 1.25);  // development tilt
     Curve c;
     c.tier = tier_name(t);
     c.start = std::pow(uniform(), p);
-    c.dev = -0.30 + 0.75 * std::pow(uniform(), q);
+    c.dev = wild ? -0.30 + 0.75 * std::pow(uniform(), q) : -0.20 + 0.50 * std::pow(uniform(), q);
     c.turn = 0.2 + 0.6 * uniform();
-    double spread = s == Swing::wild ? 0.36 : 0.24;
+    double spread = wild ? 0.24 : 0.20;
     for (int d = 0; d < kDepts; ++d)
         c.dept[d] = (uniform() - 0.5) * spread;
     return c;
@@ -233,6 +267,7 @@ int g_season = -1;                      // the season index the curves are for
 int g_round = 0, g_rounds = 0;          // the current round (1-based) and the season's rounds; 0 unknown
 std::map<std::string, Curve> g_curves;  // this season's curves by team
 bool g_table_logged = false;
+std::string g_you;                      // the player's team ("myteam" in My Team; "" not seen yet)
 
 swofty::json::Value curve_json(const Curve &c)
 {
@@ -245,6 +280,10 @@ swofty::json::Value curve_json(const Curve &c)
     for (int d = 0; d < kDepts; ++d)
         a.push_back(c.dept[d]);
     v["dept"] = a;
+    if (c.prev >= 0) {
+        v["prev"] = c.prev;
+        v["rolled"] = c.rolled;
+    }
     return v;
 }
 
@@ -257,6 +296,8 @@ Curve curve_from(const swofty::json::Value &v)
     c.tier = std::string(v["tier"].as_string());
     for (int d = 0; d < kDepts; ++d)
         c.dept[d] = v["dept"][d].as_double(0);
+    c.prev = v["prev"].as_double(-1);
+    c.rolled = v["rolled"].as_double(-1);
     return c;
 }
 
@@ -267,6 +308,17 @@ const Curve &curve_for(const std::string &team)
     if (it != g_curves.end())
         return it->second;
     Curve c = roll(team, swing());
+    // carry-over: the new start is part last season's final pace, part the new roll
+    if (g_season > 0) {
+        const auto &pv = std::as_const(g_data)["seasons"][std::to_string(g_season - 1)]["teams"][team];
+        if (pv.is_object()) {
+            Curve last = curve_from(pv);
+            double w = swing() == Swing::wild ? 0.5 : 0.6;
+            c.prev = value_avg(last, 1.0);
+            c.rolled = c.start;
+            c.start = w * c.prev + (1 - w) * c.rolled;
+        }
+    }
     auto &season = g_data["seasons"][std::to_string(g_season < 0 ? 0 : g_season)];
     season["teams"][team] = curve_json(c);
     if (!season["rolled_with"].is_string())
@@ -332,6 +384,7 @@ void load_career(const std::string &id, bool my_team)
     g_dirty = false;
     g_season = -1;
     g_curves.clear();
+    g_you = std::string(g_data["you"].as_string());
     g_round = int(g_data["last_round"].as_int(0));
     g_rounds = int(g_data["last_rounds"].as_int(0));
     int season = int(g_data["last_season"].as_int(0));
@@ -367,9 +420,75 @@ Amp amp(Swing s)
 {
     // at 0 or 1 on the curve: engine power +-2.5 %, downforce +-4 %, drag -+2 %, ballast -+8 kg, AI grip +-2.5 %
     Amp a{0.025, 0.04, 0.02, 8.0, 0.025};
-    if (s == Swing::wild)
-        a = {0.045, 0.07, 0.035, 14.0, 0.045};
     return a;
+}
+
+// ---- real-world regulations 2027-2030 (1.1.0) ---------------------------------------------------------------------
+// g_mu held. The calendar year of a career season: the year career.season.start reported for it, else the career's
+// first year (from its key, f1_career_<year>, or season 0's reported year) plus the index. 0 when unknown.
+int season_year(int idx)
+{
+    if (idx < 0 || g_career.empty())
+        return 0;
+    const auto &s = std::as_const(g_data)["seasons"];
+    if (int64_t y = s[std::to_string(idx)]["year"].as_int(0))
+        return int(y);
+    int base = 0;
+    if (int64_t y0 = s["0"]["year"].as_int(0))
+        base = int(y0);
+    else if (auto k = g_career.find("f1_career_"); k != std::string::npos && k + 14 <= g_career.size())
+        base = std::atoi(g_career.substr(k + 10, 4).c_str());
+    return base >= 1950 && base < 2200 ? base + idx : 0;
+}
+
+// The car rules of a year, as factors on the stock 2026 car (ICE 400 kW, MGU-K 350 kW, harvest 350 kW).
+struct Era {
+    int from;                 // first year
+    float ice, deploy, overtake, harvest, lift, drag;
+    const char *name, *popup;
+};
+const Era kEras[] = {
+    {2027, 420.f / 400.f, 300.f / 350.f, 350.f / 300.f, 375.f / 350.f, 0.97f, 0.99f, "2027",
+     "The 2027 car regulations are in force on every car:\n\n"
+     "- Combustion engine power up from 400 to 420 kW (5 % more fuel flow)\n"
+     "- Electrical deployment down from 350 to 300 kW; overtake mode keeps 350 kW\n"
+     "- Energy harvesting up from 350 to 375 kW\n"
+     "- Less downforce: shorter plank, fewer floor edge devices, a shallower rear wing"},
+    {2028, 450.f / 400.f, 300.f / 350.f, 350.f / 300.f, 400.f / 350.f, 0.97f, 0.99f, "2028",
+     "The 2028 car regulations are in force on every car:\n\n"
+     "- Combustion engine power up again, to 450 kW (13 % more fuel flow than 2026)\n"
+     "- Electrical deployment stays at 300 kW, 350 kW in overtake mode\n"
+     "- Energy harvesting up to 400 kW"},
+    // 1.0.4: the FIA's confirmed 2030 figures (about 100 kW electrical, +100 kW in overtake mode); the V8's own power
+    // isn't published yet, so 550 kW stays an estimate, and harvesting stays at 200 kW
+    {2030, 550.f / 400.f, 100.f / 350.f, 2.0f, 200.f / 350.f, 0.97f, 0.99f, "2030",
+     "The 2030 power unit regulations are in force: a 2.1-litre turbocharged V8 on advanced sustainable fuel.\n\n"
+     "- Much more combustion engine power\n"
+     "- Electrical power cut to about 100 kW, with 100 kW more in overtake mode\n"
+     "- Less energy harvesting"},
+    // 1.0.5: the addon's own projection after 2030 (no real rules yet): the engine keeps taking over from the battery,
+    // with the overtake boost kept, in two small steps like 2027 and 2028
+    {2033, 570.f / 400.f, 100.f / 350.f, 2.0f, 150.f / 350.f, 0.97f, 0.98f, "2033",
+     "Projected 2033 car regulations (not real rules: Immersive Performance's projection of where F1 goes next):\n\n"
+     "- Combustion engine power up to about 570 kW as the V8s develop on sustainable fuel\n"
+     "- Electrical deployment stays at about 100 kW, 200 kW in overtake mode\n"
+     "- Energy harvesting down to 150 kW to match the smaller battery\n"
+     "- A little less drag"},
+    {2035, 590.f / 400.f, 80.f / 350.f, 180.f / 80.f, 120.f / 350.f, 1.0f, 0.98f, "2035",
+     "Projected 2035 car regulations (not real rules: Immersive Performance's projection of a mid-cycle update):\n\n"
+     "- Combustion engine power up to about 590 kW\n"
+     "- Electrical deployment cut to about 80 kW, 180 kW in overtake mode\n"
+     "- Energy harvesting down to 120 kW\n"
+     "- Some downforce given back for closer racing"},
+};
+
+const Era *era_for(int year)
+{
+    const Era *e = nullptr;
+    for (const auto &x : kEras)
+        if (year >= x.from)
+            e = &x;
+    return e;
 }
 
 void clear_car(uint32_t i)
@@ -395,6 +514,46 @@ bool apply_car(const swofty::cars::live::Car &car)
     if (team.empty())
         return false;
     clear_car(i);
+    g_layers[i].team = team;
+    {
+        // 1.1.0: the real-world car rules of this season's year, on every 2026-spec car (the player's too)
+        int year;
+        {
+            std::lock_guard<std::mutex> lk(g_mu);
+            year = g_career.empty() ? 0 : season_year(g_season);
+        }
+        const Era *e = real_regs ? era_for(year) : nullptr;
+        auto base = car.get("ers.max_deploy_power");
+        if (base && *base >= 250000.f && year) {
+            std::lock_guard<std::mutex> lk(g_mu);
+            if (!std::as_const(g_data)["car_spec_2026"].as_bool(false)) {
+                g_data["car_spec_2026"] = true;
+                g_dirty = true;
+            }
+        }
+        if (e && base && *base >= 250000.f) {
+            auto &L = g_layers[i].layers;
+            auto c = Cars::car(car);
+            L.push_back(Layer::scale(c, "engine.power_scale", e->ice, 20));
+            L.push_back(Layer::scale(c, "ers.max_deploy_power", e->deploy, 20));
+            if (e->overtake != 1.f)
+                L.push_back(Layer::scale(c, "ers.deploy_scale.overtake", e->overtake, 20));
+            L.push_back(Layer::scale(c, "ers.max_brake_torque_mguk", e->harvest, 20));
+            L.push_back(Layer::scale(c, "aero.lift_scale", e->lift, 20));
+            L.push_back(Layer::scale(c, "aero.drag_scale", e->drag, 20));
+            int bad = 0;
+            for (const auto &l : L)
+                bad += !l.ok();
+            if (perf_log && (i == 0 || bad))
+                swofty::log("[immersive-performance] car %u (%s): %s car regulations (%d): ICE x%.3f, deploy %.0f kW "
+                            "(overtake %.0f kW), harvest x%.3f, downforce x%.2f%s",
+                            i, team.c_str(), e->name, year, e->ice, *base * e->deploy / 1000.f,
+                            *base * e->deploy * e->overtake / 1000.f, e->harvest, e->lift,
+                            bad ? (" (" + std::to_string(bad) + " NOT APPLIED)").c_str() : "");
+        } else if (e && perf_log && i == 0 && base)
+            swofty::log("[immersive-performance] car 0: not a 2026-spec car (deploy %.0f kW), the %d car rules are left off",
+                        *base / 1000.f, year);
+    }
     Swing s = swing();
     if (s == Swing::off)
         return true;
@@ -405,8 +564,8 @@ bool apply_car(const swofty::cars::live::Car &car)
         std::lock_guard<std::mutex> lk(g_mu);
         if (g_career.empty())
             return true;
-        if (team == "myteam" && g_my_team && !bool(myteam_own))
-            why = "your own My Team car: left to your R&D";
+        if ((g_my_team && team == "myteam") || (!g_my_team && !g_you.empty() && team == g_you))
+            why = "your team: its R&D is yours, so its AI car keeps the stock grip";
         const Curve &c = curve_for(team);
         x = season_x();
         for (int d = 0; d < kDepts; ++d)
@@ -415,7 +574,6 @@ bool apply_car(const swofty::cars::live::Car &car)
         round = g_round;
         rounds = g_rounds;
     }
-    g_layers[i].team = team;
     if (!why.empty()) {
         if (perf_log)
             swofty::log("[immersive-performance] car %u (%s): %s", i, team.c_str(), why.c_str());
@@ -451,10 +609,13 @@ void log_table()
                 g_rounds, dev_str().c_str(), bool(test_mercedes_worst) ? ", MERCEDES WORST TEST" : "");
     for (const auto &[val, team] : order) {
         const Curve &c = g_curves[team];
-        swofty::log("[immersive-performance]   %-12s %.2f now | start %.2f, development %+.2f around %.0f %% of the "
+        char carried[64] = "";
+        if (c.prev >= 0)
+            std::snprintf(carried, sizeof carried, " (last year %.2f, roll %.2f)", c.prev, c.rolled);
+        swofty::log("[immersive-performance]   %-12s %.2f now | start %.2f%s, development %+.2f around %.0f %% of the "
                     "season, ends %.2f | engine %+.2f aero %+.2f chassis %+.2f (%s)",
-                    team.c_str(), val, c.start, c.dev, c.turn * 100, team_avg(team, c, 1.0), c.dept[engine], c.dept[aero],
-                    c.dept[chassis], c.tier.c_str());
+                    team.c_str(), val, c.start, carried, c.dev, c.turn * 100, team_avg(team, c, 1.0), c.dept[engine],
+                    c.dept[aero], c.dept[chassis], c.tier.c_str());
     }
 }
 
@@ -541,6 +702,7 @@ std::string up_request(int64_t team, int64_t upgrade, int car = -1)
 struct Row {
     int64_t hash;
     std::string state;
+    bool locked; // needs a higher facility level (My Team: the AI teams' factories cap their trees)
 };
 
 // One team's rows for one car tree (car 0), by our department; shared engine rows left out.
@@ -560,7 +722,8 @@ bool read_rows(int64_t team, std::vector<Row> rows[kDepts + 1], bool &develop_li
             int d = dept_of(u["department"].as_string());
             if (d < 0)
                 continue;
-            rows[d].push_back({u["upgrade"].as_int(0), std::string(u["state"].as_string())});
+            bool locked = u["facility_locked"].as_bool(false) || u["reason"].as_string() == "facility_locked";
+            rows[d].push_back({u["upgrade"].as_int(0), std::string(u["state"].as_string()), locked});
         }
     return true;
 }
@@ -570,7 +733,9 @@ struct Moved {
 };
 
 // Move one team's tree towards its targets. exact: also remove extra upgrades with no slack (a season's start).
-Moved steer_team(int64_t team, const double target[kDepts + 1], bool exact, std::string &line)
+// cap[d]: -1 free; -2 record the team's count now into cap[d] and hold it; >= 0 hold the department at that count (no
+// new upgrades; the game's own AI R&D taken back above it), from a regulation change's announcement to its reset.
+Moved steer_team(int64_t team, const double target[kDepts + 1], bool exact, std::string &line, int *cap)
 {
     Moved m;
     std::vector<Row> rows[kDepts + 1];
@@ -580,20 +745,36 @@ Moved steer_team(int64_t team, const double target[kDepts + 1], bool exact, std:
             return m;
         bool any = false;
         for (int d = 0; d <= kDepts; ++d) {
-            int total = int(rows[d].size()), have = 0;
-            for (const auto &r : rows[d])
-                have += committed(r.state);
-            int want = int(std::lround(target[d] * total));
+            // 0.2.13: the share is of the part of the tree the team's facilities unlock, so in My Team (where the AI
+            // factories stop the trees at about a third) the top teams stay apart instead of all hitting the lock.
+            int total = int(rows[d].size()), have = 0, reach = 0;
+            for (const auto &r : rows[d]) {
+                bool c = committed(r.state);
+                have += c;
+                reach += c || !r.locked;
+            }
+            int want = int(std::lround(target[d] * reach));
+            bool held = cap && cap[d] != -1;
+            if (held) {
+                if (cap[d] == -2)
+                    cap[d] = have;
+                want = std::min(have, cap[d]);
+            }
             if (pass == 0) {
                 char b[64];
-                std::snprintf(b, sizeof b, " %s %d->%d/%d", d == kDepts ? "durability" : kDeptName[d], have, want, total);
+                if (reach < total)
+                    std::snprintf(b, sizeof b, " %s %d->%d/%d(of %d)", d == kDepts ? "durability" : kDeptName[d], have,
+                                  want, reach, total);
+                else
+                    std::snprintf(b, sizeof b, " %s %d->%d/%d", d == kDepts ? "durability" : kDeptName[d], have, want,
+                                  total);
                 line += b;
             }
             if (have < want) {
                 for (const auto &r : rows[d]) {
                     if (have >= want)
                         break;
-                    if (r.state != "available")
+                    if (r.state != "available" || r.locked)
                         continue;
                     std::string q = up_request(team, r.hash);
                     if (rnd::research(q) != SWOFTY_ASSET_OK) {
@@ -609,7 +790,7 @@ Moved steer_team(int64_t team, const double target[kDepts + 1], bool exact, std:
                     ++m.added;
                     any = true;
                 }
-            } else if (have > want + (exact ? 0 : 2)) {
+            } else if (have > want + (exact || held ? 0 : 2)) {
                 // newest last: cancel or reset from the end of the tree
                 for (auto it = rows[d].rbegin(); it != rows[d].rend() && have > want; ++it) {
                     if (!committed(it->state))
@@ -634,12 +815,832 @@ Moved steer_team(int64_t team, const double target[kDepts + 1], bool exact, std:
     return m;
 }
 
+// ---- the stock-car correction ------------------------------------------------------------------------------------
+// Each team's stock car is different (Mercedes' is the strongest), so the same R&D share isn't the same pace. After a
+// weekend, each team's fastest AI best lap per session is compared with the R&D level it had: a least-squares line
+// through (level, gap to the field's median) gives the pace a level should mean, and a team off that line has its
+// correction moved towards it. Effective level = curve value + correction. Kept in calibration.json for every career.
+
+std::mutex g_cal_mu;
+std::map<std::string, double> g_comp;                      // team -> correction (value units, -0.4 .. +0.4)
+std::map<std::string, int> g_comp_n;                       // team -> sessions learned from
+std::map<std::string, uint32_t> g_sess_best;               // this session: team -> fastest AI best lap (ms)
+std::vector<std::map<std::string, uint32_t>> g_samples;    // finished sessions since the last Team HQ visit
+std::map<std::string, double> g_last_eff;                  // team -> the level its R&D was last steered to
+std::string g_player_team;                                 // Driver Career: your team (its R&D is yours)
+bool g_cal_loaded = false;
+
+void cal_load()
+{
+    std::lock_guard<std::mutex> lk(g_cal_mu);
+    if (g_cal_loaded || !swofty::storage::available())
+        return;
+    g_cal_loaded = true;
+    // seed: Mercedes' stock car was midfield with no upgrades at all against 10-40 % for the rest (0.2.0 test)
+    g_comp["mercedes"] = -0.25;
+    std::string text;
+    if (swofty::storage::read("calibration.json", text) == swofty::storage::Result::ok) {
+        json::Value j = json::parse(text);
+        if (const auto *teams = j["teams"].if_object())
+            for (const auto &[team, v] : *teams) {
+                g_comp[team] = std::clamp(v["comp"].as_double(0), -0.4, 0.4);
+                g_comp_n[team] = int(v["sessions"].as_int(0));
+            }
+    }
+    std::string line;
+    for (const auto &[team, c] : g_comp) {
+        char b[48];
+        std::snprintf(b, sizeof b, " %s %+.2f", team.c_str(), c);
+        line += b;
+    }
+    swofty::log("[immersive-performance] stock-car corrections%s:%s", text.empty() ? " (first run, seed)" : "", line.c_str());
+}
+
+void cal_save()
+{
+    json::Value j = json::Value::object();
+    j["version"] = int64_t(1);
+    auto teams = json::Value::object();
+    {
+        std::lock_guard<std::mutex> lk(g_cal_mu);
+        for (const auto &[team, c] : g_comp) {
+            auto v = json::Value::object();
+            v["comp"] = c;
+            v["sessions"] = int64_t(g_comp_n[team]);
+            teams[team] = v;
+        }
+    }
+    j["teams"] = teams;
+    auto r = swofty::storage::write("calibration.json", json::dump(j, 1));
+    if (r != swofty::storage::Result::ok)
+        swofty::log("[immersive-performance] could not save calibration.json (%s)", swofty::storage::name(r));
+}
+
+double comp_of(const std::string &team)
+{
+    if (swing() != Swing::wild)
+        return 0; // Realistic: the stock cars keep their differences
+    std::lock_guard<std::mutex> lk(g_cal_mu);
+    auto it = g_comp.find(team);
+    return it == g_comp.end() ? 0 : it->second;
+}
+
+// Frame. One AI car's best lap this session.
+void cal_note(const std::string &team, uint32_t ms)
+{
+    if (team.empty() || team == "myteam" || ms < 20000)
+        return;
+    std::lock_guard<std::mutex> lk(g_cal_mu);
+    auto &b = g_sess_best[team];
+    if (!b || ms < b)
+        b = ms;
+}
+
+// The session ended (a new one starts, or Team HQ): keep it if enough teams set a lap.
+void cal_fold()
+{
+    std::lock_guard<std::mutex> lk(g_cal_mu);
+    if (g_sess_best.size() >= 8)
+        g_samples.push_back(g_sess_best);
+    g_sess_best.clear();
+}
+
+// Team HQ, before steering: learn from the weekend's sessions.
+void cal_learn()
+{
+    cal_fold();
+    std::vector<std::map<std::string, uint32_t>> samples;
+    std::map<std::string, double> eff;
+    std::string player;
+    {
+        std::lock_guard<std::mutex> lk(g_cal_mu);
+        samples.swap(g_samples);
+        eff = g_last_eff;
+        player = g_player_team;
+    }
+    if (swing() != Swing::wild || samples.empty() || eff.size() < 8)
+        return;
+    std::map<std::string, double> sum_dv;
+    std::map<std::string, int> count;
+    int used = 0;
+    for (const auto &smp : samples) {
+        std::vector<uint32_t> times;
+        for (const auto &[t, ms] : smp)
+            times.push_back(ms);
+        std::sort(times.begin(), times.end());
+        double med = times[times.size() / 2];
+        std::vector<std::pair<double, double>> pts; // (level, gap %)
+        std::vector<std::string> names;
+        for (const auto &[t, ms] : smp) {
+            auto e = eff.find(t);
+            if (e == eff.end() || t == player)
+                continue;
+            double gap = (ms / med - 1) * 100;
+            if (std::abs(gap) > 6)
+                continue; // a car that had trouble
+            pts.emplace_back(e->second, gap);
+            names.push_back(t);
+        }
+        if (pts.size() < 8)
+            continue;
+        double n = double(pts.size()), sx = 0, sy = 0, sxx = 0, sxy = 0;
+        for (auto [x, y] : pts) {
+            sx += x;
+            sy += y;
+            sxx += x * x;
+            sxy += x * y;
+        }
+        double den = n * sxx - sx * sx;
+        double b = den > 1e-6 ? (n * sxy - sx * sy) / den : -1.5;
+        b = std::clamp(b, -4.0, -0.5); // gap % across the whole level range; flatter than 0.5 % is noise
+        double a = (sy - b * sx) / n;
+        for (size_t i = 0; i < pts.size(); ++i) {
+            double r = pts[i].second - (a + b * pts[i].first); // > 0: slower than its level says
+            sum_dv[names[i]] += r / -b;                        // the level it's missing
+            ++count[names[i]];
+        }
+        ++used;
+    }
+    if (!used)
+        return;
+    std::string line;
+    {
+        std::lock_guard<std::mutex> lk(g_cal_mu);
+        for (const auto &[t, s] : sum_dv) {
+            double dv = s / count[t];
+            int &k = g_comp_n[t];
+            double rate = std::max(0.15, 0.5 / (1 + k / 6.0)); // quick at first, steadier later
+            double before = g_comp[t];
+            g_comp[t] = std::clamp(before + rate * dv, -0.4, 0.4);
+            k += count[t];
+        }
+        // only the differences between teams matter
+        double mean = 0;
+        for (const auto &[t, c] : g_comp)
+            mean += c;
+        mean /= double(g_comp.size());
+        for (auto &[t, c] : g_comp) {
+            c -= mean;
+            char b[48];
+            std::snprintf(b, sizeof b, " %s %+.2f", t.c_str(), c);
+            line += b;
+        }
+    }
+    swofty::log("[immersive-performance] stock-car corrections from %d session(s):%s", used, line.c_str());
+    cal_save();
+}
+
+// ---- regulation change logging ---------------------------------------------------------------------------------
+
+uint64_t fnv_more(uint64_t h, std::string_view s)
+{
+    for (unsigned char c : s)
+        h = (h ^ c) * 0x100000001b3ull;
+    return h;
+}
+
+// Once: the confirmation rounds the game loaded, to check the database edit applied.
+void log_reg_schedule()
+{
+    static bool done = false;
+    if (done || !swofty::db::available())
+        return;
+    done = true;
+    const uint64_t tables[] = {0x13c5d2048aa484f5ull, 0x9ae6dfffe0087d19ull, 0xb1348dfb272414caull, 0xe8c5a1a91a517539ull};
+    std::string line;
+    for (uint64_t t : tables) {
+        char b[96];
+        int vals[2] = {-1, -1};
+        const char *paths[2] = {".regulation_changes_schedule_0.regulation_change_season_0.2_rumour_weekend",
+                                ".regulation_changes_schedule_0.regulation_change_season_0.3_confirmation_weekend"};
+        for (int k = 0; k < 2; ++k) {
+            swofty::db::Value v{};
+            if (swofty::db::get(fnv_more(t, paths[k]), &v) == swofty::db::Result::ok)
+                vals[k] = int(v.s && !v.i ? std::atoi(v.s) : v.i);
+        }
+        std::snprintf(b, sizeof b, " %016llx: rumour %d, confirmed %d;", (unsigned long long)t, vals[0], vals[1]);
+        line += b;
+    }
+    swofty::log("[immersive-performance] regulation schedules loaded (first season of the first schedule):%s",
+                line.c_str());
+}
+
+// Every Team HQ visit: each team's upgrades by department and state (car 0, shared rows too), and once the fields an
+// upgrade row has, to see what a regulation change and adapting do to the trees.
+void log_rnd_states(const json::Value &teams_json, const std::map<int64_t, std::string> &names, bool my_team)
+{
+    if (!perf_log)
+        return;
+    static bool fields_logged = false;
+    if (const auto *teams = teams_json["teams"].if_array())
+        for (const auto &t : *teams) {
+            int64_t key = t["team"].as_int(0), stat = t["team_stat"].as_int(-1);
+            bool player = t["player"].as_bool(false);
+            auto n = names.find(stat);
+            std::string team = player && my_team ? "myteam" : n != names.end() ? n->second : std::to_string(stat);
+            auto text = rnd::upgrades(key);
+            if (!text)
+                continue;
+            json::Value j = json::parse(*text);
+            std::map<std::string, std::map<std::string, int>> by;
+            if (const auto *arr = j["upgrades"].if_array())
+                for (const auto &u : *arr) {
+                    if (u["car"].as_int(0) != 0)
+                        continue;
+                    std::string st(u["state"].as_string());
+                    if (u["shared"].as_bool(false))
+                        st += "(shared)";
+                    ++by[std::string(u["department"].as_string())][st];
+                    if (!fields_logged) {
+                        fields_logged = true;
+                        std::string f;
+                        if (const auto *o = u.if_object())
+                            for (const auto &[k, v] : *o)
+                                f += " " + k;
+                        swofty::log("[immersive-performance] R&D upgrade fields:%s", f.c_str());
+                    }
+                }
+            std::string line;
+            for (const auto &[d, states] : by) {
+                line += " | " + d + ":";
+                for (const auto &[st, c] : states)
+                    line += " " + st + " " + std::to_string(c);
+            }
+            swofty::log("[immersive-performance] R&D states %s%s%s", team.c_str(), player ? " (yours)" : "", line.c_str());
+        }
+}
+
 // Flow thread, at Team HQ. Every team's R&D towards its curve at the current round.
+// ---- regulation changes (0.2.6) ----------------------------------------------------------------------------------
+// seasons.<N>.regs = {"depts": [..], "announced": bool, "applied": bool}: the change that applies at season N's start.
+// Department indices as the targets: 0 power unit, 1 aerodynamics, 2 chassis, 3 durability.
+
+const char *kRegName[kDepts + 1] = {"power unit", "aerodynamics", "chassis", "durability"};
+
+std::string_view regs_mode()
+{
+    static int mode = -1; // -1 unread, 0 off (game's own), 1 sometimes, 2 every
+    if (mode < 0 && swofty::db::available()) {
+        swofty::db::Value v{};
+        uint64_t key = fnv_more(0x13c5d2048aa484f5ull,
+                                ".regulation_changes_schedule_0.regulation_change_season_0.2_rumour_weekend");
+        if (swofty::db::get(key, &v) == swofty::db::Result::ok) {
+            int w = int(v.s && !v.i ? std::atoi(v.s) : v.i);
+            mode = w == 99 ? 1 : w == 98 ? 2 : 0;
+            swofty::log("[immersive-performance] regulation changes: %s (rumour weekend %d in the built database)",
+                        mode == 1 ? "the addon's, sometimes" : mode == 2 ? "the addon's, every season"
+                                                                : "the game's own (setting Off)", w);
+        }
+    }
+    return mode == 1 ? "sometimes" : mode == 2 ? "every" : "off";
+}
+
+int reg_mask(const json::Value &r)
+{
+    int m = 0;
+    if (const auto *a = r["depts"].if_array())
+        for (const auto &e : *a) {
+            int d = int(e.as_int(-1));
+            if (d >= 0 && d <= kDepts)
+                m |= 1 << d;
+        }
+    return m;
+}
+
+// 1.0.6: partial regulation resets. seasons.<N>.regs.partial lists the departments where only half of each team's
+// upgrades (the newest, from the top of the tree) are taken back; the others in depts are full resets (back to zero).
+// Records from before 1.0.6 have no "partial": all full.
+constexpr double kPartialShare = 0.5;
+
+int reg_partial(const json::Value &r)
+{
+    int m = 0;
+    if (const auto *a = r["partial"].if_array())
+        for (const auto &e : *a) {
+            int d = int(e.as_int(-1));
+            if (d >= 0 && d <= kDepts)
+                m |= 1 << d;
+        }
+    return m & reg_mask(r);
+}
+
+std::string reg_list(int mask);
+
+// "the power unit (full reset) and the chassis (partial reset)"
+std::string reg_kinds(int mask, int partial)
+{
+    std::string full = reg_list(mask & ~partial), part = reg_list(mask & partial);
+    if (part.empty())
+        return full + " (full reset)";
+    if (full.empty())
+        return part + " (partial reset)";
+    return full + " (full reset) and " + part + " (partial reset)";
+}
+
+std::string reg_list(int mask)
+{
+    std::vector<std::string> n;
+    for (int d = 0; d <= kDepts; ++d)
+        if (mask & (1 << d))
+            n.push_back(kRegName[d]);
+    std::string s;
+    for (size_t i = 0; i < n.size(); ++i)
+        s += (i == 0 ? "" : i + 1 == n.size() ? " and " : ", ") + n[i];
+    return s;
+}
+
+// g_mu held. Roll the next season's change once (none while the option is off).
+void reg_roll_next()
+{
+    if (g_season < 0 || regs_mode() == "off")
+        return;
+    auto &r = g_data["seasons"][std::to_string(g_season + 1)]["regs"];
+    if (r.is_object())
+        return;
+    auto v = json::Value::object();
+    auto a = json::Value::array();
+    int mask = 0, partial = 0;
+    int ny = real_regs ? season_year(g_season + 1) : 0;
+    const char *why = "";
+    if (ny == 2030) {
+        mask = 1 << 0; // the real 2030 power unit change, alone: a full reset (milestone)
+        why = " (the real-world 2030 power unit regulations)";
+    } else if ((ny >= 2026 && ny < 2030) || (ny > 2030 && ny < 2040)) {
+        // real-world years: 2027 always brings an aero change (floor, plank, wing); 1.0.5: the projected 2033 and 2035
+        // steps bring aero changes too. 1.0.6: full resets only at the milestones (2030 power unit, 2035 aero, the
+        // mid-cycle update); every other change is partial, and the power unit can have partial resets too.
+        bool force = ny == 2027 || ny == 2033 || ny == 2035;
+        if (force || regs_mode() == "every" || uniform() < 0.5) {
+            double u = uniform();
+            int n = u < 0.55 ? 1 : u < 0.9 ? 2 : 3;
+            int order[kDepts + 1] = {0, 1, 2, 3};
+            std::shuffle(order, order + kDepts + 1, rng());
+            for (int i = 0; i < n; ++i)
+                mask |= 1 << order[i];
+            if (force)
+                mask |= 1 << 1;
+            partial = mask;
+            if (ny == 2035)
+                partial &= ~(1 << 1); // the 2035 aero change is a full reset
+            why = ny > 2030 ? (ny == 2035 ? " (projected 2035 mid-cycle update: full aero reset)"
+                               : force   ? " (projected aero changes)"
+                                         : " (projected years)")
+                  : force ? " (real-world 2027 aero changes)"
+                          : " (real-world years: partial resets until 2030)";
+        }
+    } else if (regs_mode() == "every" || uniform() < 0.5) {
+        double u = uniform();
+        int n = u < 0.45 ? 1 : u < 0.85 ? 2 : 3;
+        int order[kDepts + 1] = {0, 1, 2, 3};
+        std::shuffle(order, order + kDepts + 1, rng());
+        for (int i = 0; i < n; ++i) {
+            mask |= 1 << order[i];
+            if (uniform() >= 0.3)
+                partial |= 1 << order[i]; // 1.0.6: about 30 % full resets, the rest partial
+        }
+    }
+    auto pa = json::Value::array();
+    for (int d = 0; d <= kDepts; ++d) {
+        if (mask & (1 << d))
+            a.push_back(int64_t(d));
+        if (partial & mask & (1 << d))
+            pa.push_back(int64_t(d));
+    }
+    v["depts"] = a;
+    v["partial"] = pa;
+    v["announced"] = false;
+    v["applied"] = false;
+    r = v;
+    g_dirty = true;
+    swofty::log("[immersive-performance] regulations for season %d%s: %s%s", g_season + 2,
+                ny ? (" (" + std::to_string(ny) + ")").c_str() : "",
+                mask ? ("a change to the " + reg_kinds(mask, partial)).c_str() : "no change", why);
+}
+
+// The share of a new-regulation department the AI teams have rebuilt by x: zero at the first round, the curve's full
+// value from three quarters of the season on.
+double reg_ramp(double x, bool partial = false)
+{
+    double r = std::clamp(x / 0.75, 0.0, 1.0);
+    return partial ? kPartialShare + (1 - kPartialShare) * r : r; // 1.0.6: a partial reset rebuilds from half
+}
+
+// Reset a team's upgrades in the masked departments (shared engine rows too; car 0's tree): all of them, or in the
+// partial departments (1.0.6) the newest half, from the top of the tree down so no kept upgrade loses its prerequisite.
+Moved reg_reset_team(int64_t team, int mask, int partial = 0)
+{
+    Moved m;
+    auto text = rnd::upgrades(team);
+    if (!text)
+        return m;
+    json::Value j = json::parse(*text);
+    std::vector<std::pair<int64_t, std::string>> rows[kDepts + 1]; // committed rows by department, tree order
+    if (const auto *arr = j["upgrades"].if_array())
+        for (const auto &u : *arr) {
+            if (u["car"].as_int(0) != 0)
+                continue;
+            int d = dept_of(u["department"].as_string());
+            if (d < 0 || !(mask & (1 << d)))
+                continue;
+            std::string st(u["state"].as_string());
+            if (committed(st))
+                rows[d].push_back({u["upgrade"].as_int(0), st});
+        }
+    for (int d = 0; d <= kDepts; ++d) {
+        size_t n = rows[d].size();
+        size_t take = (partial & (1 << d)) ? size_t(std::lround(n * kPartialShare)) : n;
+        for (size_t i = 0; i < take; ++i) {
+            const auto &[up, st] = rows[d][n - 1 - i];
+            std::string q = up_request(team, up);
+            int r = st == "completed" ? rnd::reset(q) : rnd::cancel(q);
+            if (r == SWOFTY_ASSET_OK && st != "completed")
+                rnd::reset(q);
+            if (r == SWOFTY_ASSET_OK)
+                ++m.removed;
+            else
+                ++m.refused;
+        }
+    }
+    return m;
+}
+
+// 1.0.1: the game's own regulation system, switched off in the career itself (OUR OWN OFFSETS: may need fixing after a
+// game update; Steam build 26566308 mapped). The career's UpgradesRegulationChangesComponent (0xd88 bytes, vtable at
+// +0x000 and +0x208) keeps the regulation schedule the game copied in when the career was created (records at
+// +0x2f8..+0x300, 0x40 bytes each: season, rumour weekend, confirmation weekend, departments) and a byte at +0x290, its
+// saved "system_status" (1 from the constructor; read back from the save by vtable slot 3). Every regulation check the
+// game makes (is the change confirmed, is this department affected, how much may be adapted) returns "no" while the
+// byte is 0, so the game's changes and adapting stop in every career, however old. The constructor is found by its
+// byte pattern, which gives both vtables; the component itself by a scan of the game's heap for them. The byte is
+// saved with the career: with the setting on Off (base game), the addon sets it back to 1 in careers it switched off.
+// Where the pattern or the component isn't found (the EA app build is unmapped), the undo below is the fallback.
+constexpr const char *kRegCtorSite = "48 8D 05 ?? ?? ?? ?? 48 89 06 48 8D 05 ?? ?? ?? ?? 48 89 86 08 02 00 00 "
+                                     "C6 86 90 02 00 00 01 48 8B 84 24 ?? ?? 00 00 48 8D 8E B0 02 00 00";
+// The pattern's bytes (0x100 = any), checked by hand at the Steam 26566308 address when the scan finds the code twice
+// (the running game holds a second copy of it; the first hit is the real one).
+constexpr uint16_t kRegCtorBytes[] = {0x48, 0x8D, 0x05, 0x100, 0x100, 0x100, 0x100, 0x48, 0x89, 0x06, 0x48, 0x8D, 0x05,
+                                      0x100, 0x100, 0x100, 0x100, 0x48, 0x89, 0x86, 0x08, 0x02, 0x00, 0x00,
+                                      0xC6, 0x86, 0x90, 0x02, 0x00, 0x00, 0x01};
+constexpr uintptr_t kRegCtorSteamRva = 0xd08355;
+constexpr size_t kRegVt2 = 0x208, kRegStatus = 0x290;
+uintptr_t g_reg_vt1 = 0, g_reg_vt2 = 0;
+bool g_reg_looked = false, g_reg_none_logged = false;
+std::atomic<uintptr_t> g_reg_comp{0};
+std::atomic<bool> g_reg_scanning{false};
+std::atomic<int> g_reg_want{-1}; // the byte to keep: 0 off, 1 on, -1 leave alone
+unsigned long long g_reg_last_scan = 0;
+
+// Off (base game): the career's byte is back on, so the addon no longer owes it a restore.
+void reg_restored()
+{
+    std::lock_guard<std::mutex> lk(g_mu);
+    if (std::as_const(g_data)["game_regs_off"].as_bool(false)) {
+        g_data["game_regs_off"] = false;
+        g_dirty = true;
+    }
+}
+
+bool in_image(uintptr_t v)
+{
+    uintptr_t base = swofty::api && swofty::api->module_base ? swofty::api->module_base() : 0;
+    return base && v >= base && v < base + 0x10000000;
+}
+
+// SEH only (no C++ objects): the heap can change under the scan.
+int reg_scan_region(const uint8_t *p, size_t n, uintptr_t vt1, uintptr_t vt2, uintptr_t *out, int max)
+{
+    int found = 0;
+    __try {
+        for (size_t o = 0; o + kRegStatus + 8 <= n; o += 16) {
+            if (*reinterpret_cast<const uintptr_t *>(p + o) != vt1 ||
+                *reinterpret_cast<const uintptr_t *>(p + o + kRegVt2) != vt2 || p[o + kRegStatus] > 1)
+                continue;
+            if (found < max)
+                out[found] = uintptr_t(p + o);
+            ++found;
+        }
+    } __except (EXCEPTION_EXECUTE_HANDLER) {
+    }
+    return found;
+}
+
+// The byte now (0/1), after writing set (0/1, or -1 to only read); -1 when obj is no longer the component.
+int reg_status(uintptr_t obj, uintptr_t vt1, uintptr_t vt2, int set)
+{
+    __try {
+        if (!obj || *reinterpret_cast<const uintptr_t *>(obj) != vt1 ||
+            *reinterpret_cast<const uintptr_t *>(obj + kRegVt2) != vt2)
+            return -1;
+        volatile uint8_t *f = reinterpret_cast<volatile uint8_t *>(obj + kRegStatus);
+        if (*f > 1)
+            return -1;
+        if (set == 0 || set == 1)
+            *f = uint8_t(set);
+        return *f;
+    } __except (EXCEPTION_EXECUTE_HANDLER) {
+        return -1;
+    }
+}
+
+bool reg_find_vtables()
+{
+    if (g_reg_looked)
+        return g_reg_vt1 != 0;
+    g_reg_looked = true;
+    if (!swofty::api || !swofty::api->scan)
+        return false;
+    uintptr_t site = 0;
+    int n = 0;
+    for (const char *sec : {".xtls", ".tls$"}) {
+        n = swofty::api->scan(sec, kRegCtorSite, &site);
+        if (n == 1 && site)
+            break;
+    }
+    if ((n != 1 || !site) && swofty::api->module_base) {
+        // the known Steam address, if its bytes are the pattern's
+        uintptr_t at = swofty::api->module_base() + kRegCtorSteamRva;
+        bool same = true;
+        for (size_t i = 0; i < std::size(kRegCtorBytes) && same; ++i) {
+            uint8_t b = 0;
+            same = swofty::mem::read(at + i, b) && (kRegCtorBytes[i] == 0x100 || b == kRegCtorBytes[i]);
+        }
+        if (same) {
+            site = at;
+            n = 1;
+        }
+    }
+    if (n != 1 || !site) {
+        swofty::log("[immersive-performance] the game's regulation system: the constructor pattern has %d hits on this "
+                    "build; the addon undoes the game's changes instead (puts taken upgrades back)",
+                    n);
+        return false;
+    }
+    int32_t r1 = 0, r2 = 0;
+    std::memcpy(&r1, reinterpret_cast<const void *>(site + 3), 4);
+    std::memcpy(&r2, reinterpret_cast<const void *>(site + 13), 4);
+    uintptr_t v1 = site + 7 + int64_t(r1), v2 = site + 17 + int64_t(r2);
+    if (!in_image(v1) || !in_image(v2) || v2 - v1 != 0x270) {
+        swofty::log("[immersive-performance] the game's regulation system: the vtables the pattern gives aren't in the "
+                    "game's image; the addon undoes the game's changes instead");
+        return false;
+    }
+    g_reg_vt1 = v1;
+    g_reg_vt2 = v2;
+    swofty::log("[immersive-performance] the game's regulation system: constructor at base+0x%llx",
+                (unsigned long long)(site - swofty::api->module_base()));
+    return true;
+}
+
+void reg_scan_thread()
+{
+    auto t0 = GetTickCount64();
+    uintptr_t found[8] = {};
+    int total = 0;
+    size_t bytes = 0;
+    MEMORY_BASIC_INFORMATION mbi;
+    for (uintptr_t a = 0x10000; a < 0x7fffffff0000ull && VirtualQuery(reinterpret_cast<void *>(a), &mbi, sizeof mbi);
+         a = uintptr_t(mbi.BaseAddress) + mbi.RegionSize) {
+        if (mbi.State != MEM_COMMIT || mbi.Type != MEM_PRIVATE || (mbi.Protect & 0xff) != PAGE_READWRITE ||
+            (mbi.Protect & (PAGE_GUARD | PAGE_NOCACHE | PAGE_WRITECOMBINE)))
+            continue; // 1.0.3: graphics memory (write-combined) took most of 1.0.2's 145 s scan
+        bytes += mbi.RegionSize;
+        int k = reg_scan_region(static_cast<const uint8_t *>(mbi.BaseAddress), mbi.RegionSize, g_reg_vt1, g_reg_vt2,
+                                found + std::min(total, 8), 8 - std::min(total, 8));
+        total += k;
+    }
+    int want = g_reg_want.load(), was = -1;
+    for (int i = 0; i < std::min(total, 8); ++i) {
+        int w = reg_status(found[i], g_reg_vt1, g_reg_vt2, -1);
+        if (w < 0)
+            continue;
+        if (was < 0)
+            was = w;
+        reg_status(found[i], g_reg_vt1, g_reg_vt2, want);
+        g_reg_comp.store(found[i]);
+    }
+    if (want == 1 && was >= 0)
+        reg_restored();
+    swofty::log("[immersive-performance] the game's regulation system: %d component(s) found in %.0f MB in %llu ms; "
+                "%s",
+                total, bytes / 1048576.0, (unsigned long long)(GetTickCount64() - t0),
+                !total     ? "none yet (the career isn't built yet); looking again at the next Team HQ visit"
+                : want == 0 ? (was == 1 ? "switched OFF (was on): no game regulation changes, no adapting"
+                                        : "already off")
+                : want == 1 ? (was == 0 ? "switched back ON (Off (base game))" : "on (Off (base game))")
+                            : "left alone");
+    g_reg_scanning.store(false);
+}
+
+// Flow thread. own: the addon's regulation changes are on (switch the game's off); else back on where we turned it off.
+void reg_system(bool own)
+{
+    bool restore;
+    {
+        std::lock_guard<std::mutex> lk(g_mu);
+        if (g_career.empty())
+            return;
+        restore = std::as_const(g_data)["game_regs_off"].as_bool(false);
+        if (own && !restore) {
+            g_data["game_regs_off"] = true;
+            g_dirty = true;
+        }
+    }
+    int want = own ? 0 : restore ? 1 : -1;
+    g_reg_want.store(want);
+    if (want < 0 || !reg_find_vtables())
+        return;
+    int now = reg_status(g_reg_comp.load(), g_reg_vt1, g_reg_vt2, want);
+    if (now >= 0) {
+        if (want == 1)
+            reg_restored();
+        return; // the known component, set
+    }
+    g_reg_comp.store(0);
+    auto t = GetTickCount64();
+    if (g_reg_last_scan && t - g_reg_last_scan < 60000)
+        return; // at most one heap scan a minute
+    if (!g_reg_scanning.exchange(true)) {
+        g_reg_last_scan = t;
+        std::thread(reg_scan_thread).detach();
+    }
+}
+
+// 1.0.3: the launcher's site_Career_UpgradeAutoFitDeptGate sits in the function the game runs for each team once
+// one of its regulation changes is confirmed (Steam 0x141248b20); its frame keeps the component at rsp+0x38. Catching
+// it there switches the system off at once, without the heap scan (which can take minutes on a full heap).
+int reg_frame_comp(uintptr_t rsp, uintptr_t vt1, uintptr_t vt2, uintptr_t *out)
+{
+    __try {
+        uintptr_t obj = *reinterpret_cast<const uintptr_t *>(rsp + 0x38);
+        if (!obj || *reinterpret_cast<const uintptr_t *>(obj) != vt1 ||
+            *reinterpret_cast<const uintptr_t *>(obj + kRegVt2) != vt2)
+            return 0;
+        *out = obj;
+        return 1;
+    } __except (EXCEPTION_EXECUTE_HANDLER) {
+        return 0;
+    }
+}
+
+std::atomic<bool> g_reg_site_logged{false};
+
+void reg_site(SwoftyContext *c)
+{
+    int want = g_reg_want.load();
+    if (want != 0 || !g_reg_vt1 || !c)
+        return;
+    uintptr_t obj = 0;
+    if (!reg_frame_comp(c->rsp, g_reg_vt1, g_reg_vt2, &obj))
+        return;
+    int was = reg_status(obj, g_reg_vt1, g_reg_vt2, -1);
+    reg_status(obj, g_reg_vt1, g_reg_vt2, 0);
+    g_reg_comp.store(obj);
+    if (!g_reg_site_logged.exchange(true))
+        swofty::log("[immersive-performance] the game's regulation system: component caught where the game applies a "
+                    "confirmed change; %s",
+                    was == 1 ? "switched OFF (was on)" : "already off");
+}
+
+const swofty::detail::mixin reg_site_mixin{"site_Career_UpgradeAutoFitDeptGate", SWOFTY_MIXIN_SITE, 0,
+                                           (void *)&reg_site, nullptr};
+
+// 1.0.1: a career started before the addon's database edit keeps the game's own regulation schedule in its save (the
+// game copies a random schedule in when the career is created), so the game's own changes, with adapting, still come
+// in those careers. Nothing else takes a finished upgrade away, so the addon keeps each team's finished upgrades
+// (car 0's tree, shared engine rows left out) from its last Team HQ visit and puts back any the game has taken back
+// since, before its own regulation reset. The game's change then does nothing, and adapting gains nothing.
+bool finished(std::string_view st)
+{
+    return st == "completed" || st == "pending_fitting";
+}
+
+json::Value snap_team(int64_t team)
+{
+    auto a = json::Value::array();
+    auto text = rnd::upgrades(team);
+    if (!text)
+        return a;
+    json::Value j = json::parse(*text);
+    if (const auto *arr = j["upgrades"].if_array())
+        for (const auto &u : *arr)
+            if (u["car"].as_int(0) == 0 && !u["shared"].as_bool(false) && dept_of(u["department"].as_string()) >= 0 &&
+                finished(u["state"].as_string()))
+                a.push_back(u["upgrade"].as_int(0));
+    return a;
+}
+
+// Put back the upgrades of snap that are unresearched again, in tree order (a few passes for the prerequisites).
+Moved restore_team(int64_t team, const json::Value &snap)
+{
+    Moved m;
+    const auto *want = snap.if_array();
+    if (!want || want->empty())
+        return m;
+    for (int pass = 0; pass < 6; ++pass) {
+        auto text = rnd::upgrades(team);
+        if (!text)
+            break;
+        json::Value j = json::parse(*text);
+        bool dev = j["lifecycle"].as_string() == "research_develop_fit";
+        std::map<int64_t, std::string> st;
+        if (const auto *arr = j["upgrades"].if_array())
+            for (const auto &u : *arr)
+                if (u["car"].as_int(0) == 0 && !u["shared"].as_bool(false))
+                    st[u["upgrade"].as_int(0)] = std::string(u["state"].as_string());
+        bool any = false;
+        m.refused = 0;
+        for (const auto &h : *want) {
+            int64_t up = h.as_int(0);
+            auto it = st.find(up);
+            if (it == st.end() || it->second != "available")
+                continue;
+            std::string q = up_request(team, up);
+            if (rnd::research(q) != SWOFTY_ASSET_OK) {
+                ++m.refused;
+                continue;
+            }
+            if (dev) {
+                rnd::develop(q);
+                rnd::fit(up_request(team, up, 0));
+                rnd::fit(up_request(team, up, 1));
+            }
+            ++m.added;
+            any = true;
+        }
+        if (!any)
+            break;
+    }
+    return m;
+}
+
+// The R&D marker. g_mu NOT held. Our departments -> the game's text frames.
+const char *kDeptFrame[kDepts + 1] = {"engine", "aero", "chassis", "maintenance"};
+std::map<std::string, std::string> g_lang_orig; // key -> the game's own text
+int g_lang_mask = -1;                           // departments marked now (-1 never set)
+
+void reg_mark(int marked)
+{
+    if (marked == g_lang_mask || !swofty::lang::available())
+        return;
+    int mask = marked & 0xff, partial = (marked >> 8) & mask; // 1.0.6: partial departments in bits 8..
+    int was = g_lang_mask > 0 ? g_lang_mask & 0xff : 0;
+    for (int d = 0; d <= kDepts; ++d) {
+        std::string name = std::string("lng_rnd_dept_") + kDeptFrame[d];
+        std::string desc = name + "_overview_description";
+        if (mask & (1 << d)) {
+            for (const auto &k : {name, desc})
+                if (!g_lang_orig.count(k)) {
+                    swofty::lang::clear(k);
+                    auto o = swofty::lang::text(k);
+                    g_lang_orig[k] = o ? *o : "";
+                }
+            bool part = partial & (1 << d);
+            if (!g_lang_orig[name].empty())
+                swofty::lang::set(name, g_lang_orig[name] + (part ? " - PARTIAL RESET" : " - FULL RESET"));
+            // 0.2.14: replaces the description (the card has no room for both)
+            swofty::lang::set(desc, part ? "Partial regulation reset next season: half of every team's upgrades in "
+                                           "this department are taken back, the newest first."
+                                         : "New regulations next season: every team's upgrades in this department go "
+                                           "back to zero, with no carry-over.");
+        } else if (was & (1 << d)) {
+            swofty::lang::clear(name);
+            swofty::lang::clear(desc);
+        }
+    }
+    if (mask || was)
+        swofty::log("[immersive-performance] R&D marker: %s", mask ? ("on the " + reg_kinds(mask, partial)).c_str() : "off");
+    g_lang_mask = marked;
+}
+
+// g_mu held. The departments to mark: next season's change once announced, until it's applied.
+int reg_marked_now()
+{
+    if (g_career.empty() || g_season < 0 || regs_mode() == "off")
+        return 0;
+    const auto &r = std::as_const(g_data)["seasons"][std::to_string(g_season + 1)]["regs"];
+    return r.is_object() && r["announced"].as_bool(false) && !r["applied"].as_bool(false)
+               ? reg_mask(r) | reg_partial(r) << 8
+               : 0;
+}
+
 void steer_all()
 {
-    if (swing() == Swing::off)
-        return;
+    reg_system(regs_mode() != "off"); // 1.0.1: the game's own regulation system off with the addon's changes
     read_team_names();
+    log_reg_schedule();
+    if (swing() == Swing::off) {
+        if (auto tx = rnd::teams()) {
+            bool mt;
+            {
+                std::lock_guard<std::mutex> lk(g_mu);
+                mt = g_my_team;
+            }
+            log_rnd_states(json::parse(*tx), g_team_names, mt);
+        }
+        return;
+    }
+    cal_load();
+    cal_learn();
     auto text = rnd::teams();
     if (!text) {
         swofty::log("[immersive-performance] R&D: the launcher's career R&D library is not available (no team changed)");
@@ -661,7 +1662,130 @@ void steer_all()
         season_key = std::to_string(g_season < 0 ? 0 : g_season);
         first_visit = !std::as_const(g_data)["seasons"][season_key]["set"].as_bool(false);
     }
+    log_rnd_states(j, g_team_names, my_team); // before any change: what the game did since the last visit
+    bool own_regs = regs_mode() != "off";
+    if (own_regs) {
+        // 1.0.1: undo the game's own regulation change (older careers keep the game's schedule in their save)
+        json::Value snap;
+        {
+            std::lock_guard<std::mutex> lk(g_mu);
+            const auto &s = std::as_const(g_data)["snap"];
+            int64_t at = s["season"].as_int(-9);
+            if (at == g_season || at == g_season - 1) // not an old one from before the setting was Off
+                snap = s["teams"];
+        }
+        int put = 0, refused = 0, yours = 0;
+        std::string who;
+        for (const auto &t : *teams) {
+            int64_t key = t["team"].as_int(0);
+            Moved m = restore_team(key, snap[std::to_string(key)]);
+            if (!m.added && !m.refused)
+                continue;
+            auto n = g_team_names.find(t["team_stat"].as_int(-1));
+            bool player = t["player"].as_bool(false);
+            std::string name = player && my_team ? "myteam" : n != g_team_names.end() ? n->second : std::to_string(key);
+            who += " " + name + (player ? "(you)" : "") + " +" + std::to_string(m.added) +
+                   (m.refused ? " (" + std::to_string(m.refused) + " refused)" : "");
+            put += m.added;
+            refused += m.refused;
+            if (player)
+                yours += m.added;
+        }
+        if (put || refused) {
+            swofty::log("[immersive-performance] the game's own regulation change took back finished upgrades (a career "
+                        "older than the addon's regulations): %d put back, %d refused |%s",
+                        put, refused, who.c_str());
+            if (refused) {
+                auto why = rnd::last();
+                swofty::log("[immersive-performance]   last refusal: %s", why ? why->substr(0, 400).c_str() : "(no reason given)");
+            }
+        }
+        if (yours) {
+            auto pr = swofty::popup::show(
+                "REGULATION CHANGES",
+                "This career was started before Immersive Performance's regulation changes, so the game still runs its "
+                "own changes in it, with part adapting.\n\nImmersive Performance has undone the game's change: " +
+                    std::to_string(yours) +
+                    " of your upgrades are back. Adapting parts gains nothing; only Immersive Performance's own "
+                    "regulation changes reset departments.");
+            swofty::log("[immersive-performance] game regulation undone popup: %s", swofty::popup::name(pr));
+        }
+    }
+    int reg_now = 0;     // this season's new-regulation departments
+    int reg_part = 0;    // 1.0.6: those of them with a partial reset
+    bool reg_apply = false;
+    {
+        std::lock_guard<std::mutex> lk(g_mu);
+        const auto &r = std::as_const(g_data)["seasons"][season_key]["regs"];
+        reg_now = regs_mode() == "off" ? 0 : reg_mask(r);
+        reg_part = reg_now ? reg_partial(r) : 0;
+        reg_apply = reg_now && !r["applied"].as_bool(false);
+    }
+    if (reg_apply) {
+        int removed = 0, refused = 0;
+        for (const auto &t : *teams) {
+            Moved m = reg_reset_team(t["team"].as_int(0), reg_now, reg_part);
+            removed += m.removed;
+            refused += m.refused;
+        }
+        std::string list = reg_list(reg_now);
+        swofty::log("[immersive-performance] new regulations for season %d: %s on every team, %d upgrade(s) taken "
+                    "back, %d refused",
+                    std::atoi(season_key.c_str()) + 1, reg_kinds(reg_now, reg_part).c_str(), removed, refused);
+        if (refused) {
+            auto why = rnd::last();
+            swofty::log("[immersive-performance]   last refusal: %s", why ? why->substr(0, 400).c_str() : "(no reason given)");
+        }
+        std::string full = reg_list(reg_now & ~reg_part), part = reg_list(reg_now & reg_part), body;
+        if (!full.empty())
+            body += "Full reset: every team's " + full + " upgrades, yours included, are back to zero.";
+        if (!part.empty())
+            body += std::string(body.empty() ? "" : "\n\n") + "Partial reset: half of every team's " + part +
+                    " upgrades, yours included, have been taken back, the newest first.";
+        auto pr = swofty::popup::show(reg_part == reg_now ? "PARTIAL REGULATION RESET" : "NEW REGULATIONS",
+                                      "The new regulations for this season cover the " + list + ".\n\n" + body +
+                                          "\n\nThey have to be researched again.");
+        swofty::log("[immersive-performance] new regulations popup: %s", swofty::popup::name(pr));
+        std::lock_guard<std::mutex> lk(g_mu);
+        g_data["seasons"][season_key]["regs"]["applied"] = true;
+        g_dirty = true;
+    }
+    if (real_regs && first_visit) {
+        // 1.1.0: a new set of real-world car rules starts this season
+        const Era *e = nullptr;
+        int year = 0;
+        bool show = false;
+        {
+            std::lock_guard<std::mutex> lk(g_mu);
+            year = season_year(std::atoi(season_key.c_str()));
+            e = era_for(year);
+            auto &s = g_data["seasons"][season_key];
+            bool spec = std::as_const(g_data)["car_spec_2026"].as_bool(false) ||
+                        g_career.find("f1_career_2026") != std::string::npos;
+            if (e && e != era_for(year - 1) && spec && !s["era_popup"].as_bool(false)) {
+                s["era_popup"] = true;
+                g_dirty = true;
+                show = true;
+            }
+        }
+        if (show) {
+            auto pr = swofty::popup::show(std::string(e->name) + " CAR REGULATIONS", e->popup);
+            swofty::log("[immersive-performance] %s car regulations start this season (popup %s)", e->name,
+                        swofty::popup::name(pr));
+        }
+    }
     int changed = 0;
+    std::map<std::string, double> eff_now;
+    int reg_held; // next season's departments, once announced: the AI teams add nothing more there
+    {
+        std::lock_guard<std::mutex> lk(g_mu);
+        reg_held = reg_marked_now();
+        // announced at this visit (the popup comes after the steering): hold from now too
+        const auto &r = std::as_const(g_data)["seasons"][std::to_string(g_season + 1)]["regs"];
+        if (!reg_held && !g_career.empty() && g_season >= 0 && regs_mode() != "off" && r.is_object() &&
+            !r["announced"].as_bool(false) && g_rounds > 1 && season_x() >= 0.5)
+            reg_held = reg_mask(r);
+    }
     for (const auto &t : *teams) {
         int64_t key = t["team"].as_int(0), stat = t["team_stat"].as_int(-1);
         bool player = t["player"].as_bool(false);
@@ -672,26 +1796,64 @@ void steer_all()
                         (long long)stat);
             continue;
         }
-        if (player && my_team && !bool(myteam_own))
-            continue; // your own My Team team: your R&D
-        if (player && !my_team && !first_visit)
-            continue; // Driver Career: your team is set at the season's start, then it's your R&D points
+        if (player) {
+            if (!my_team) {
+                std::lock_guard<std::mutex> lk(g_cal_mu);
+                g_player_team = team;
+            }
+            std::lock_guard<std::mutex> lk(g_mu);
+            if (g_you != team) {
+                g_you = team;
+                g_data["you"] = team;
+                g_dirty = true;
+                g_need_all.store(true);
+            }
+            if (perf_log)
+                swofty::log("[immersive-performance] R&D %-12s (yours): left to you", team.c_str());
+            continue; // the player's team: only regulation changes touch its R&D
+        }
         double target[kDepts + 1];
-        std::string curve_note;
+        double comp = comp_of(team);
+        bool wild = swing() == Swing::wild;
+        double lo = wild ? kMinShareW : kMinShareR, hi = wild ? kMaxShareW : kMaxShareR;
+        auto share = [&, lo, hi](double v) { return lo + (hi - lo) * std::clamp(v + comp, 0.0, 1.0); };
         {
             std::lock_guard<std::mutex> lk(g_mu);
             const Curve &c = curve_for(team);
             double x = season_x();
             for (int d = 0; d < kDepts; ++d)
-                target[d] = kMaxShare * team_value(team, c, x, d);
-            target[kDepts] = kMaxShare * team_avg(team, c, x);
+                target[d] = share(team_value(team, c, x, d));
+            target[kDepts] = share(team_avg(team, c, x));
+            for (int d = 0; d <= kDepts; ++d)
+                if (reg_now & (1 << d))
+                    target[d] *= reg_ramp(x, reg_part & (1 << d)); // new regulations: rebuilt through the season
+            eff_now[team] = std::clamp(team_avg(team, c, x) + comp, 0.0, 1.0);
         }
         std::string line;
-        Moved m = steer_team(key, target, first_visit, line);
+        int cap[kDepts + 1] = {-1, -1, -1, -1};
+        bool record = false;
+        if (reg_held) {
+            std::lock_guard<std::mutex> lk(g_mu);
+            const auto &h = std::as_const(g_data)["seasons"][std::to_string(g_season + 1)]["regs"]["held"][team];
+            for (int d = 0; d <= kDepts; ++d)
+                if (reg_held & (1 << d)) {
+                    cap[d] = h.is_array() ? int(h[d].as_int(-2)) : -2;
+                    record |= cap[d] == -2;
+                }
+        }
+        Moved m = steer_team(key, target, first_visit, line, reg_held ? cap : nullptr);
+        if (record) {
+            std::lock_guard<std::mutex> lk(g_mu);
+            auto a = json::Value::array();
+            for (int d = 0; d <= kDepts; ++d)
+                a.push_back(int64_t(cap[d] < 0 ? -1 : cap[d]));
+            g_data["seasons"][std::to_string(g_season + 1)]["regs"]["held"][team] = a;
+            g_dirty = true;
+        }
         changed += m.added + m.removed;
         if (perf_log)
-            swofty::log("[immersive-performance] R&D %-12s%s:%s | +%d -%d, %d refused", team.c_str(),
-                        player ? " (yours)" : "", line.c_str(), m.added, m.removed, m.refused);
+            swofty::log("[immersive-performance] R&D %-12s%s:%s | +%d -%d, %d refused | stock correction %+.2f", team.c_str(),
+                        player ? " (yours)" : "", line.c_str(), m.added, m.removed, m.refused, comp);
         if (m.refused && perf_log) {
             auto why = rnd::last();
             std::string w = why ? why->substr(0, 400) : std::string("(no reason given)");
@@ -699,12 +1861,76 @@ void steer_all()
         }
     }
     {
+        std::lock_guard<std::mutex> lk(g_cal_mu);
+        g_last_eff = eff_now;
+    }
+    {
         std::lock_guard<std::mutex> lk(g_mu);
         if (first_visit) {
             g_data["seasons"][season_key]["set"] = true;
             g_dirty = true;
         }
+        reg_roll_next();
         log_table();
+    }
+    // the next season's change: announced with a popup from the season's halfway visit
+    std::string popup_list, popup_full, popup_part;
+    {
+        std::lock_guard<std::mutex> lk(g_mu);
+        auto &r = g_data["seasons"][std::to_string(g_season + 1)]["regs"];
+        int mask = r.is_object() && regs_mode() != "off" ? reg_mask(r) : 0;
+        if (mask && !r["announced"].as_bool(false) && g_rounds > 1 && season_x() >= 0.5) {
+            r["announced"] = true;
+            g_dirty = true;
+            int part = reg_partial(r);
+            popup_list = reg_kinds(mask, part);
+            popup_full = reg_list(mask & ~part);
+            popup_part = reg_list(mask & part);
+        }
+    }
+    if (!popup_list.empty()) {
+        int ny;
+        {
+            std::lock_guard<std::mutex> lk(g_mu);
+            ny = real_regs ? season_year(g_season + 1) : 0;
+        }
+        auto pr = swofty::popup::show(ny == 2030 ? "2030 POWER UNIT REGULATIONS" : "REGULATION CHANGE",
+                                      std::string(ny == 2030 ? "Next season brings the new 2.1-litre V8 power units, "
+                                                               "with about 100 kW of electrical power (200 kW in "
+                                                               "overtake mode). "
+                                                             : "") +
+                                      "New regulations next season will cover the " + popup_list + "." +
+                                          (popup_full.empty() ? std::string()
+                                                              : "\n\nFull reset: every team's " + popup_full +
+                                                                    " upgrades, yours included, will be taken back to "
+                                                                    "zero at the start of next season.") +
+                                          (popup_part.empty() ? std::string()
+                                                              : "\n\nPartial reset: half of every team's " + popup_part +
+                                                                    " upgrades, yours included, will be taken back at "
+                                                                    "the start of next season, the newest first.") +
+                                          " Parts can't be carried over.");
+        swofty::log("[immersive-performance] regulation change announced for next season: %s (popup %s)",
+                    popup_list.c_str(), swofty::popup::name(pr));
+    }
+    {
+        int m;
+        {
+            std::lock_guard<std::mutex> lk(g_mu);
+            m = reg_marked_now();
+        }
+        reg_mark(m);
+    }
+    if (own_regs) {
+        // 1.0.1: every team's finished upgrades after this visit's changes, for undoing the game's own regulation change
+        auto all = json::Value::object();
+        for (const auto &t : *teams) {
+            int64_t key = t["team"].as_int(0);
+            all[std::to_string(key)] = snap_team(key);
+        }
+        std::lock_guard<std::mutex> lk(g_mu);
+        g_data["snap"]["season"] = int64_t(g_season);
+        g_data["snap"]["teams"] = all;
+        g_dirty = true;
     }
     swofty::log("[immersive-performance] R&D %s: %d upgrade(s) moved across %zu teams", first_visit ? "set for the season's start" : "steered", changed, teams->size());
     g_need_all.store(true);
@@ -728,6 +1954,7 @@ void poll_career()
             save_now();
             unload_career();
             g_need_all.store(true);
+            reg_mark(0);
         }
         return;
     }
@@ -745,6 +1972,12 @@ void poll_career()
         save_now();
         load_career(id, my_team);
         g_need_all.store(true);
+        int m;
+        {
+            std::lock_guard<std::mutex> lk(g_mu);
+            m = reg_marked_now();
+        }
+        reg_mark(m);
     }
     auto rp = swofty::career::current_round();
     if (rp && rp->round > 0) {
@@ -764,14 +1997,110 @@ void poll_career()
     }
 }
 
+// 0.2.14: a new season's start (regulation reset, season-start R&D) runs without waiting for a Team HQ visit: in My
+// Team the R&D screen can be opened in a new season before the Team HQ event fires. Runs 10 s after the season is
+// first seen unset (so the game's own rollover is done), then every 10 s until a run marks the season set.
+double g_season_wait = -1;
+
+// 1.1.1: each car's top speed in the session, to see whether the AI uses the real-world car rules.
+float g_top[kCars] = {};
+std::string g_top_team[kCars];
+bool g_top_ai[kCars] = {};
+std::string g_top_rules; // the car rules in force while they were measured
+
+double g_top_clock = 0;
+
+void report_top_speeds(bool reset = true)
+{
+    std::vector<std::pair<float, uint32_t>> v;
+    for (uint32_t i = 0; i < kCars; ++i)
+        if (g_top[i] > 50.f)
+            v.emplace_back(g_top[i], i);
+    if (!v.empty() && perf_log) {
+        std::sort(v.rbegin(), v.rend());
+        std::string line;
+        float ai_sum = 0, you = 0;
+        int ai_n = 0;
+        for (const auto &[s, i] : v) {
+            char b[64];
+            std::snprintf(b, sizeof b, " %s%s %.0f", g_top_team[i].c_str(), g_top_ai[i] ? "" : "(you)", s);
+            line += b;
+            if (g_top_ai[i]) {
+                ai_sum += s;
+                ++ai_n;
+            } else
+                you = std::max(you, s);
+        }
+        swofty::log("[immersive-performance] %s top speeds (km/h, car rules: %s): AI average %.1f, you %.0f |%s",
+                    reset ? "session" : "so far, this session's", g_top_rules.c_str(), ai_n ? ai_sum / ai_n : 0.f, you,
+                    line.c_str());
+    }
+    g_top_clock = 0;
+    if (!reset)
+        return;
+    for (uint32_t i = 0; i < kCars; ++i) {
+        g_top[i] = 0;
+        g_top_team[i].clear();
+    }
+}
+
+void season_start_check(double dt)
+{
+    bool unset;
+    {
+        std::lock_guard<std::mutex> lk(g_mu);
+        unset = !g_career.empty() && g_season >= 0 && g_round > 0 &&
+                !std::as_const(g_data)["seasons"][std::to_string(g_season)]["set"].as_bool(false);
+    }
+    if (!unset || swing() == Swing::off) {
+        g_season_wait = -1;
+        return;
+    }
+    if (g_season_wait < 0)
+        g_season_wait = 0;
+    g_season_wait += dt;
+    if (g_season_wait < 10.0)
+        return;
+    g_season_wait = 0;
+    swofty::log("[immersive-performance] new season seen before a Team HQ visit: setting it up now");
+    steer_all();
+}
+
+double g_reg_clock = 0;
+
 void frame(double dt, void *)
 {
     g_poll += dt;
     if (g_poll >= 1.0) {
+        double step = g_poll;
         g_poll = 0;
         poll_career();
-        std::string now = dev_str();
+        {
+            int m;
+            {
+                std::lock_guard<std::mutex> lk(g_mu);
+                m = reg_marked_now();
+            }
+            reg_mark(m); // 0.2.14: also when the season rolls over (the marker belongs to the season before)
+        }
+        season_start_check(step);
+        g_reg_clock += step;
+        if (g_reg_clock >= 10.0) {
+            g_reg_clock = 0;
+            bool loaded;
+            {
+                std::lock_guard<std::mutex> lk(g_mu);
+                loaded = !g_career.empty();
+            }
+            if (loaded)
+                reg_system(regs_mode() != "off"); // 1.0.1: keep it off (a career load builds a new component)
+        }
+        std::string now = dev_str() + (real_regs ? "" : ", Real World Regulations off");
+        g_top_clock += step;
+        if (g_top_clock >= 120.0)
+            report_top_speeds(false); // 1.1.2: every 2 minutes during a session, not only at the next one
         if (now != g_last_setting) {
+            report_top_speeds(); // 1.1.2: the speeds under the old setting, then a fresh count
             if (!g_last_setting.empty())
                 swofty::log("[immersive-performance] development swing: %s -> %s", g_last_setting.c_str(), now.c_str());
             g_last_setting = now;
@@ -782,6 +2111,8 @@ void frame(double dt, void *)
     if (!swofty::cars::live::available())
         return;
     if (g_session_new.exchange(false)) {
+        report_top_speeds();
+        cal_fold();
         for (uint32_t i = 0; i < kCars; ++i)
             clear_car(i);
         if (reroll_test) {
@@ -800,6 +2131,24 @@ void frame(double dt, void *)
         uint32_t i = car.index();
         if (i >= kCars)
             continue;
+        if (auto lc = swofty::live::car(i))
+            if (auto kmh = swofty::live::speed_kmh(*lc); kmh && *kmh > g_top[i] && *kmh < 450.f) {
+                g_top[i] = *kmh;
+                g_top_team[i] = g_layers[i].team.empty() ? std::to_string(i) : g_layers[i].team;
+                g_top_ai[i] = car.is_ai();
+                int y;
+                {
+                    std::lock_guard<std::mutex> lk(g_mu);
+                    y = g_career.empty() ? 0 : season_year(g_season);
+                }
+                const Era *e = real_regs ? era_for(y) : nullptr;
+                g_top_rules = e ? e->name : "stock";
+            }
+        if (car.is_ai() && !g_layers[i].team.empty()) {
+            if (auto d = swofty::live::car_detail(i))
+                if (auto ms = swofty::live::best_lap_ms(*d))
+                    cal_note(g_layers[i].team, *ms);
+        }
         if (all || g_need[i].load() || g_layers[i].team.empty()) {
             if (apply_car(car))
                 g_need[i].store(false);
@@ -819,9 +2168,9 @@ void frame(double dt, void *)
 
 SWOFTY_ON_LOAD
 {
-    swofty::log("[immersive-performance] loaded %s: development swing %s, own My Team car %s, new roll every session "
+    swofty::log("[immersive-performance] loaded %s: development swing %s, regulation changes set at Team HQ (from the built database), new roll every session "
                 "%s, log %s; live car layers %s, career %s",
-                kVersion, dev_str().c_str(), bool(myteam_own) ? "follows a curve" : "left alone",
+                kVersion, dev_str().c_str(),
                 bool(reroll_test) ? "ON (testing)" : "off", bool(perf_log) ? "on" : "off",
                 swofty::cars::live::available() ? "available" : "NOT AVAILABLE on this game build (nothing will change)",
                 swofty::career::available() ? "available" : "NOT AVAILABLE");
@@ -843,6 +2192,8 @@ SWOFTY_ON_LOAD
             g_round = 1;
             g_dirty = true;
             use_season(e.season_index);
+            if (e.year > 0)
+                g_data["seasons"][std::to_string(e.season_index)]["year"] = int64_t(e.year); // 1.1.0: real-world rules
             swofty::log("[immersive-performance] season %d (%d) starts: new development curves", e.season_index + 1,
                         e.year);
         });
@@ -863,4 +2214,34 @@ SWOFTY_ON_LOAD
                 ss == swofty::events::Result::ok ? "on" : "NOT AVAILABLE");
 }
 
-SWOFTY_ADDON()
+// 1.0.3: SWOFTY_ADDON()'s init, except that a hook whose binding doesn't resolve on this build is left out (with a log
+// line) instead of the whole addon being dropped (as Immersive Starts does for the EA app build).
+extern "C" __declspec(dllexport) const uint32_t SwoftyAddonApi = SWOFTY_API_VERSION;
+extern "C" __declspec(dllexport) int SwoftyAddonInit(const SwoftyApi *a)
+{
+    namespace sd = ::swofty::detail;
+    if (!a || a->version < 2 || !a->resolve || !a->register_mixins) {
+        if (a && a->log)
+            a->log("mixin addon: needs the swofty_core mixin API (v2), loader offers v%u", a->version);
+        return 0;
+    }
+    ::swofty::api = a;
+    bool ok = true;
+    for (sd::want *w = sd::wants; w; w = w->next)
+        ok &= (*w->slot = a->resolve(w->id)) != 0;
+    if (!ok)
+        return 0;
+    std::vector<SwoftyMixin> list;
+    for (sd::node *n = sd::mixins; n; n = n->next) {
+        if (n->m.target && !a->resolve(n->m.target)) {
+            a->log("[immersive-performance] %s doesn't resolve on this build: left out, with the feature that needs it",
+                   n->m.target);
+            continue;
+        }
+        list.push_back(n->m);
+    }
+    if (!a->register_mixins(list.data(), list.size()))
+        return 0;
+    sd::init_settings(a);
+    return 1;
+}

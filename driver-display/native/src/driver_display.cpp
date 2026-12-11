@@ -31,6 +31,7 @@
 #include <swofty/mem.hpp>
 #include <swofty/mixin.hpp>
 #include <swofty/services.hpp>
+#include <swofty/systems/cars.hpp>
 #include <swofty/systems/race_control.hpp>
 #include <swofty/systems/sessions.hpp>
 #include <swofty/systems/speech.hpp>
@@ -776,7 +777,7 @@ void telemetry_extras(Reading &r)
 // button come from the tap only.
 void launcher_fill()
 {
-    if (udp_tap::fresh(udp_tap::g.status_tick))
+    if (udp_tap::fresh(udp_tap::g.udp_status_tick))
         return;
     swofty::telemetry::CarState c{};
     if (!telemetry_car(c) || !(c.flags & SWOFTY_CAR_FLAG_STATUS))
@@ -798,10 +799,232 @@ void launcher_fill()
     }
     if (temps) udp_tap::g.tel_tick = now;
     if (wear) udp_tap::g.damage_tick = now;
+    if (wear) udp_tap::g.wear_tick = now;
     udp_tap::g.fuel_laps = c.fuel_laps;
     udp_tap::g.fia_flag = c.fia_flag;
     udp_tap::g.status_tick = now;
     udp_tap::g.from_launcher = true;
+}
+
+// ------------------------------------------------------------------ the launcher's live state for UDP values (2.3.12)
+// Launcher 1.10 reads much of what the game's UDP packets carry from the game's memory: lap times and sectors, the
+// penalty counters, tyres and their wear, the ERS mode, the session's laps and time left, the suggested gear, and
+// through the car ops brake bias, fuel mix, the differential and the fuel in the tank. While the tap gets no packets
+// for a group (the game's UDP output off), live_fill writes those values where the tap would and keeps the group's
+// tick fresh, so the dash shows them without UDP. The tap stays first while its packets come: it is what every screen
+// was tested with. While both have a value, each pair is logged once (and once more if they disagree for 1.5 s), so a
+// log shows whether the live reads match before they're trusted alone.
+// Still UDP only: tyre carcass, brake and engine temperatures, the fuel margin and capacity, part damage, the page
+// button (a UDP Action), the weather forecast, the pit window, DRS / straight mode / overtake, the penalty and start
+// light events.
+namespace livefill {
+struct SecCar {
+    bool init = false;
+    uint32_t done = 0, s1 = 0, s2 = 0;
+};
+SecCar g_cars[SWOFTY_LIVE_MAX_CARS];
+uint32_t g_gen = 0xffffffffu;
+bool g_left_ok = false;
+
+void check(const char *what, double udp, double live, double tol)
+{
+    struct St { int said = 0; uint64_t since = 0; };
+    static std::map<std::string, St> st;
+    St &k = st[what];
+    bool agree = std::fabs(udp - live) <= tol;
+    uint64_t now = GetTickCount64();
+    if (agree) {
+        k.since = 0;
+        if (!(k.said & 1)) {
+            k.said |= 1;
+            swofty::log("[driver-display] live check %s: UDP %.3f, live %.3f (agree)", what, udp, live);
+        }
+    } else {
+        if (!k.since) k.since = now;
+        if (now - k.since > 1500 && !(k.said & 2)) {
+            k.said |= 2;
+            swofty::log("[driver-display] live check %s: UDP %.3f, live %.3f (DIFFER for 1.5 s)", what, udp, live);
+        }
+    }
+}
+
+// each car's sectors from its lap times, as the tap's sectors() takes them from the lap data packets: the player's
+// latest sector and its colour against the player's best and every car's best (valid laps only)
+void sectors(const SwoftyLiveSession &s, int me)
+{
+    if (s.generation != g_gen) {
+        g_gen = s.generation;
+        for (auto &c : g_cars) c = SecCar{};
+        for (int k = 0; k < 3; k++) {
+            udp_tap::g_sec_best[k] = udp_tap::g_sec_pb[k] = 0;
+            udp_tap::g.sector_ms[k] = -1;
+            udp_tap::g.sector_col[k] = 0;
+        }
+    }
+    for (uint32_t v = 0; v < s.cars && v < SWOFTY_LIVE_MAX_CARS; v++) {
+        auto d = swofty::live::car_detail(v);
+        if (!d || !swofty::live::has(*d, SWOFTY_LIVE_HAVE_LAP_TIMES))
+            continue;
+        SecCar &c = g_cars[v];
+        const uint32_t s1 = d->current_sector_ms[0], s2 = d->current_sector_ms[1];
+        if (!c.init || (d->laps_completed != c.done && d->laps_completed != c.done + 1)) { // new, or a flashback
+            c = SecCar{true, d->laps_completed, s1, s2};
+            continue;
+        }
+        const bool cur_bad = !(d->lap_flags & SWOFTY_LIVE_LAP_CURRENT_VALID);
+        if (d->laps_completed == c.done + 1) { // the lap ended: its third sector (and any this missed)
+            const bool bad = !(d->lap_flags & SWOFTY_LIVE_LAP_LAST_VALID);
+            if (!c.s1 && d->last_sector_ms[0]) udp_tap::sector_done(int(v), me, 0, int(d->last_sector_ms[0]), bad);
+            if (!c.s2 && d->last_sector_ms[1]) udp_tap::sector_done(int(v), me, 1, int(d->last_sector_ms[1]), bad);
+            udp_tap::sector_done(int(v), me, 2, int(d->last_sector_ms[2]), bad);
+        } else {
+            if (!c.s1 && s1) udp_tap::sector_done(int(v), me, 0, int(s1), cur_bad);
+            if (!c.s2 && s2) udp_tap::sector_done(int(v), me, 1, int(s2), cur_bad);
+        }
+        c.done = d->laps_completed;
+        c.s1 = s1;
+        c.s2 = s2;
+    }
+}
+} // namespace livefill
+
+void live_fill()
+{
+    using swofty::live::has;
+    auto &G = udp_tap::g;
+    livefill::g_left_ok = false;
+    auto ses = swofty::live::session();
+    auto me = swofty::live::player();
+    if (!ses || !me)
+        return;
+    auto d = swofty::live::car_detail(me->vehicle);
+    const uint64_t now = GetTickCount64();
+    using livefill::check;
+    // a replay, photo mode or the pause menu: the game sends no lap packets there, and the dash holds its lap clock
+    const bool held = has(*ses, SWOFTY_LIVE_SHAVE_HUD) &&
+                      (ses->hud_hidden_by & (SWOFTY_LIVE_HUD_REPLAY | SWOFTY_LIVE_HUD_PHOTO | SWOFTY_LIVE_HUD_PAUSED));
+
+    // lap data
+    if (d && has(*d, SWOFTY_LIVE_HAVE_LAP_TIMES) && has(*me, SWOFTY_LIVE_HAVE_PROGRESS) && !held) {
+        const float dist = me->total_m < 0.f ? me->total_m : me->lap_m; // negative before the line, as UDP
+        const int lap = me->lap + 1;
+        const bool invalid = !(d->lap_flags & SWOFTY_LIVE_LAP_CURRENT_VALID);
+        if (udp_tap::fresh(G.udp_lap_tick)) {
+            if (d->last_lap_ms) check("last lap ms", G.last_lap_ms, d->last_lap_ms, 1);
+            check("lap number", G.lap_num, lap, 0);
+            check("lap ms", G.cur_lap_ms, d->current_lap_ms, 150);
+            check("lap distance", G.lap_dist, dist, 40);
+            check("lap invalid", G.lap_invalid ? 1 : 0, invalid ? 1 : 0, 0);
+            if (has(*d, SWOFTY_LIVE_HAVE_SC_DELTA)) check("sc delta", G.sc_delta, d->safety_car_delta_s, 0.05);
+        } else {
+            G.last_lap_ms = d->last_lap_ms;
+            G.cur_lap_ms = d->current_lap_ms;
+            G.lap_dist = dist;
+            G.lap_num = lap;
+            G.lap_invalid = invalid;
+            if (has(*me, SWOFTY_LIVE_HAVE_PENALTIES)) {
+                G.pen_s = int(std::lround(me->time_penalty_s));
+                G.warns = me->warnings;
+                G.tl_warns = me->track_limit_warnings;
+                G.unserved_dt = me->drive_through;
+                G.unserved_sg = me->stop_go;
+            }
+            if (auto n = swofty::live::pit_stops(*me)) G.stops = *n;
+            if (has(*me, SWOFTY_LIVE_HAVE_CLASS) && me->result_status) G.result = me->result_status;
+            G.sc_ok = has(*d, SWOFTY_LIVE_HAVE_SC_DELTA);
+            if (G.sc_ok) G.sc_delta = d->safety_car_delta_s;
+            if (has(*d, SWOFTY_LIVE_HAVE_PIT_TIMING)) G.stop_ms = int(d->pit_stop_ms);
+            livefill::sectors(*ses, int(me->vehicle));
+            G.lap_tick = now;
+        }
+    }
+
+    // car status: tyres, ERS mode and deployment, fuel mix, brake bias, the fuel in the tank
+    {
+        swofty::cars::live::Car car(me->vehicle);
+        int vis = -1, act = -1, age = -1, ers = -1, mix = -1, bbal = -1;
+        float dep = -1.f, tank = -1.f;
+        if (has(*me, SWOFTY_LIVE_HAVE_TYRE) && me->tyre_visual) {
+            vis = me->tyre_visual;
+            act = me->tyre_actual;
+        }
+        if (d && has(*d, SWOFTY_LIVE_HAVE_TYRE_AGE)) age = d->tyre_age_laps;
+        if (has(*me, SWOFTY_LIVE_HAVE_ERS_MODE)) // live: 0 none, 1 medium, 2 overtake, 3 hotlap; UDP swaps the last two
+            ers = me->ers_mode == 2 ? 3 : me->ers_mode == 3 ? 2 : me->ers_mode;
+        if (has(*me, SWOFTY_LIVE_HAVE_ERS_LAP)) dep = me->ers_deployed_lap;
+        if (auto m = swofty::cars::live::fuel_mix(me->vehicle))
+            for (int i = 0; i < 4; i++)
+                if (uint32_t(*m) == (1u << i)) mix = i;
+        if (auto b = car.get(swofty::cars::live::Field::brakes_bias)) bbal = int(std::lround(*b * 100.f));
+        if (auto f = car.get(swofty::cars::live::Field::fuel_mass)) tank = *f;
+        if (udp_tap::fresh(G.udp_status_tick)) {
+            if (vis >= 0) check("tyre visual", G.tyre_visual, vis, 0);
+            if (act >= 0) check("tyre actual", G.tyre_actual, act, 0);
+            if (age >= 0) check("tyre age", G.tyre_age, age, 0);
+            if (ers >= 0) check("ers mode", G.ers_mode, ers, 0);
+            if (dep >= 0.f && G.ers_deployed >= 0.f) check("ers deployed", G.ers_deployed, dep, 20000);
+            if (mix >= 0) check("fuel mix", G.mix, mix, 0);
+            if (bbal >= 0) check("brake bias", G.bbal, bbal, 1);
+            if (tank >= 0.f) check("fuel kg", G.fuel_tank, tank, 0.5);
+        } else if (vis >= 0 || ers >= 0 || mix >= 0 || bbal >= 0) {
+            G.tyre_visual = vis;
+            G.tyre_actual = act;
+            G.tyre_age = age;
+            G.ers_mode = ers;
+            G.ers_deployed = dep;
+            G.mix = mix;
+            G.bbal = bbal;
+            G.fuel_tank = tank;
+            // the status values the live state hasn't: unknown (not the last packet's, which may be another session's)
+            G.fuel_laps = -999.f;
+            G.fuel_cap = -1.f;
+            G.pit_limiter = -1;
+            G.drs_allowed = 0;
+            G.fia_flag = d && has(*d, SWOFTY_LIVE_HAVE_FIA_FLAG) ? int(d->fia_flag) : 0;
+            G.status_tick = now;
+            G.from_launcher = false;
+        }
+        // the differential (on throttle)
+        if (auto v = car.get(swofty::cars::live::Field::diff_on_throttle)) {
+            const int diff = int(std::lround(*v * 100.f));
+            if (udp_tap::fresh(G.udp_setup_tick)) {
+                check("diff", G.diff, diff, 1);
+            } else {
+                G.diff = diff;
+                G.setup_tick = now;
+            }
+        }
+    }
+
+    // tyre wear (RL RR FL FR in the live state, FL FR RL RR here); the live state has no part damage
+    if (d && has(*d, SWOFTY_LIVE_HAVE_TYRE_WEAR)) {
+        static const int order[4] = {2, 3, 0, 1};
+        if (udp_tap::fresh(G.udp_damage_tick)) {
+            check("wear FL", G.wear[0], d->tyre_wear[2], 1.0);
+        } else {
+            for (int i = 0; i < 4; i++) G.wear[order[i]] = d->tyre_wear[i];
+            G.wear_tick = now;
+        }
+    }
+
+    // the session: its laps and time left
+    {
+        const bool udp = udp_tap::fresh(G.udp_session_tick);
+        if (has(*ses, SWOFTY_LIVE_SHAVE_TOTAL_LAPS) && ses->total_laps > 0) {
+            if (udp) check("total laps", G.total_laps, ses->total_laps, 0);
+            else G.total_laps = int(ses->total_laps);
+        }
+        if (has(*ses, SWOFTY_LIVE_SHAVE_TIME_LEFT)) {
+            if (udp) {
+                check("time left", G.session_left, ses->time_left_s, 2);
+            } else {
+                G.session_left = int(ses->time_left_s);
+                livefill::g_left_ok = true;
+            }
+        }
+        if (has(*ses, SWOFTY_LIVE_SHAVE_SUGGESTED_GEAR) && udp_tap::fresh(G.tel_tick))
+            check("suggested gear", G.suggested_gear, ses->suggested_gear, 0);
+    }
 }
 
 // ------------------------------------------------------------------ lap timing and the live delta
@@ -1324,7 +1547,7 @@ std::string car_code(int idx)
 // used while the tap gets no lap packets, so a message never shows twice.
 std::mutex g_rc_mu;
 std::vector<int> g_rc_retired; // vehicle ids, from the flow thread's session.car.status
-bool udp_events() { return udp_tap::fresh(udp_tap::g.lap_tick); }
+bool udp_events() { return udp_tap::fresh(udp_tap::g.udp_lap_tick); }
 
 // ------------------------------------------------------------------ radio tags (1.2.3)
 // The race engineer's important radio calls as a short tag across the bottom row (the user's design: the row
@@ -1863,6 +2086,25 @@ void tp_page(const Reading &r, int soc)
                 put_flag_one(*otl[k][c], here && ost == ots[c]);
             put_flag_one(*otv[k][0], here && g_overtake);
             put_flag_one(*otv[k][1], here && !g_overtake);
+        }
+    }
+    { // 2.3.11: the Dash Editor's throttle / brake light (tp<page>_pd_<t throttle | b brake | n neither>), from the
+      // launcher's live pedals (the brake wins when both are pressed), a copy a page, every page written every tick
+        static Leaf *pdl[7][3] = {};
+        static const char pds[] = {'t', 'b', 'n'};
+        if (!pdl[0][0])
+            for (int k = 0; k < 7; k++)
+                for (int c = 0; c < 3; c++) {
+                    std::snprintf(t, sizeof t, "tp%c_pd_%c", pages[k], pds[c]);
+                    pdl[k][c] = &leaf(t);
+                }
+        char pst = 'n';
+        if (auto me = swofty::live::player(); me && swofty::live::has(*me, SWOFTY_LIVE_HAVE_PEDALS))
+            pst = me->brake > 0.05f ? 'b' : me->throttle > 0.05f ? 't' : 'n';
+        for (int k = 0; k < 7; k++) {
+            const bool here = on && pages[k] == st;
+            for (int c = 0; c < 3; c++)
+                put_flag_one(*pdl[k][c], here && pst == pds[c]);
         }
     }
     // the fuel in the tank against its capacity (else the most seen this session)
@@ -2724,7 +2966,7 @@ void race_extras(const Reading &r)
             return std::string(b);
         };
         auto &G = udp_tap::g;
-        int total = sess ? int(G.total_laps) : 0;
+        int total = int(G.total_laps); // 2.3.12: the live state's without UDP
         if (race && me && my_new_lap >= 2 && !caution && total > 0) {
             int left = total - my_new_lap; // laps still to drive, the one just started included
             auto o = lv::order();
@@ -2798,8 +3040,8 @@ void popups(const Reading &r, const std::string &mode, double dt)
     pit_lane = pit_lane || (udp_tap::fresh(udp_tap::g.status_tick) && !udp_tap::g.from_launcher && udp_tap::g.pit_limiter == 1);
     if (udp_tap::fresh(udp_tap::g.status_tick)) {
         int mix = udp_tap::g.mix, bbal = udp_tap::g.bbal;
-        if (last_mix >= 0 && mix != last_mix && !pit_lane && bool(pop_settings)) pop("FUEL MIX", mix_name(mix));
-        if (last_bbal >= 0 && bbal != last_bbal && !pit_lane && bool(pop_settings)) pop("BRAKE BIAS", std::to_string(bbal) + ".0");
+        if (last_mix >= 0 && mix >= 0 && mix != last_mix && !pit_lane && bool(pop_settings)) pop("FUEL MIX", mix_name(mix));
+        if (last_bbal >= 0 && bbal >= 0 && bbal != last_bbal && !pit_lane && bool(pop_settings)) pop("BRAKE BIAS", std::to_string(bbal) + ".0");
         last_mix = mix;
         last_bbal = bbal;
     }
@@ -3044,14 +3286,14 @@ void popups(const Reading &r, const std::string &mode, double dt)
     { // 2.2.0: the SC delta on every page under a SC / VSC (the McLaren's panel), three decimals
         auto &G = udp_tap::g;
         char d3[16] = "-";
-        if (fcy && udp_tap::fresh(G.lap_tick) && !G.from_launcher)
+        if (fcy && udp_tap::fresh(G.lap_tick) && G.sc_ok && !G.from_launcher)
             std::snprintf(d3, sizeof d3, "%+.3f", double(G.sc_delta));
         put("fp_scd", d3);
     }
     if (g_sc_scr) {
         auto &G = udp_tap::g;
         char d[16] = "-";
-        if (udp_tap::fresh(G.lap_tick) && !G.from_launcher)
+        if (udp_tap::fresh(G.lap_tick) && G.sc_ok && !G.from_launcher)
             std::snprintf(d, sizeof d, "%+.2f", double(G.sc_delta));
         put("scd", d);
         put("sc_lap", "LAP " + g_lap_text);
@@ -3381,7 +3623,10 @@ void pit_page(const Reading &r)
     { // 2.2.3: the game's suggested gear (the training assist: the car telemetry packet's last byte, 1-8, 0 off),
       // shown small beside the gear (2.2.5), logged as it turns on / off
         static int logged = -2;
-        const int sg = udp_tap::fresh(udp_tap::g.tel_tick) ? int(udp_tap::g.suggested_gear) : -1;
+        int sg = udp_tap::fresh(udp_tap::g.tel_tick) ? int(udp_tap::g.suggested_gear) : -1;
+        if (sg < 0) // 2.3.12: the launcher's read of it without UDP
+            if (auto ls = swofty::live::session(); ls && swofty::live::has(*ls, SWOFTY_LIVE_SHAVE_SUGGESTED_GEAR))
+                sg = ls->suggested_gear;
         put("sgear", sg > 0 ? std::to_string(sg) : std::string(" "));
         if (sg != logged && (sg <= 0 || logged <= 0)) { // its turning on / off, not every change
             swofty::log("[driver-display] suggested gear: %s", sg > 0 ? "given (the assist is on)" : sg == 0 ? "none (the assist is off)" : "no telemetry");
@@ -3678,6 +3923,7 @@ void on_frame(double dt, void *)
         return;
     if (r.src == 'L')
         telemetry_extras(r);
+    live_fill();
     tap_extras(r);
     launcher_fill();
     {
@@ -3843,7 +4089,7 @@ void on_frame(double dt, void *)
         }
         const char *sn = session_name(udp_tap::g.session_type);
         put("sess_label", udp_tap::g.session_type == 18 ? std::string("TIME TRIAL") : std::string(sn) + " TIME LEFT");
-        int left = udp_tap::fresh(udp_tap::g.session_tick) ? int(udp_tap::g.session_left) : -1;
+        int left = udp_tap::fresh(udp_tap::g.session_tick) || livefill::g_left_ok ? int(udp_tap::g.session_left) : -1;
         if (left > 0 && udp_tap::g.session_type != 18) {
             if (left >= 3600) std::snprintf(t, sizeof t, "%d:%02d:%02d", left / 3600, left / 60 % 60, left % 60);
             else std::snprintf(t, sizeof t, "%02d:%02d", left / 60, left % 60);
@@ -3926,13 +4172,13 @@ void on_frame(double dt, void *)
     put("bbal", status && udp_tap::g.bbal >= 0 ? std::to_string(int(udp_tap::g.bbal)) + "%" : std::string("-"));
     put("diff", udp_tap::fresh(udp_tap::g.setup_tick) && udp_tap::g.diff >= 0 ? std::to_string(int(udp_tap::g.diff)) + "%"
                                                                                 : std::string("-"));
-    put("mix", status ? mix_name(udp_tap::g.mix) : "-");
+    put("mix", status && udp_tap::g.mix >= 0 ? mix_name(udp_tap::g.mix) : "-");
     { // 2.0.1: the ERS deploy mode for the Dash Editor's screens (the car status packet's ersDeployMode)
         static const char *em[] = {"NONE", "MED", "HOT", "OT"};
         const int m = status ? int(udp_tap::g.ers_mode) : -1;
         put("ers_mode", m >= 0 && m < 4 ? em[m] : "-");
     }
-    if (udp_tap::fresh(udp_tap::g.damage_tick))
+    if (udp_tap::fresh(udp_tap::g.wear_tick))
         for (int i = 0; i < 4; i++)
             r.wear[i] = udp_tap::g.wear[i];
     page_input();
@@ -4093,7 +4339,7 @@ void tap_frame(double dt, void *)
 
 SWOFTY_ON_LOAD
 {
-    swofty::log("[driver-display] loaded 2.3.6: hud %s, live %s, telemetry %s", swofty::hud::available() ? "available" : "not available",
+    swofty::log("[driver-display] loaded 2.3.14: hud %s, live %s, telemetry %s", swofty::hud::available() ? "available" : "not available",
                 swofty::live::available() ? "available" : "not available (yet)",
                 swofty::telemetry::available() ? "available" : "not available (yet)");
     swofty::events::on_frame(on_frame);

@@ -203,6 +203,7 @@ struct Config {
     int feature[kFeatures] = {-1, -1, -1, -1, -1}; // -1 the mode's, 0 off, 1 on
     float wrong_chance = 50, stuck_loose_chance = 50;
     bool identical = false; // 1.0.44: McLaren's identical stops ("mclaren": {"identical": true})
+    bool serve_penalties = true; // 1.1.12: time penalties served at the next stop ("penalties": {"serve": true})
 };
 std::mutex g_mu;
 Config g_cfg;
@@ -269,6 +270,7 @@ void parse(const std::string &text)
     if (f["stuck_loose_chance"].is_number())
         c.stuck_loose_chance = std::clamp(float(f["stuck_loose_chance"].as_double()), 0.0f, 100.0f);
     c.identical = v["mclaren"]["identical"].as_bool(false);
+    c.serve_penalties = v["penalties"]["serve"].as_bool(true);
     size_t n = c.teams.size();
     int mode = c.mode;
     Team c_all_copy = c.all;
@@ -429,6 +431,11 @@ bool identical()
 {
     std::lock_guard<std::mutex> lk(g_mu);
     return g_cfg.identical;
+}
+bool serve_penalties()
+{
+    std::lock_guard<std::mutex> lk(g_mu);
+    return g_cfg.serve_penalties;
 }
 
 bool feature_on(Feature f)
@@ -1023,6 +1030,11 @@ struct Job {
     bool stuck = false, cut = false, ours = false;
     float s0 = 0, d = 0, end = 0, len = 0;
     int tries = 0; // frames the sequence clock didn't read sanely
+    // 1.1.12: a time penalty longer than the stock 10 s wait: the crew are held still for pen_hold more seconds once
+    // their sequence clock reaches pen_at (mid-wait in the 10 s penalty sequence)
+    float pen_hold = 0, pen_at = 0;
+    int pen_tries = 0;
+    bool pen_logged = false;
 };
 // Each stuck nut sequence's struggle window, from tools/make_stuck_nut.py (frames at 30 fps): the pause starts where
 // the struggle ends (b) and runs `extra` frames, whole repeats of b - a.
@@ -1713,6 +1725,233 @@ const swofty::detail::mixin reg_tyre_wear{"Car_Tyre_SetWearFactor", SWOFTY_MIXIN
                                           (void **)&tyres::orig_wear};
 
 
+// 1.1.12: time penalties served at the next pit stop, as in real F1, for every car in races.
+// The game only serves its stop-go in the pits; time penalties go into the car's total and are added to its race time.
+// Each car's total is a double kept as two qwords XORed together at +0x38 / +0x40 of its SessionVehicleEntry (the
+// SessionSystem's entry list at +0x148 / +0x150, entry byte +0 = vehicle; the launcher's live_layout.hpp). The
+// SessionSystem is the rule manager's +0x1c68 (the launcher's notes on k_Live_SessionSystemKey), and the rule manager
+// is the first argument of Sess_Issue_TimePenalty, which every time penalty goes through (wrapped below).
+// At a car's stop, when its total is above zero, the crew's StartJob sequence is swapped for the game's own penalty
+// version of the same stop ("...5SP" / "...10SP": the crew wait, then do the stop). Longer than 10 s: the 10 s version,
+// and the crew are held still mid-wait for the rest (job_update). When the crew finish, the served seconds are taken
+// off the total, so they aren't added again at the end. Our own offsets: every read is checked, and the total read
+// must match the launcher's live value before anything is written.
+namespace penalty {
+std::atomic<uintptr_t> g_rules{0};       // the rule manager, from the last Sess_Issue_TimePenalty
+std::atomic<float> g_served[kCars];      // seconds this stop serves, taken off when the crew finish
+std::atomic<float> g_extra[kCars];       // seconds held past the 10 s wait, picked up by the crew's job
+std::string g_name[kCars];               // the swapped sequence name (kept alive for the game's lookup)
+
+uintptr_t entry_of(uint32_t car)
+{
+    uintptr_t rules = g_rules.load(), sess = 0, v[2] = {};
+    if (!rules || !swofty::mem::read(rules + 0x1c68, sess) || !sess || (sess & 7) ||
+        !swofty::mem::read(sess + 0x148, v[0]) || !swofty::mem::read(sess + 0x150, v[1]) || !v[0] || v[1] <= v[0] ||
+        (v[1] - v[0]) % 8 || (v[1] - v[0]) / 8 > 64)
+        return 0;
+    for (uintptr_t at = v[0]; at < v[1]; at += 8) {
+        uintptr_t p = 0;
+        uint8_t veh = 0xff;
+        if (swofty::mem::read(at, p) && p && !(p & 7) && swofty::mem::read(p, veh) && veh == car)
+            return p;
+    }
+    return 0;
+}
+
+// The car's total in seconds, or -1 when it can't be read or doesn't match the launcher's live value.
+double total(uint32_t car, uintptr_t *entry = nullptr, bool check = true)
+{
+    uintptr_t p = entry_of(car);
+    uint64_t a = 0, b = 0;
+    if (!p || !swofty::mem::read(p + 0x38, a) || !swofty::mem::read(p + 0x40, b))
+        return -1;
+    uint64_t bits = a ^ b;
+    double d;
+    std::memcpy(&d, &bits, sizeof d);
+    if (!std::isfinite(d) || d < 0.0 || d > 3600.0)
+        return -1;
+    if (auto c = swofty::live::car(car); check && c && swofty::live::has(*c, SWOFTY_LIVE_HAVE_PENALTIES) &&
+                                         std::fabs(double(c->time_penalty_s) - d) > 0.6)
+        return -1;
+    if (entry)
+        *entry = p;
+    return d;
+}
+
+bool set_total(uintptr_t p, double d)
+{
+    uint64_t a = 0, bits;
+    std::memcpy(&bits, &d, sizeof bits);
+    if (!swofty::mem::read(p + 0x38, a) || !swofty::mem::readable(p + 0x40, 8))
+        return false;
+    __try {
+        *reinterpret_cast<volatile uint64_t *>(p + 0x40) = a ^ bits;
+        return true;
+    } __except (EXCEPTION_EXECUTE_HANDLER) {
+        return false;
+    }
+}
+
+// 1.1.13: the game's penalty log ([rules+0x1c50]; records +0x48..+0x50, 0x30 apart: +8 car, +9 kind (4 = time
+// penalty), +0xc seconds) keeps every penalty's seconds; the game takes a record's seconds off the total when it
+// rescinds one (0x143567700). 1.1.12 test: the served time was off the total (tower) but still added at the end, so
+// the served seconds come off the car's time penalty records too, oldest first (confirmed in game: the results sum these records).
+bool log_vec(uintptr_t v[2])
+{
+    uintptr_t rules = g_rules.load(), lg = 0;
+    return rules && swofty::mem::read(rules + 0x1c50, lg) && lg && !(lg & 7) && swofty::mem::read(lg + 0x48, v[0]) &&
+           swofty::mem::read(lg + 0x50, v[1]) && v[0] && v[1] >= v[0] && (v[1] - v[0]) % 0x30 == 0 &&
+           (v[1] - v[0]) / 0x30 <= 2048;
+}
+
+// The seconds in the car's time penalty records (kind 4), -1 when the log can't be read.
+double log_seconds(uint32_t car, int *count = nullptr)
+{
+    uintptr_t v[2] = {};
+    if (!log_vec(v))
+        return -1;
+    double sum = 0;
+    int n = 0;
+    for (uintptr_t r = v[0]; r < v[1]; r += 0x30) {
+        uint8_t veh = 0xff, kind = 0;
+        int32_t s = 0;
+        if (swofty::mem::read(r + 8, veh) && veh == car && swofty::mem::read(r + 9, kind) && kind == 4 &&
+            swofty::mem::read(r + 0xc, s) && s > 0 && s < 3600) {
+            sum += s;
+            ++n;
+        }
+    }
+    if (count)
+        *count = n;
+    return sum;
+}
+
+// Takes s seconds off the car's time penalty records, oldest first; returns the seconds taken.
+double take_log(uint32_t car, double s)
+{
+    uintptr_t v[2] = {};
+    if (!log_vec(v))
+        return 0;
+    double taken = 0;
+    for (uintptr_t r = v[0]; r < v[1] && s - taken >= 0.5; r += 0x30) {
+        uint8_t veh = 0xff, kind = 0;
+        int32_t sec = 0;
+        if (!swofty::mem::read(r + 8, veh) || veh != car || !swofty::mem::read(r + 9, kind) || kind != 4 ||
+            !swofty::mem::read(r + 0xc, sec) || sec <= 0 || sec >= 3600)
+            continue;
+        int32_t cut = std::min(sec, int32_t(s - taken + 0.5));
+        __try {
+            *reinterpret_cast<volatile int32_t *>(r + 0xc) = sec - cut;
+            taken += cut;
+        } __except (EXCEPTION_EXECUTE_HANDLER) {
+            break;
+        }
+    }
+    return taken;
+}
+
+void (*orig_issue)(void *, uint8_t *, uint32_t, uint32_t) = nullptr;
+void issue(void *rules, uint8_t *incident, uint32_t reason, uint32_t seconds)
+{
+    if (rules)
+        g_rules.store(reinterpret_cast<uintptr_t>(rules));
+    uint8_t car = 0xff;
+    if (incident)
+        swofty::mem::read(reinterpret_cast<uintptr_t>(incident), car);
+    orig_issue(rules, incident, reason, seconds);
+    if (car < kCars)
+        swofty::log("[immersive-pitstops] car %u: %u s time penalty (reason %u); total now %.1f s, %.0f s in the penalty "
+                    "log", car, seconds, reason & 0xff, total(car, nullptr, false), log_seconds(car));
+}
+
+// At a crew sequence's start: swaps the name for the penalty version when the car has time to serve. Returns true
+// when it did (no stuck wheel nut on this stop then).
+bool begin(int car, std::string &n, void *&a2, bool hold_can)
+{
+    if (car < 0 || uint32_t(car) >= kCars || !cfg::serve_penalties() || !call::race_session())
+        return false;
+    std::string lower = n;
+    for (char &c : lower)
+        c = char(std::tolower(static_cast<unsigned char>(c)));
+    bool start = lower.rfind("f1startjob", 0) == 0, complete = lower.rfind("f1jobcomplete", 0) == 0;
+    if (!start && !complete)
+        return false;
+    if (lower.size() > 2 && lower.compare(lower.size() - 2, 2, "sp") == 0) {
+        // the game's own penalty stop (its stop-go): 1.1.13: the car's time penalties are served on top of it, the crew
+        // held mid-wait for them (1.1.12 test: the stop-go's 10 s only, the time penalty still added at the end)
+        double p = start ? total(uint32_t(car)) : -1;
+        if (p < 0.5)
+            return false;
+        if (!hold_can) {
+            swofty::log("[immersive-pitstops] car %d: %.0f s time penalty not served with its stop-go (the box hold can't "
+                        "run on this build)", car, p);
+            return false;
+        }
+        g_served[car].store(float(p));
+        g_extra[car].store(float(p));
+        swofty::log("[immersive-pitstops] car %d: stop-go (%s), serving its %.0f s time penalty on top, held mid-wait", car,
+                    n.c_str(), p);
+        return true;
+    }
+    std::string raw;
+    if (!swofty::mem::c_string(reinterpret_cast<uintptr_t>(a2), raw, 160) || raw != n)
+        return false; // only a name passed directly can be swapped
+    double p = total(uint32_t(car));
+    if (p < 0.5)
+        return false;
+    int base = p <= 7.5 ? 5 : 10;
+    if (base == 10 && !hold_can) { // the pit lane's own limit would release the car mid-wait
+        swofty::log("[immersive-pitstops] car %d: %.0f s penalty not served (the box hold can't run on this build); "
+                    "it is added to the race time", car, p);
+        return false;
+    }
+    float extra = start && base == 10 && p > 10.5 ? float(p - 10.0) : 0.0f;
+    float served = base == 5 || start ? float(p) : 10.0f;
+    g_name[car] = n + (base == 5 ? "5SP" : "10SP");
+    a2 = const_cast<char *>(g_name[car].c_str());
+    g_served[car].store(served);
+    g_extra[car].store(extra);
+    swofty::log("[immersive-pitstops] car %d: serving %.0f s of its %.0f s time penalty at this stop (%s%s)", car,
+                served, p, g_name[car].c_str(), extra > 0 ? ", held longer mid-wait" : "");
+    n = g_name[car];
+    return true;
+}
+
+// The crew finished: take the served seconds off the car's total.
+void finish(uint32_t car)
+{
+    float s = car < kCars ? g_served[car].exchange(0.0f) : 0.0f;
+    if (s <= 0)
+        return;
+    uintptr_t p = 0;
+    double d = total(car, &p);
+    if (d < 0 || !p) {
+        swofty::log("[immersive-pitstops] car %u: served %.0f s, but its penalty total can't be read; left as it is", car,
+                    s);
+        return;
+    }
+    double left = std::max(0.0, d - double(s));
+    bool ok = set_total(p, left);
+    double before = log_seconds(car), taken = ok ? take_log(car, s) : 0;
+    swofty::log("[immersive-pitstops] car %u: %.0f s penalty served; total %.1f -> %.1f s%s; penalty log %.0f -> %.0f s",
+                car, s, d, left, ok ? "" : " (write failed)", before, before - taken);
+    auto me = swofty::live::player();
+    if (ok && me && me->vehicle == car)
+        alert_after_release("PENALTY SERVED", std::to_string(int(s + 0.5f)) + " second penalty served at your stop", 6.0f);
+}
+
+void clear(uint32_t car)
+{
+    if (car < kCars) {
+        g_served[car].store(0.0f);
+        g_extra[car].store(0.0f);
+    }
+}
+} // namespace penalty
+
+const swofty::detail::mixin reg_issue_time{"Sess_Issue_TimePenalty", SWOFTY_MIXIN_WRAP, 0, (void *)&penalty::issue,
+                                           (void **)&penalty::orig_issue};
+
 // Diagnostic (0.2.4, with pit_log): the name of every crew sequence a pit stop plays, to find which versions the
 // AI's ~10 s mistake stops use (0.2.3 test). PitStopInstance::playSequence (launcher binding
 // Game_PitStopInstance_PlaySequence, address only, 2 arguments per the RE notes; the game itself logs "playSequence
@@ -1835,6 +2074,10 @@ uint64_t play_seq(void *inst, void *a2, void *a3, void *a4)
         // 1.0.8: only while the box hold can run (a long stuck nut needs it; without it the pit lane would release the
         // car mid-animation at ~20 s): off for the session when the pit lane record can't be confirmed (EA app)
         bool hold_can = car >= 0 && hold_ok();
+        // 1.1.12: a time penalty to serve: the penalty version of this stop, and no stuck wheel nut on it
+        bool pen = penalty::begin(car, n, a2, hold_can);
+        if (pen)
+            stuck_pc = 0;
         if (car >= 0 && stuck_pc > 0 && !hold_can) {
             static std::atomic<bool> s_told{false};
             if (!s_told.exchange(true))
@@ -1849,7 +2092,10 @@ uint64_t play_seq(void *inst, void *a2, void *a3, void *a4)
         static const char kRR[] = "F1StartJobDoStandardStopRRON";
         int twin_stuck = 0;
         float stuck_len = 0;
-        if (car >= 0 && (stuck_pc > 0 || copy)) {
+        if (pen && copy)
+            swofty::log("[immersive-pitstops] car %d (McLaren identical stops): serving a penalty, so no stuck wheel nut "
+                        "to copy", car);
+        if (car >= 0 && !pen && (stuck_pc > 0 || copy)) {
             std::string lower = n, raw;
             for (char &c : lower)
                 c = char(std::tolower(static_cast<unsigned char>(c)));
@@ -1923,6 +2169,10 @@ uint64_t play_seq(void *inst, void *a2, void *a3, void *a4)
                         slot = &j;
                 if (slot) {
                     *slot = crew::Job{uintptr_t(inst), car, rate, freeze};
+                    if (pen) { // 1.1.12: the rest of a penalty past the 10 s wait, held mid-wait (frame 170 of ~340)
+                        slot->pen_hold = penalty::g_extra[car].exchange(0.0f);
+                        slot->pen_at = 170.0f / 30.0f;
+                    }
                     // a stuck nut sequence ("...ON"): roll its length
                     std::string lower = n;
                     for (char &c : lower)
@@ -1955,7 +2205,8 @@ uint64_t play_seq(void *inst, void *a2, void *a3, void *a4)
                 }
                 crew::g_inst_of[car].store(uintptr_t(inst));
             }
-            crew::g_extra[car].store(std::fmax(crew::g_extra[car].load(), freeze + 2.6f * (1.0f / rate - 1.0f)));
+            crew::g_extra[car].store(std::fmax(crew::g_extra[car].load(), freeze + 2.6f * (1.0f / rate - 1.0f) +
+                                                                              (pen ? penalty::g_served[car].load() : 0.0f)));
             if (bool(pit_log) || freeze > 0)
                 swofty::log("[immersive-pitstops] car %d's crew start (%s): speed x%.2f%s", car, n.c_str(), rate,
                             freeze > 0 ? ", held still first (not called)" : "");
@@ -2018,6 +2269,28 @@ void job_update(void *job)
                     jb.freeze -= dt;
                     ndt = 0.0f;
                     ready_now = jb.freeze <= 0;
+                }
+                if (jb.pen_hold > 0) {
+                    // 1.1.12: a penalty past 10 s: hold the crew still mid-wait (the sequence clock, as for stuck nuts)
+                    uintptr_t seq = 0;
+                    float t = 0;
+                    if (!swofty::mem::read(inst + 0x3b0, seq) || !seq || !swofty::mem::read(seq + 0x5c, t) ||
+                        !(t >= 0.0f && t < 60.0f)) {
+                        if (++jb.pen_tries > 300) {
+                            penalty::g_served[jb.car].store(std::fmax(0.0f, penalty::g_served[jb.car].load() - jb.pen_hold));
+                            swofty::log("[immersive-pitstops] car %d: the crew's sequence clock doesn't read sanely; %.0f s "
+                                        "of the penalty not held (left in the race time)", jb.car, jb.pen_hold);
+                            jb.pen_hold = 0;
+                        }
+                    } else if (t >= jb.pen_at) {
+                        if (!jb.pen_logged) {
+                            jb.pen_logged = true;
+                            swofty::log("[immersive-pitstops] car %d: penalty wait held %.1f s longer (sequence %.2f)",
+                                        jb.car, jb.pen_hold, t);
+                        }
+                        jb.pen_hold -= dt;
+                        ndt = 0.0f;
+                    }
                 }
                 if (jb.stuck && !jb.cut) {
                     // the crew's sequence clock: PitStopInstance +0x3b0 is the crew sequence instance, its time in
@@ -2580,7 +2853,7 @@ const ip_link::State g_link_state{sizeof(ip_link::State), &link_car, &link_ferra
 SWOFTY_ON_LOAD
 {
     nexus_card::init(); // the alert card's paint and fonts (nexus_card.hpp)
-    swofty::log("[immersive-pitstops] loaded 1.1.9: pit box hold %s, at most %d s; the chances are on the Immersive Pitstops "
+    swofty::log("[immersive-pitstops] loaded 1.1.14: pit box hold %s, at most %d s; the chances are on the Immersive Pitstops "
                 "page; log %s", bool(hold_box) ? "on" : "off", int(max_hold), bool(pit_log) ? "on" : "off");
     find_status_request();
     hold::find();
@@ -2609,6 +2882,7 @@ SWOFTY_ON_LOAD
             if (e.status == 3)
                 crew::g_box3_at[e.car].store(GetTickCount64());
             if (e.status == 2) {
+                penalty::clear(e.car); // 1.1.12: a new stop
                 crew::g_extra[e.car].store(0.0f);
                 crew::g_stuck_seq[e.car].store(false);
             }
@@ -2623,6 +2897,8 @@ SWOFTY_ON_LOAD
             // the crew finished a stuck wheel nut whose roll landed: retire now, before the release
             if (e.previous == kInPitBox && e.status == kCrewDone && g_wants_retire[e.car].load())
                 g_retire_now[e.car].store(true);
+            if (e.previous == kInPitBox && e.status == kCrewDone) // 1.1.12: a served time penalty comes off the total
+                penalty::finish(e.car);
             // the loose wheel (your car, races): the stop that fixes it, or the roll after a normal stop
             // (only races have box stops: in practice and qualifying the car is wheeled into its garage)
             if (e.previous == kInPitBox && e.status == kCrewDone) {
@@ -2709,11 +2985,13 @@ SWOFTY_ON_LOAD
             }
             g_wants_retire[i].store(false);
             g_retire_now[i].store(false);
+            penalty::clear(i); // 1.1.12
             g_td[i].store(td_none);
             g_td_seen[i].store(0);
             iplink::reset(i);
         }
         g_off.store(false);
+        penalty::g_rules.store(0); // 1.1.12: found again at the session's first time penalty
         // a new session builds the cars again, so the loose wheel's settings are gone with it
         loose::g_state.store(loose::none);
         loose::g_car.store(-1);

@@ -18,6 +18,7 @@
 
 #include <algorithm>
 #include <cctype>
+#include <clocale>
 #include <cstdint>
 #include <cstdio>
 #include <cstring>
@@ -642,8 +643,8 @@ J::Value select_form(const std::string &form, const std::string &label, const J:
 J::Value import_button(const std::string &id, const std::string &label)
 {
     return J::Value::object({{"id", id}, {"label", label}, {"icon", "upload"},
-                             {"kind", J::Value::object({{"pick", J::Value::object({{"title", "Import a helmet .erp"},
-                                                                                   {"extensions", J::Value::array({"erp"})},
+                             {"kind", J::Value::object({{"pick", J::Value::object({{"title", "Import a helmet or helmet pack"},
+                                                                                   {"extensions", J::Value::array({"erp", "zip", "7z", "rar", "swoftyaddon"})},
                                                                                    {"folders", false},
                                                                                    {"multiple", false}})}})}});
 }
@@ -767,7 +768,7 @@ J::Value view()
         if (custom.empty())
             own.push_back(text_block("No imported helmets yet. Use Import helmet… at the top, or an import button in a "
                                      "team's panel on the Teams tab: helmet archives, career helmet mods and packs of "
-                                     "either (.zip, .7z, .rar) are all made ready to use as they come in.",
+                                     "either (.zip, .7z, .rar, .swoftyaddon) are all made ready to use as they come in.",
                                      "muted"));
         else {
             J::Value shells = J::Value::array();
@@ -1255,6 +1256,9 @@ std::string shell_label(const convert::Shell &s)
 // ("<pack name>/F1 25/2025_asset_groups/livery_package/tier04/<livery>/<livery>_helmet.erp") under cache_dir.
 fs::path long_path(const fs::path &p)
 {
+#if !defined(_WIN32)
+    return p;  // 1.0.13: Linux has no 260-character limit
+#endif
     std::error_code ec;
     fs::path a = fs::absolute(p, ec);
     if (ec)
@@ -1312,7 +1316,11 @@ bool extract(const fs::path &src, const fs::path &dir, std::string *why = nullpt
     archive_read_support_format_7zip(a);
     archive_read_support_format_rar(a);
     archive_read_support_format_rar5(a);
+#if defined(_WIN32)
     bool ok = archive_read_open_filename_w(a, src.c_str(), 1 << 16) == ARCHIVE_OK;
+#else
+    bool ok = archive_read_open_filename(a, src.c_str(), 1 << 16) == ARCHIVE_OK;  // 1.0.13: Linux paths are bytes
+#endif
     size_t files = 0, entries = 0;
     uint64_t total = 0;
     bool capped = false;
@@ -1343,10 +1351,18 @@ bool extract(const fs::path &src, const fs::path &dir, std::string *why = nullpt
         if (archive_entry_filetype(e) != AE_IFREG)
             continue;
         std::wstring name;
+#if defined(_WIN32)
         if (const wchar_t *w = archive_entry_pathname_w(e))
             name = w;
         else if (const char *u = archive_entry_pathname_utf8(e))
             name = from_utf8(u).wstring();
+#else
+        // 1.0.13, Linux: the UTF-8 name first (the wide one goes through the locale)
+        if (const char *u = archive_entry_pathname_utf8(e))
+            name = from_utf8(u).wstring();
+        else if (const wchar_t *w = archive_entry_pathname_w(e))
+            name = w;
+#endif
         fs::path out = entry_target(dir, name);
         if (out.empty())
             continue;
@@ -1407,8 +1423,11 @@ J::Value store_mips(const std::string &key, const std::vector<convert::MipMove> 
     std::error_code ec;
     fs::path dir = g.helmets_dir() / from_utf8(key + ".mips");
     fs::remove_all(dir, ec);
+    std::set<std::string> names;
     for (auto &m : moves) {
         std::string name = m.to.substr(m.to.rfind('/') + 1);
+        while (!names.insert(convert::lower(name)).second)
+            name = "_" + name;
         fs::create_directories(dir, ec);
         fs::copy_file(m.file, dir / from_utf8(name), fs::copy_options::overwrite_existing, ec);
         if (!ec)
@@ -1518,6 +1537,110 @@ std::string add_archive(const fs::path &file, const std::string &base, const std
     return {};
 }
 
+// A helmet addon already contains the mesh and the material graph that binds its artwork.
+// The stock group template identifies the database row to inherit. Only the new resource
+// namespace and the paths of bundled texture streams need to change.
+std::optional<convert::Shell> addon_group(std::string path)
+{
+    const std::string prefix = "asset_groups/", suffix = ".assetgroup";
+    if (!path.starts_with(prefix) || !path.ends_with(suffix) ||
+        path.find_first_not_of("abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789_./-") != std::string::npos ||
+        path.find("..") != std::string::npos || path.find("//") != std::string::npos)
+        return {};
+    fs::path rel(path.substr(prefix.size(), path.size() - prefix.size() - suffix.size()));
+    convert::Shell shell;
+    shell.stem = rel.filename().string();
+    shell.token = rel.parent_path().filename().string();
+    fs::path folders = rel.parent_path().parent_path();
+    if (folders.empty())
+        return {};
+    shell.pkg = folders.begin()->string();
+    shell.dir = folders.lexically_relative(shell.pkg).generic_string();
+    if (shell.dir.empty() || shell.dir == "." || shell.token.empty())
+        return {};
+    return shell;
+}
+
+std::vector<std::string> import_addon(const fs::path &dir, const std::string &base, std::vector<std::string> &done,
+                                      const std::string &reuse_key)
+{
+    J::Value manifest = J::parse(read_file(dir / "swofty.json"));
+    std::map<std::string, fs::path> files;
+    std::vector<convert::MipFile> mips;
+    std::vector<J::Value> groups;
+    if (auto *assets = manifest["operations"]["assets"].if_array()) {
+        for (auto &spec : *assets) {
+            J::Value doc = spec.is_string() ? J::parse(read_file(entry_target(dir, from_utf8(spec.as_string()).wstring()))) : spec;
+            auto collect = [&](const J::Value &op) {
+                std::string kind(op["op"].as_string()), target(op["target"].as_string());
+                if (kind == "group.register") {
+                    groups.push_back(op);
+                } else if (kind == "file.put" || kind == "erp.add-mipmaps") {
+                    fs::path source = entry_target(dir, from_utf8(op["source"].as_string()).wstring());
+                    if (kind == "file.put")
+                        files[target] = source;
+                    else if (!target.empty() && target.front() != '/' && target.find_first_of(":\\") == std::string::npos &&
+                             !entry_target(dir, from_utf8(target).wstring()).empty())
+                        mips.push_back({convert::lower(target), source});
+                }
+            };
+            if (auto *ops = doc["ops"].if_array())
+                for (auto &op : *ops)
+                    collect(op);
+            else
+                collect(doc);
+        }
+    }
+
+    const size_t prior_messages = done.size();
+    std::vector<std::string> refs;
+    for (auto &op : groups) {
+        auto own = addon_group(std::string(op["group"].as_string()));
+        auto stock = addon_group(std::string(op["template"].as_string()));
+        auto file = files.find(std::string(op["erp"].as_string()));
+        if (!own || file == files.end())
+            continue;
+        try {
+            auto archive = erp::load(file->second);
+            const std::string context = "eaid://" + own->pkg + "/" + own->dir + "/" + own->token + "/";
+            if (!archive.find(context + "materials/helmet.material"))
+                continue;
+            if (!stock || !archive.find(context + "idf/" + own->stem + "_attachments.idf?model"))
+                throw std::runtime_error("missing stock group template or helmet attachment model");
+            std::string token = next_token(own->token), tag = next_mip_tag();
+            if (token.empty() || tag.empty())
+                throw std::runtime_error("no free helmet resource name");
+            std::string key = groups.size() == 1 && !reuse_key.empty() ? reuse_key :
+                              unique_key(groups.size() == 1 ? base : base + "_" + key_from(file->second));
+            std::string out = key + ".erp", stem = convert::stem_for(own->stem, own->token, token);
+            std::vector<convert::MipMove> moves;
+            for (auto &r : archive.resources) {
+                if (r.kind_name() != "GfxSurfaceRes" || r.fragments.size() < 3)
+                    continue;
+                convert::MipMove move;
+                if (convert::retarget_mips(r, mips, tag, move))
+                    moves.push_back(std::move(move));
+            }
+            auto list = store_mips(key, moves);
+            if (list.if_array()->size() != moves.size())
+                throw std::runtime_error("a referenced mip file could not be copied");
+            convert::write_renamed(archive, own->token, token, g.helmets_dir() / out);
+            std::string name = groups.size() == 1 ? std::string(manifest["name"].as_string(base)) : title_case(key);
+            g.config["custom"].push_back(J::Value::object({
+                {"key", key}, {"file", out}, {"name", name}, {"token", token}, {"shell", stock->token},
+                {"stem", stem}, {"shell_stem", stock->stem}, {"template_group", op["template"]},
+                {"pkg", own->pkg}, {"dir", own->dir}, {"mip_tag", tag}, {"mips", std::move(list)}}));
+            refs.push_back(std::string(kAddon) + "/" + key);
+            done.push_back("Imported " + name + " on " + shell_label(*stock) + " with its packaged materials" + mips_note(moves.size()));
+        } catch (const std::exception &e) {
+            done.push_back(base + " (" + own->token + "): " + e.what());
+        }
+    }
+    if (refs.empty() && done.size() == prior_messages)
+        done.push_back(base + ": no registered helmet ERP found");
+    return refs;
+}
+
 // One picked file: an archive, or a pack holding archives.
 std::vector<std::string> import_file(const fs::path &src, const J::Value &cat, std::vector<std::string> &done,
                                      const std::string &reuse_key = {})
@@ -1536,6 +1659,12 @@ std::vector<std::string> import_file(const fs::path &src, const J::Value &cat, s
         done.push_back(why.empty() ? label + " is not a helmet archive, and not a pack this PC can unpack (zip, 7z, rar)"
                                    : label + " wasn't unpacked: " + why + ", far more than a helmet pack");
         return refs;
+    }
+    if (convert::lower(to_utf8(src.extension())) == ".swoftyaddon") {
+        auto imported = import_addon(dir, base, done, reuse_key);
+        std::error_code cleanup;
+        fs::remove_all(dir, cleanup);
+        return imported;
     }
     std::vector<fs::path> found;
     std::vector<convert::MipFile> mips;  // the pack's streamed mip levels (F1 25/character_package/.../*.mipmaps)
@@ -1889,7 +2018,7 @@ J::Value build(const J::Value &params)
                 {{"op", "group.register"},
                  {"group", "asset_groups/" + at + token + "/" + stem + ".assetgroup"},
                  {"erp", erp},
-                 {"template", "asset_groups/" + at + shell + "/" + shell_stem + ".assetgroup"}}));
+                 {"template", std::string(h["template_group"].as_string("asset_groups/" + at + shell + "/" + shell_stem + ".assetgroup"))}}));
         } else
             put("helmets/" + file);
         // the pack's mip files, at the helmet's own paths its textures now name
@@ -1937,6 +2066,8 @@ int main()
 {
 #if defined(_WIN32)
     _setmode(_fileno(stdout), _O_BINARY);
+#else
+    setlocale(LC_CTYPE, "C.UTF-8");  // 1.0.13, Linux: wide <-> UTF-8 file names (libarchive, std::filesystem)
 #endif
     std::string line;
     while (read_line(line)) {

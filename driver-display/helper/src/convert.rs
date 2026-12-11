@@ -25,7 +25,24 @@ fn f1w(c: char) -> Option<f64> {
     })
 }
 
+/// 2.3.10: the game's own font widths (gamefont::metrics), once the helper has read them from the player's install;
+/// until then (and in the build tools) the F1 Display measurements above, as tools/layout_to_screen.py has them.
+static GAME_W: std::sync::OnceLock<std::collections::HashMap<char, f64>> = std::sync::OnceLock::new();
+
+/// 2.3.10: the game draws live text (OSD_24_bold) about 8 % bigger than this model's 1.1 x the cap asked for
+/// (measured against the real font's widths: STRAIGHT in a user's screenshot and an earlier photo). With the real
+/// font in use, a converted screen's live text is scaled by this, so it comes out at the size the editor shows.
+pub const LIVE_SCALE: f64 = 1.0 / 1.08;
+
+pub fn use_game_widths(w: std::collections::HashMap<char, f64>) {
+    GAME_W.set(w).ok();
+}
+
 pub fn text_w(s: &str, cap: f64) -> f64 {
+    if let Some(g) = GAME_W.get() {
+        let w = |c: char| g.get(&c).copied();
+        return s.chars().map(|c| w(c).or_else(|| c.to_uppercase().next().and_then(w)).unwrap_or(1.0)).sum::<f64>() * cap;
+    }
     s.chars().map(|c| f1w(c).or_else(|| c.to_uppercase().next().and_then(f1w)).unwrap_or(1.0)).sum::<f64>() * cap
 }
 
@@ -53,6 +70,14 @@ fn leaf_of(k: &str) -> Option<(&'static str, &'static str)> {
         "soc" => ("soc_pct", "100%"), "mix" => ("mix", "RICH"), "ersmode" => ("ers_mode", "NONE"),
         _ => return None,
     })
+}
+
+/// 2.3.11: a tyre temperature / wear drawn as coloured text: its band's colours (the Red Bull screen's)
+fn tyre_text_colours() -> Value {
+    json!({"b": [60, 140, 255], "g": [67, 202, 0], "l": [160, 225, 40], "y": [245, 220, 40], "a": [250, 175, 30], "o": [245, 115, 30], "r": [225, 40, 40], "n": null})
+}
+fn wear_text_colours() -> Value {
+    json!({"g": [67, 202, 0], "a": [245, 175, 30], "r": [225, 40, 40], "n": null})
 }
 
 fn sign_of(k: &str) -> Option<(&'static str, Value)> {
@@ -199,10 +224,28 @@ pub fn convert(layout: &Value, sid: &str, label: &str) -> Result<Screen, String>
                     continue;
                 }
                 "tyres" | "wears" => {
-                    pic.rect(x, y, x + w, y + h, 0);
                     let corner = e["corner"].as_str().unwrap_or("fl");
                     let c2 = &corner[corner.len().saturating_sub(2)..];
                     let sw = format!("{}{c2}", if k == "tyres" { "t" } else { "w" });
+                    if e.get("textOnly").and_then(Value::as_bool).unwrap_or(false) {
+                        // 2.3.11: the number itself in its band's colour, no cell (the Red Bull's); "plain": its own colour
+                        let leaf = format!("{}{c2}", if k == "tyres" { "t_" } else { "w_" });
+                        let plain = e.get("plain").and_then(Value::as_bool).unwrap_or(false);
+                        let own = match col {
+                            Some(v) if plain && v != [255, 255, 255] => rgbv(v),
+                            _ => Value::Null,
+                        };
+                        let mut v = value(&sw, &leaf, if k == "tyres" { "108" } else { "100%" }, x, y, w, h, "centre", own, "OSD_24_bold");
+                        if plain {
+                            values.push(Value::Object(v));
+                            continue;
+                        }
+                        v.insert("switch".into(), json!(sw));
+                        v.insert("colours".into(), if k == "tyres" { tyre_text_colours() } else { wear_text_colours() });
+                        values.push(Value::Object(v));
+                        continue;
+                    }
+                    pic.rect(x, y, x + w, y + h, 0);
                     let mut b = json!({"rect": rect, "colour": [0, 0, 0], "role": if k == "tyres" { "tband" } else { "wband" }, "switch": sw});
                     if radius != 0.0 {
                         b["round"] = n(radius);
@@ -239,14 +282,19 @@ pub fn convert(layout: &Value, sid: &str, label: &str) -> Result<Screen, String>
                 }
                 "ers" => {
                     pic.rect(x, y, x + w, y + h, 0);
-                    boxes.push(json!({"rect": rect, "colour": [36, 36, 36], "role": "static"}));
+                    boxes.push(json!({"rect": rect, "colour": rgbv(rgb(e.get("track")).unwrap_or([36, 36, 36])), "role": "static"}));
+                    // 2.3.11: its own colours, and one box for both (blue deploying, red harvesting) as an option
+                    let (dc, hc) = (rgbv(rgb(e.get("colour")).unwrap_or([99, 224, 240])), rgbv(rgb(e.get("harvestColour")).unwrap_or([166, 43, 64])));
                     let (hh, hw) = ((h / 2.0).floor(), (w / 2.0).floor());
-                    if h >= w {
-                        boxes.push(json!({"rect": [n(x), n(y), n(x + w), n(y + hh)], "colour": [99, 224, 240], "role": "kdep"}));
-                        boxes.push(json!({"rect": [n(x), n(y + hh), n(x + w), n(y + h)], "colour": [166, 43, 64], "role": "khar"}));
+                    if e.get("oneBox").and_then(Value::as_bool).unwrap_or(false) {
+                        boxes.push(json!({"rect": rect, "colour": dc, "role": "kdep"}));
+                        boxes.push(json!({"rect": rect, "colour": hc, "role": "khar"}));
+                    } else if h >= w {
+                        boxes.push(json!({"rect": [n(x), n(y), n(x + w), n(y + hh)], "colour": dc, "role": "kdep"}));
+                        boxes.push(json!({"rect": [n(x), n(y + hh), n(x + w), n(y + h)], "colour": hc, "role": "khar"}));
                     } else {
-                        boxes.push(json!({"rect": [n(x + hw), n(y), n(x + w), n(y + h)], "colour": [99, 224, 240], "role": "kdep"}));
-                        boxes.push(json!({"rect": [n(x), n(y), n(x + hw), n(y + h)], "colour": [166, 43, 64], "role": "khar"}));
+                        boxes.push(json!({"rect": [n(x + hw), n(y), n(x + w), n(y + h)], "colour": dc, "role": "kdep"}));
+                        boxes.push(json!({"rect": [n(x), n(y), n(x + hw), n(y + h)], "colour": hc, "role": "khar"}));
                     }
                     continue;
                 }
@@ -275,6 +323,16 @@ pub fn convert(layout: &Value, sid: &str, label: &str) -> Result<Screen, String>
                     let cap = (h * 0.55).min(80.0).min((w - 16.0) / text_w("OVERTAKE", 1.0));
                     labels.push(json!({"text": "OVERTAKE", "x": n(x + w / 2.0), "y": pyround(y + h / 2.0 + cap / 2.0),
                         "cap": pyround1(cap / GAME_H), "align": "centre", "colour": [255, 255, 255]}));
+                    continue;
+                }
+                "pedals" => { // 2.3.11: the throttle / brake light: its off colour, green on throttle, red on brake
+                    pic.rect(x, y, x + w, y + h, 0);
+                    let mut b = json!({"rect": rect, "colour": rgb(e.get("colour")).unwrap_or([67, 202, 0]), "role": "pedal",
+                        "off": rgb(e.get("track")).unwrap_or([30, 30, 34]), "brake": rgb(e.get("brakeColour")).unwrap_or([225, 40, 40])});
+                    if radius != 0.0 {
+                        b["round"] = n(radius);
+                    }
+                    boxes.push(b);
                     continue;
                 }
                 "picture" => {
@@ -306,6 +364,7 @@ pub fn convert(layout: &Value, sid: &str, label: &str) -> Result<Screen, String>
             let cell: Option<(Value, String, &str)> = match k {
                 "lastsec" => Some((json!({"role": "lastsec", "colour": [180, 71, 223]}), "fp_sec".into(), "S3")),
                 "deltabox" => Some((json!({"role": "delta", "colour": [67, 202, 0]}), "fp_delta".into(), "-0.213")),
+                "fuelbox" => Some((json!({"role": "fuel", "colour": rgb(e.get("colour")).unwrap_or([67, 202, 0])}), "fuel".into(), "+0.42")), // 2.3.11
                 "sectors" => {
                     let c = e["corner"].as_str().unwrap_or("s1");
                     let nn = &c[c.len() - 1..];
@@ -344,12 +403,14 @@ pub fn convert(layout: &Value, sid: &str, label: &str) -> Result<Screen, String>
                     Some(v) => rgbv(v),
                 };
                 let dark = col.map(|v| *v.iter().max().unwrap() < 40).unwrap_or(false);
+                // 2.3.11: "plain": its own colour only (no green / red sign colours, no compound colours)
+                let plain = e.get("plain").and_then(Value::as_bool).unwrap_or(false);
                 let mut extra: Vec<(&str, Value)> = Vec::new();
-                if let Some((s, cols)) = sign_of(k).filter(|_| !dark) {
+                if let Some((s, cols)) = sign_of(k).filter(|_| !dark && !plain) {
                     extra = vec![("switch", json!(s)), ("colours", cols)];
                     c = Value::Null;
                 }
-                if k == "tyn" {
+                if k == "tyn" && !plain {
                     extra = vec![("switch", json!("ty")), ("colours", json!({"s": [235, 55, 45], "m": [246, 216, 85], "h": null, "i": [60, 190, 60], "w": [40, 110, 255], "n": null}))];
                     c = Value::Null;
                 }
@@ -396,6 +457,11 @@ pub fn convert(layout: &Value, sid: &str, label: &str) -> Result<Screen, String>
             "one": {"x": n(cx), "y": pyround(al[1] + ah * 0.6), "cap": pyround1(big * 0.85)}},
         "pages": pages,
     });
+    // 2.3.10: drawn in the game's font here (widths and label pictures), so the live text gets its size correction
+    let mut spec = spec;
+    if GAME_W.get().is_some() {
+        spec["live_scale"] = json!(LIVE_SCALE);
+    }
     warn.sort();
     warn.dedup();
     Ok(Screen { spec, pictures, notes: warn })

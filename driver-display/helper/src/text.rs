@@ -10,18 +10,75 @@ use ab_glyph::{Font, FontVec, ScaleFont, VariableFont, point};
 
 pub enum TextDraw {
     Font(FontVec),
+    /// 2.3.10: the game's own wheel font (gamefont.rs) and its cap height in ems
+    Game(FontVec, f64),
     Oracle { dir: std::path::PathBuf, next: usize },
 }
 
 impl TextDraw {
-    /// Bahnschrift Bold from the Windows fonts folder.
+    /// Bahnschrift Bold from the Windows fonts folder. 2.3.8, Linux: Bahnschrift if the user installed it in a fonts
+    /// folder, else Titillium Web Bold from the addon's bin/ (OFL, shipped for the Dash Editor): Microsoft's licence
+    /// doesn't let the addon ship Bahnschrift, so labels look a little different there.
     pub fn bahnschrift() -> Result<TextDraw, String> {
-        let dir = std::env::var("WINDIR").unwrap_or_else(|_| "C:\\Windows".into());
-        let path = std::path::Path::new(&dir).join("Fonts").join("bahnschrift.ttf");
+        let path = Self::font_path().ok_or("no label font: bahnschrift.ttf (Windows fonts) or bin/TitilliumWeb-Bold.ttf")?;
         let data = std::fs::read(&path).map_err(|e| format!("{}: {e}", path.display()))?;
         let mut f = FontVec::try_from_vec(data).map_err(|e| e.to_string())?;
-        f.set_variation(b"wght", 700.0);
+        f.set_variation(b"wght", 700.0); // Bahnschrift is a variable font; Titillium Bold isn't (no change)
         Ok(TextDraw::Font(f))
+    }
+
+    fn font_path() -> Option<std::path::PathBuf> {
+        use std::path::PathBuf;
+        let mut dirs: Vec<PathBuf> = Vec::new();
+        if cfg!(windows) {
+            dirs.push(PathBuf::from(std::env::var("WINDIR").unwrap_or_else(|_| "C:\\Windows".into())).join("Fonts"));
+        } else {
+            if let Some(h) = std::env::var_os("HOME").map(PathBuf::from) {
+                dirs.push(h.join(".local/share/fonts"));
+                dirs.push(h.join(".fonts"));
+            }
+            dirs.push(PathBuf::from("/usr/local/share/fonts"));
+            dirs.push(PathBuf::from("/usr/share/fonts"));
+        }
+        // the font itself or one or two folders down (Linux font folders are sorted by foundry / family)
+        for d in &dirs {
+            let mut level = vec![d.clone()];
+            for _ in 0..3 {
+                let mut next = Vec::new();
+                for dir in &level {
+                    let Ok(rd) = std::fs::read_dir(dir) else { continue };
+                    for e in rd.flatten() {
+                        let p = e.path();
+                        if p.is_dir() {
+                            next.push(p);
+                        } else if p.file_name().and_then(|n| n.to_str()).is_some_and(|n| n.eq_ignore_ascii_case("bahnschrift.ttf")) {
+                            return Some(p);
+                        }
+                    }
+                }
+                level = next;
+            }
+        }
+        // the addon's own: bin/ beside this program
+        let own = std::env::current_exe().ok()?.parent()?.join("TitilliumWeb-Bold.ttf");
+        own.exists().then_some(own)
+    }
+
+    /// 2.3.10: the game's wheel font, taken from the player's install (gamefont::cached).
+    pub fn game(path: &std::path::Path) -> Result<TextDraw, String> {
+        let data = std::fs::read(path).map_err(|e| format!("{}: {e}", path.display()))?;
+        let f = FontVec::try_from_vec(data).map_err(|e| e.to_string())?;
+        let cap = crate::gamefont::metrics(&f).ok_or("the game font has no H")?.cap_em;
+        Ok(TextDraw::Game(f, cap))
+    }
+
+    /// The pixels-per-em size that gives a label picture the cap height a live text of `cap` (the spec's) is drawn
+    /// at: 1.1 x cap. Bahnschrift's cap height is taken as 0.7 em, as tools/build_ui.py does (byte parity).
+    pub fn label_px(&self, cap: f64) -> f64 {
+        match self {
+            TextDraw::Game(_, cap_em) => cap * 1.1 / cap_em,
+            _ => cap * 1.1 / 0.7,
+        }
     }
 
     pub fn oracle(dir: &std::path::Path) -> TextDraw {
@@ -40,7 +97,7 @@ impl TextDraw {
                 }
                 Ok(g)
             }
-            TextDraw::Font(font) => {
+            TextDraw::Font(font) | TextDraw::Game(font, _) => {
                 // PIL's size is pixels per em; ab_glyph's scale is the ascent-to-descent height in pixels
                 let upem = font.units_per_em().ok_or("the font has no units per em")?;
                 let scale = ab_glyph::PxScale::from(size as f32 * font.height_unscaled() / upem);

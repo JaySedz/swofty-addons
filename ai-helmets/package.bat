@@ -15,6 +15,9 @@ copy /y THIRD_PARTY_NOTICES.md build\pkg\ >nul
 copy /y icon.png build\pkg\ >nul
 copy /y native\ai_helmets.dll build\pkg\native\ >nul
 copy /y bin\ai-helmets-helper.exe build\pkg\bin\ >nul
+rem 1.0.13: the Linux helper (build_linux.sh, run in WSL's Ubuntu or on Linux; see README)
+if not exist bin\ai-helmets-helper (echo bin\ai-helmets-helper is missing: run build_linux.sh, see README & exit /b 1)
+copy /y bin\ai-helmets-helper build\pkg\bin\ >nul
 if not exist dist mkdir dist
 if exist dist\sedz.ai-helmets.swoftyaddon del /q dist\sedz.ai-helmets.swoftyaddon
 rem Compress-Archive in Windows PowerShell 5.1 writes "bin\x" entry names; write "bin/x" (the zip standard) instead.

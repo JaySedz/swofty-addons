@@ -78,6 +78,19 @@ fn b64_decode(s: &str) -> Option<Vec<u8>> {
     Some(out)
 }
 
+/// 2.3.10: the game font for the page (it goes into the page's @font-face and into the saved pictures as data)
+fn b64_encode(b: &[u8]) -> String {
+    const T: &[u8; 64] = b"ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789+/";
+    let mut out = String::with_capacity(b.len().div_ceil(3) * 4);
+    for c in b.chunks(3) {
+        let n = (c[0] as u32) << 16 | (*c.get(1).unwrap_or(&0) as u32) << 8 | *c.get(2).unwrap_or(&0) as u32;
+        for i in 0..4 {
+            out.push(if i <= c.len() { T[(n >> (18 - 6 * i) & 63) as usize] as char } else { '=' });
+        }
+    }
+    out
+}
+
 fn new_id() -> String {
     let ms = std::time::SystemTime::now().duration_since(std::time::UNIX_EPOCH).map(|d| d.as_millis()).unwrap_or(0);
     format!("l{ms}")
@@ -129,6 +142,12 @@ fn icon() -> Option<Icon> {
 }
 
 fn main() {
+    // 2.3.9, Linux: WebKitGTK's DMA-BUF renderer draws a blank window with some drivers (NVIDIA, VMs); the editor
+    // doesn't need it. A user's own setting wins. (Set before any thread starts.)
+    #[cfg(target_os = "linux")]
+    if std::env::var_os("WEBKIT_DISABLE_DMABUF_RENDERER").is_none() {
+        unsafe { std::env::set_var("WEBKIT_DISABLE_DMABUF_RENDERER", "1") };
+    }
     let layouts = PathBuf::from(arg("--layouts").unwrap_or_else(|| "layouts".into()));
     let cache = arg("--cache").map(PathBuf::from).unwrap_or_else(|| std::env::temp_dir().join("dd-editor"));
     std::fs::create_dir_all(&layouts).ok();
@@ -141,6 +160,9 @@ fn main() {
         None => json!({ "layout": std::fs::read_to_string(&r).unwrap_or_default() }),
     });
     let out = arg("--out").map(PathBuf::from);
+    // 2.3.10: --font <ttf>: the game's wheel font, which the helper took from the player's install (never shipped); the
+    // page draws in it, so the editor shows the screen exactly as the wheel will
+    let font: Option<Vec<u8>> = arg("--font").and_then(|f| std::fs::read(f).ok()).filter(|b| b.len() > 12);
 
     let event_loop = EventLoopBuilder::<UserEvent>::with_user_event().build();
     let window = WindowBuilder::new()
@@ -155,7 +177,7 @@ fn main() {
         window.set_maximized(true);
     }
 
-    let init = format!("window.DD_APP = {};", json!({ "screens": screens(&layouts), "open": open, "render": render }));
+    let init = format!("window.DD_APP = {};", json!({ "screens": screens(&layouts), "open": open, "render": render, "gameFont": font.as_deref().map(b64_encode) }));
     let proxy = event_loop.create_proxy();
     let mut ctx = WebContext::new(Some(cache.join(if render.is_some() { "webview-render" } else { "webview" })));
     let webview = WebViewBuilder::new_with_web_context(&mut ctx)
@@ -174,9 +196,17 @@ fn main() {
         .with_document_title_changed_handler(move |t| {
             proxy.send_event(UserEvent::Title(t)).ok();
         })
-        .with_devtools(cfg!(debug_assertions))
-        .build(&window)
-        .expect("the editor page (is the WebView2 runtime installed?)");
+        .with_devtools(cfg!(debug_assertions));
+    // 2.3.8: on Linux the page is WebKitGTK, put into the window's GTK box (wry's way with tao there)
+    #[cfg(target_os = "linux")]
+    let webview = {
+        use tao::platform::unix::WindowExtUnix;
+        use wry::WebViewBuilderExtUnix;
+        webview.build_gtk(window.default_vbox().expect("the window's GTK box"))
+            .expect("the editor page (is WebKitGTK 4.1 installed? e.g. libwebkit2gtk-4.1-0)")
+    };
+    #[cfg(not(target_os = "linux"))]
+    let webview = webview.build(&window).expect("the editor page (is the WebView2 runtime installed?)");
 
     // the launcher page's Edit while the editor is open
     let proxy = event_loop.create_proxy();

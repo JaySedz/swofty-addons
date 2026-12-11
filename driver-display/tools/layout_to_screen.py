@@ -158,6 +158,18 @@ def convert(layout, sid, label):
             if k == 'alert':
                 alert = rect
                 continue
+            if k in ('tyres', 'wears') and e.get('textOnly'):  # 2.3.11: the number in its band's colour, no cell
+                sw = ('t' if k == 'tyres' else 'w') + e['corner'][-2:]
+                cols = ({'b': [60, 140, 255], 'g': [67, 202, 0], 'l': [160, 225, 40], 'y': [245, 220, 40], 'a': [250, 175, 30],
+                         'o': [245, 115, 30], 'r': [225, 40, 40], 'n': None} if k == 'tyres' else
+                        {'g': [67, 202, 0], 'a': [245, 175, 30], 'r': [225, 40, 40], 'n': None})
+                if e.get('plain'):  # its own colour
+                    values.append(value(sw, ('t_' if k == 'tyres' else 'w_') + e['corner'][-2:], '108' if k == 'tyres' else '100%',
+                                        x, y, w, h, 'centre', None if (not col or col == [255, 255, 255]) else col))
+                    continue
+                values.append(value(sw, ('t_' if k == 'tyres' else 'w_') + e['corner'][-2:], '108' if k == 'tyres' else '100%',
+                                    x, y, w, h, 'centre', None, switch=sw, colours=cols))
+                continue
             if k in ('tyres', 'wears'):
                 d.rectangle(rect, fill=0)
                 sw = ('t' if k == 'tyres' else 'w') + e['corner'][-2:]  # tfl / wfl
@@ -205,13 +217,18 @@ def convert(layout, sid, label):
                 continue
             if k == 'ers':  # deploy / harvest: the track, the deploy half lit while deploying, harvest while harvesting
                 d.rectangle(rect, fill=0)
-                boxes.append(dict(rect=rect, colour=[36, 36, 36], role='static'))
-                if h >= w:
-                    boxes.append(dict(rect=[x, y, x + w, y + h // 2], colour=[99, 224, 240], role='kdep'))
-                    boxes.append(dict(rect=[x, y + h // 2, x + w, y + h], colour=[166, 43, 64], role='khar'))
+                boxes.append(dict(rect=rect, colour=rgb(e.get('track')) or [36, 36, 36], role='static'))
+                # 2.3.11: its own colours, and one box for both (blue deploying, red harvesting) as an option
+                dc, hc = rgb(e.get('colour')) or [99, 224, 240], rgb(e.get('harvestColour')) or [166, 43, 64]
+                if e.get('oneBox'):
+                    boxes.append(dict(rect=rect, colour=dc, role='kdep'))
+                    boxes.append(dict(rect=rect, colour=hc, role='khar'))
+                elif h >= w:
+                    boxes.append(dict(rect=[x, y, x + w, y + h // 2], colour=dc, role='kdep'))
+                    boxes.append(dict(rect=[x, y + h // 2, x + w, y + h], colour=hc, role='khar'))
                 else:
-                    boxes.append(dict(rect=[x + w // 2, y, x + w, y + h], colour=[99, 224, 240], role='kdep'))
-                    boxes.append(dict(rect=[x, y, x + w // 2, y + h], colour=[166, 43, 64], role='khar'))
+                    boxes.append(dict(rect=[x + w // 2, y, x + w, y + h], colour=dc, role='kdep'))
+                    boxes.append(dict(rect=[x, y, x + w // 2, y + h], colour=hc, role='khar'))
                 continue
             if k == 'deploy':  # 2.2.10: the deployment left this lap: its track, the bar over it (the game's ers_deploy_left)
                 d.rectangle(rect, fill=0)
@@ -225,6 +242,14 @@ def convert(layout, sid, label):
                 labels.append(dict(text='STRAIGHT', x=x + w / 2, y=round(y + h / 2 + min(h * 0.55, 80) / 2),
                                    cap=round(min(h * 0.55, 80, (w - 16) / text_w('STRAIGHT', 1)) / GAME_H, 1),
                                    align='centre', colour='ink'))
+                continue
+            if k == 'pedals':  # 2.3.11: the throttle / brake light: its off colour, green on throttle, red on brake
+                d.rectangle(rect, fill=0)
+                b = dict(rect=rect, colour=rgb(e.get('colour')) or [67, 202, 0], role='pedal',
+                         off=rgb(e.get('track')) or [30, 30, 34], brake=rgb(e.get('brakeColour')) or [225, 40, 40])
+                if e.get('radius'):
+                    b['round'] = e['radius']
+                boxes.append(b)
                 continue
             if k == 'overtake':
                 d.rectangle(rect, fill=0)
@@ -242,6 +267,8 @@ def convert(layout, sid, label):
                 cell = (dict(role='lastsec', colour=[180, 71, 223]), 'fp_sec', 'S3')
             elif k == 'deltabox':
                 cell = (dict(role='delta', colour=[67, 202, 0]), 'fp_delta', '-0.213')
+            elif k == 'fuelbox':  # 2.3.11
+                cell = (dict(role='fuel', colour=rgb(e.get('colour')) or [67, 202, 0]), 'fuel', '+0.42')
             elif k == 'sectors':
                 n = e['corner'][-1]
                 cell = (dict(role=f'sector{n}', colour=[180, 71, 223]), f's{n}', '1:23.456')
@@ -267,10 +294,11 @@ def convert(layout, sid, label):
                 extra = {}
                 c = None if (not col or col == [255, 255, 255]) else col
                 dark = col is not None and max(col) < 40  # black text (on a yellow SC box): no green / red
-                if k in SIGN and not dark:
+                plain = bool(e.get('plain'))  # 2.3.11: its own colour only (no sign / compound colours)
+                if k in SIGN and not dark and not plain:
                     extra = dict(switch=SIGN[k][0], colours=SIGN[k][1])
                     c = None
-                if k == 'tyn':
+                if k == 'tyn' and not plain:
                     extra = dict(switch='ty', colours=TYRE)
                     c = None
                 if k == 'soc' and e.get('otBlue'):  # 2.0.2: blue in overtake (the plugin's tp<page>_otv_<b|n>)

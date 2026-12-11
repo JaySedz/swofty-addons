@@ -28,6 +28,9 @@ pub const SID: &str = "custom";
 const TPS_TAG: &str = "rd_tps_cust";
 const GAME_DIR: &str = "swofty/addons/sedz.driver-display/";
 const DEFAULT_SCREEN: &str = "classic";
+// 2.3.8: the Linux helper's page without a Linux Dash Editor in bin/
+const NO_LINUX_EDITOR: &str = "The Dash Editor isn't available on Linux yet. The ready-made screens and the settings work, \
+and a screen someone shares from the Dash Editor can still be imported here with Import layout.";
 
 struct Host {
     lines: Lines<StdinLock<'static>>,
@@ -325,6 +328,9 @@ impl App {
         if self.vanilla {
             notices.push(json!({ "text": "The vanilla profile takes no addons, so it keeps the game's wheel screen.", "tone": "warn" }));
         }
+        if self.tab == "editor" && !cfg!(windows) && !self.editor_exe().exists() {
+            notices.push(json!({ "text": NO_LINUX_EDITOR, "tone": "info" }));
+        }
         let last: Value = std::fs::read(self.cache_dir.join("last_build.json")).ok().and_then(|b| serde_json::from_slice(&b).ok()).unwrap_or(Value::Null);
         if let Some(err) = last["error"].as_str() {
             notices.push(json!({ "text": format!("Your screen couldn't be built at the last launch, so Classic was used: {err}"), "tone": "warn" }));
@@ -393,7 +399,35 @@ impl App {
         blocks
     }
 
-    fn launch_editor(&mut self, open: Option<&str>) -> Result<Value, String> {
+    /// 2.3.10: the game's wheel font (Formula1-TV-600 Bold) from the player's own install, kept in the cache folder
+    /// (gamefont.rs). Never shipped: every player's helper takes it from their game. None when it can't be read: the
+    /// build and the editor then fall back to Bahnschrift and Titillium as before.
+    fn game_font(&self, host: &mut Host) -> Option<PathBuf> {
+        let rel = crate::gamefont::ERP_REL;
+        let mut erps: Vec<PathBuf> = Vec::new();
+        if let Ok(Value::String(p)) = host.call("game_original", json!({ "rel": rel })) {
+            erps.push(PathBuf::from(p));
+        }
+        if let Ok(Value::String(d)) = host.call("game_dir", Value::Null) {
+            erps.push(PathBuf::from(d).join(rel));
+        }
+        let mut why = String::from("no game folder from the launcher");
+        for erp in erps.iter().filter(|p| p.is_file()) {
+            match crate::gamefont::cached(erp, &self.cache_dir) {
+                Ok(p) => return Some(p),
+                Err(e) => why = e,
+            }
+        }
+        eprintln!("[driver-display] the game's wheel font couldn't be read ({why}): using the stand-in fonts");
+        None
+    }
+
+    /// 2.3.8: bin/dd-editor.exe on Windows, bin/dd-editor on Linux
+    fn editor_exe(&self) -> PathBuf {
+        self.addon_dir.join("bin").join(if cfg!(windows) { "dd-editor.exe" } else { "dd-editor" })
+    }
+
+    fn launch_editor(&mut self, host: &mut Host, open: Option<&str>) -> Result<Value, String> {
         std::fs::create_dir_all(self.layouts_dir()).map_err(|e| e.to_string())?;
         if self.editor_open() {
             // the open editor watches this file: it comes to the front and opens that screen
@@ -401,14 +435,33 @@ impl App {
             std::fs::write(self.layouts_dir().join(".request"), req.to_string()).ok();
             return Ok(json!("none"));
         }
-        let exe = self.addon_dir.join("bin").join("dd-editor.exe");
+        let exe = self.editor_exe();
         if !exe.exists() {
+            if !cfg!(windows) {
+                return Err(NO_LINUX_EDITOR.into());
+            }
             return Err(format!("the Dash Editor is missing ({}): reinstall Driver Display", exe.display()));
+        }
+        // 2.3.8: an unpacked package's files aren't executable on Linux (the launcher sets it on the helper only)
+        #[cfg(unix)]
+        {
+            use std::os::unix::fs::PermissionsExt;
+            if let Ok(m) = std::fs::metadata(&exe) {
+                if m.permissions().mode() & 0o111 == 0 {
+                    let mut p = m.permissions();
+                    p.set_mode(p.mode() | 0o755);
+                    std::fs::set_permissions(&exe, p).ok();
+                }
+            }
         }
         let mut cmd = std::process::Command::new(&exe);
         cmd.arg("--layouts").arg(self.layouts_dir()).arg("--cache").arg(self.cache_dir.join("editor"));
         if let Some(id) = open {
             cmd.arg("--open").arg(id);
+        }
+        // 2.3.10: the editor draws in the game's own font (it shows exactly what the wheel will)
+        if let Some(f) = self.game_font(host) {
+            cmd.arg("--font").arg(f);
         }
         cmd.stdin(std::process::Stdio::null()).stdout(std::process::Stdio::null()).stderr(std::process::Stdio::null());
         self.editor = Some(cmd.spawn().map_err(|e| format!("could not start the Dash Editor: {e}"))?);
@@ -456,18 +509,19 @@ impl App {
                 std::fs::write(self.layouts_dir().join(format!("{id}.json")), serde_json::to_vec_pretty(&lay).unwrap()).map_err(|e| e.to_string())?;
                 added.push(lay["name"].as_str().unwrap_or("").to_owned());
             }
-            return Ok(json!({ "notice": format!("Imported {}. Open it in the Dash Editor and save it to give it a picture.", added.join(", ")) }));
+            let tail = if self.editor_exe().exists() { "Open it in the Dash Editor and save it to give it a picture." } else { "It's ready to use (without a picture here)." };
+            return Ok(json!({ "notice": format!("Imported {}. {tail}", added.join(", ")) }));
         }
         let Some(id) = ev["click"]["id"].as_str() else { return Ok(json!("none")) };
         if id == "open_editor" {
-            return self.launch_editor(None);
+            return self.launch_editor(host, None);
         }
         if id == "folder" {
             std::fs::create_dir_all(self.layouts_dir()).ok();
             return Ok(json!({ "open": self.layouts_dir() }));
         }
         if let Some(l) = id.strip_prefix("edit:") {
-            return self.launch_editor(Some(l));
+            return self.launch_editor(host, Some(l));
         }
         let mut cfg = self.config();
         if let Some(l) = id.strip_prefix("use:") {
@@ -591,6 +645,17 @@ impl App {
             .map_err(|e| e.to_string())?;
         let name = lay["name"].as_str().unwrap_or(id).to_owned();
         host.progress(0.05, "Converting your screen");
+        // 2.3.10: the game's own font, when it can be read: its widths for fitting, its letters for the label pictures
+        let game_font = self.game_font(host);
+        let mut text = match game_font.as_deref().map(TextDraw::game) {
+            Some(Ok(t)) => {
+                if let Some(m) = std::fs::read(game_font.as_deref().unwrap()).ok().and_then(|d| ab_glyph::FontVec::try_from_vec(d).ok()).as_ref().and_then(crate::gamefont::metrics) {
+                    convert::use_game_widths(m.widths);
+                }
+                t
+            }
+            _ => TextDraw::bahnschrift()?,
+        };
         let screen = convert::convert(&lay, SID, &name)?;
         host.progress(0.15, "Reading the game's wheel screen");
         let mut original = |rel: &str| -> Result<PathBuf, String> {
@@ -601,7 +666,6 @@ impl App {
         host.progress(0.4, "Building your screen");
         let pics = screen.pictures;
         let pic = |n: &str| pics.iter().find(|(k, _)| k == n).map(|(_, g)| g.clone()).ok_or(format!("no page picture {n}"));
-        let mut text = TextDraw::bahnschrift()?;
         let outp = format!("ui/{SID}");
         let built = build::build(&game, &screen.spec, &pic, SID, &outp, &mut text)?;
         host.progress(0.85, "Writing your screen");
