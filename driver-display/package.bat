@@ -20,6 +20,8 @@ copy /y helper\target\release\driver-display-helper.exe build\pkg\bin\ >nul
 rem 2.0.6: the Dash Editor in its own window (editor-app\, opened from the Driver Display page)
 if not exist editor-app\target\release\dd-editor.exe (echo the Dash Editor is missing: run cargo build --release in editor-app & exit /b 1)
 copy /y editor-app\target\release\dd-editor.exe build\pkg\bin\ >nul
+rem 2.3.15: the editor page beside it (dd-editor reads it from there, so editor-only changes need no new exe)
+copy /y editor\dash-editor.html build\pkg\bin\ >nul
 rem 2.0.7: the editor's built-in screen font (Titillium Web Bold) and its licence
 copy /y editor\fonts\OFL-TitilliumWeb.txt build\pkg\bin\ >nul
 rem 2.3.8: the Linux helper (cargo build --release --target x86_64-unknown-linux-musl in helper: a static binary, built

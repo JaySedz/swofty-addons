@@ -1,7 +1,9 @@
 //! Driver Display's Dash Editor in its own window (2.0.6).
 //!
 //! The Driver Display page in the launcher starts it (bin/dd-editor.exe --layouts <data_dir/layouts> --cache <dir>
-//! [--open <id>]). It shows editor/dash-editor.html (built in) in a WebView2 window; nothing is loaded from the web.
+//! [--open <id>]). It shows editor/dash-editor.html in a WebView2 window; nothing is loaded from the web.
+//! 2.3.15: the page is read from bin/dash-editor.html beside the exe (see page()), so editor-only changes ship without a
+//! new exe; the copy built in here is only the fallback.
 //! The page saves through window.ipc: the layout as <layouts>/<id>.json and a picture of its race page as <id>.png,
 //! which the launcher page lists in its Screen dropdown. While it runs it watches <layouts>/.request: the launcher
 //! page writes it when Edit is pressed on a screen while the editor is already open.
@@ -15,6 +17,7 @@ use tao::window::{Icon, WindowBuilder};
 use wry::http::{Response, header::CONTENT_TYPE};
 use wry::{WebContext, WebViewBuilder};
 
+/// The fallback page: the one built in (used when no page file is found beside the exe)
 const PAGE: &str = include_str!("../../editor/dash-editor.html");
 const ICON: &[u8] = include_bytes!("../../icon.png");
 
@@ -125,6 +128,25 @@ fn save(dir: &Path, msg: &Value) -> Result<Value, String> {
     Ok(json!({ "id": id, "name": name, "screens": screens(dir) }))
 }
 
+/// 2.3.15: the editor page. In order: --page <file>; dash-editor.html beside the exe (the package's bin/); editor/dash-editor.html
+/// up the exe's folders (the source tree, for editor-app/target/.../release while building); else the built-in copy. A
+/// file only counts when it looks like the editor page. The page and this app talk through window.DD_APP and window.ipc
+/// (save, close, rendered): a page that needs more than that still needs a new exe.
+fn page() -> (String, String) {
+    let ok = |p: &Path| std::fs::read_to_string(p).ok().filter(|t| t.contains("Driver Display Dash Editor") && t.contains("dd-layout-1"));
+    let mut tries: Vec<PathBuf> = arg("--page").map(PathBuf::from).into_iter().collect();
+    if let Some(dir) = std::env::current_exe().ok().and_then(|e| e.parent().map(Path::to_path_buf)) {
+        tries.push(dir.join("dash-editor.html"));
+        tries.extend(dir.ancestors().skip(1).take(5).map(|d| d.join("editor").join("dash-editor.html")));
+    }
+    for p in tries {
+        if let Some(t) = ok(&p) {
+            return (t, p.display().to_string());
+        }
+    }
+    (PAGE.to_owned(), "built in".to_owned())
+}
+
 fn icon() -> Option<Icon> {
     let dec = png::Decoder::new(ICON);
     let mut r = dec.read_info().ok()?;
@@ -163,6 +185,12 @@ fn main() {
     // 2.3.10: --font <ttf>: the game's wheel font, which the helper took from the player's install (never shipped); the
     // page draws in it, so the editor shows the screen exactly as the wheel will
     let font: Option<Vec<u8>> = arg("--font").and_then(|f| std::fs::read(f).ok()).filter(|b| b.len() > 12);
+    let (page, page_from) = page();
+    if std::env::args().any(|a| a == "--which-page") {
+        println!("{page_from}");
+        return;
+    }
+    let page: &'static [u8] = Box::leak(page.into_bytes().into_boxed_slice());
 
     let event_loop = EventLoopBuilder::<UserEvent>::with_user_event().build();
     let window = WindowBuilder::new()
@@ -183,7 +211,7 @@ fn main() {
     let webview = WebViewBuilder::new_with_web_context(&mut ctx)
         .with_initialization_script(&init)
         .with_custom_protocol("dd".into(), |_id, _req| {
-            Response::builder().header(CONTENT_TYPE, "text/html; charset=utf-8").body(std::borrow::Cow::Borrowed(PAGE.as_bytes())).unwrap()
+            Response::builder().header(CONTENT_TYPE, "text/html; charset=utf-8").body(std::borrow::Cow::Borrowed(page)).unwrap()
         })
         .with_url("dd://app/")
         .with_ipc_handler({

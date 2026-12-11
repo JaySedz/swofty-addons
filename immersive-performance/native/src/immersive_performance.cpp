@@ -87,19 +87,25 @@
 #include <swofty/lang.hpp>
 #include <swofty/storage.hpp>
 #include <swofty/mem.hpp>
+#include <swofty/my_team.hpp>
+
+#include "faults_table.hpp"
 
 SWOFTY_SETTING(std::string_view, development, "realistic"); // off, realistic, wild
 // regs (sometimes / every / off) is a db option since 0.2.12: Off keeps the game's own changes. The plugin reads it
 // back from the built database: rumour weekend 99 = sometimes, 98 = every season, anything else = the game's own.
 constexpr bool reroll_test = false;           // 1.0.1: testing switch removed from the settings;                    // a new roll at every session (testing)
 SWOFTY_SETTING(bool, real_regs, true);                       // 1.1.0: the real 2027-2030 car rules on the 2026 cars (1.0.5: + projected 2033, 2035)
+SWOFTY_SETTING(std::string_view, faulty, "realistic");     // 1.0.8: faulty upgrades: off, rare, realistic, often
+SWOFTY_SETTING(std::string_view, fault_cost, "medium");    // 1.0.9: how much a faulty part costs: low, medium, high, hardcore
+SWOFTY_SETTING(bool, auto_rnd, false);                       // 1.0.12: your team's R&D follows a development curve too
 SWOFTY_SETTING(bool, perf_log, true);                        // the season table and each team's R&D
 constexpr bool test_mercedes_worst = false;   // 1.0.1: testing switch removed from the settings;            // testing: Mercedes gets the worst car on the grid
 
 namespace {
 
 constexpr const char *kAddon = "sedz.immersive-performance";
-constexpr const char *kVersion = "1.0.7";
+constexpr const char *kVersion = "1.0.16";
 // a team at 0 on its curve has this share of each department's tree, at 1 the max: Realistic 15 .. 55 % (the stock cars'
 // own differences stay), Wild 5 .. 70 %
 constexpr double kMinShareR = 0.15, kMaxShareR = 0.55, kMinShareW = 0.05, kMaxShareW = 0.70;
@@ -119,11 +125,17 @@ const char *tier_name(Tier t)
 
 // A team's resources. Factory: the big budget teams. Works: manufacturer-backed, still building up. Independent:
 // customer teams and your own My Team team.
+// 1.0.14: your My Team team's resources follow its facilities: the average Team HQ Phase of Engineering, Personnel and
+// Corporate (1 independent, 2 works, 3 factory), read at each Team HQ visit; a new season's curve rolls with it.
+double g_mt_phase = 1;
+
 Tier tier_of(const std::string &team)
 {
+    if (team == "myteam")
+        return g_mt_phase >= 2.5 ? Tier::factory : g_mt_phase >= 1.5 ? Tier::works : Tier::independent;
     if (team == "mercedes" || team == "ferrari" || team == "redbull" || team == "mclaren")
         return Tier::factory;
-    if (team == "williams" || team == "haas" || team == "racingbulls" || team == "konnersport" || team == "myteam")
+    if (team == "williams" || team == "haas" || team == "racingbulls" || team == "konnersport")
         return Tier::independent;
     return Tier::works;
 }
@@ -385,6 +397,7 @@ void load_career(const std::string &id, bool my_team)
     g_season = -1;
     g_curves.clear();
     g_you = std::string(g_data["you"].as_string());
+    g_mt_phase = g_data["mt_phase"].as_double(1);
     g_round = int(g_data["last_round"].as_int(0));
     g_rounds = int(g_data["last_rounds"].as_int(0));
     int season = int(g_data["last_season"].as_int(0));
@@ -491,6 +504,140 @@ const Era *era_for(int year)
     return e;
 }
 
+// ---- 1.0.8: faulty upgrades ----------------------------------------------------------------------------------------
+// When a part is built (My Team: its development finishes; Driver Career: its research completes), it can turn out
+// faulty: the team's car (My Team: the car it's fitted to) gets a live penalty layer from the next session, while the
+// part still looks normal. After a session has run with it, the next Team HQ visit discloses it: the part is taken back
+// and marked "- FAULTY" in the R&D menu (the player's) and has to be built again; the penalty comes off when the new
+// version is built. The AI teams' faulty parts work the same; their steering builds them again. Data per career:
+// faults.<team>|<hash>|<car> = {team, key, hash, car (-1 every car of the team), name, kind, size, state ("hidden",
+// "fixing", "auto"), driven}; fdone.<team> = the built rows last seen ("hash|car").
+
+const faults_table::Part *part_of(std::string_view name)
+{
+    for (const auto &p : faults_table::kParts)
+        if (name == p.name)
+            return &p;
+    return nullptr;
+}
+
+double faulty_chance()
+{
+    std::string_view f = faulty;
+    return f == "rare" ? 0.05 : f == "often" ? 0.20 : f == "off" ? 0.0 : 0.10;
+}
+
+struct FaultFx {
+    const char *path;
+    bool add;    // add (kg) instead of scale
+    float value; // the factor, or kg
+};
+
+FaultFx fault_fx(int kind, int size)
+{
+    static const float pct[3] = {0.006f, 0.010f, 0.015f}, kg0[3] = {3, 5, 8};
+    size = std::clamp(size, 0, 2);
+    std::string_view c = fault_cost; // 1.0.9: Low = the base losses, Medium x2.5, High x4; 1.0.10: Hardcore x10
+    float m = c == "low" ? 1.0f : c == "high" ? 4.0f : c == "hardcore" ? 10.0f : 2.5f;
+    float p = pct[size] * m;
+    float kg[3] = {kg0[0] * m, kg0[1] * m, kg0[2] * m};
+    switch (kind) {
+    case faults_table::front_df:
+    case faults_table::rear_df:
+        return {"aero.lift_scale", false, 1 - p};
+    case faults_table::drag:
+        return {"aero.drag_scale", false, 1 + p};
+    case faults_table::drs:
+        return {"aero.drag_scale", false, 1 + p / 2};
+    case faults_table::power:
+        return {"engine.power_scale", false, 1 - p};
+    case faults_table::fuel:
+        return {"engine.power_scale", false, 1 - p / 2};
+    case faults_table::ers:
+        return {"ers.max_deploy_power", false, 1 - 2 * p};
+    default:
+        return {"chassis.ballast_kg", true, kg[size]};
+    }
+}
+
+// "about 1.0 % of rear downforce"
+std::string fault_effect(int kind, int size)
+{
+    FaultFx f = fault_fx(kind, size);
+    char b[96];
+    if (f.add) {
+        std::snprintf(b, sizeof b, "about %.0f kg of extra weight%s", f.value,
+                      kind == faults_table::balance ? " and a worse weight distribution" : "");
+        return b;
+    }
+    const char *what = kind == faults_table::front_df  ? "of front downforce"
+                       : kind == faults_table::rear_df ? "of rear downforce"
+                       : kind == faults_table::drag    ? "more drag"
+                       : kind == faults_table::drs     ? "more drag (a weaker DRS)"
+                       : kind == faults_table::power   ? "of engine power"
+                       : kind == faults_table::fuel    ? "of engine power (it runs leaner to save fuel)"
+                                                       : "of electrical deployment";
+    std::snprintf(b, sizeof b, "about %.1f %% %s", std::fabs(f.value - 1) * 100, what);
+    return b;
+}
+
+// Flow thread. The penalty layers of this car's faulty parts (all states: hidden, fixing, auto); marks them driven.
+void fault_layers(const swofty::cars::live::Car &car, uint32_t i, const std::string &team,
+                  std::vector<swofty::cars::live::Layer> &L)
+{
+    using swofty::cars::live::Cars;
+    using swofty::cars::live::Layer;
+    std::vector<std::pair<FaultFx, std::string>> fx;
+    // 1.0.16: My Team: you can drive either car, so a car's R&D tree is its seat, not who drives it: the team's car
+    // with the lower grid index is tree car 0 (the left car in R&D), the other tree car 1 (logged with the names)
+    int seat = 0;
+    if (team == "myteam")
+        for (uint32_t j = 0; j < kCars; ++j)
+            if (j != i && team_of(j) == "myteam") {
+                seat = i < j ? 0 : 1;
+                break;
+            }
+    {
+        std::lock_guard<std::mutex> lk(g_mu);
+        if (g_career.empty())
+            return;
+        bool mine = g_my_team ? team == "myteam" : !g_you.empty() && team == g_you;
+        if (mine && g_my_team) {
+            // the My Team drivers' names for the R&D text, by tree car
+            if (auto n = swofty::live::driver_name(i); n && !n->empty()) {
+                auto &d = g_data["mt_drivers"][seat ? "1" : "0"];
+                if (d.as_string() != *n) {
+                    d = *n;
+                    g_dirty = true;
+                    swofty::log("[immersive-performance] your team's R&D tree car %d is %s's car (grid car %u, %s)",
+                                seat, n->c_str(), i, car.is_ai() ? "AI" : "you");
+                }
+            }
+        }
+        auto *o = g_data["faults"].if_object();
+        if (!o)
+            return;
+        for (auto &[k, f] : *o) {
+            if (f["team"].as_string() != team || f["state"].as_string() != "hidden")
+                continue; // 1.0.11: a disclosed fault costs nothing (the old version is back on)
+            int c = int(f["car"].as_int(-1));
+            if (c >= 0 && mine && g_my_team && c != seat)
+                continue;
+            fx.push_back({fault_fx(int(f["kind"].as_int(0)), int(f["size"].as_int(0))), std::string(f["name"].as_string())});
+            if (!f["driven"].as_bool(false)) {
+                f["driven"] = true;
+                g_dirty = true;
+            }
+        }
+    }
+    for (const auto &[e, name] : fx) {
+        L.push_back(e.add ? Layer::add(Cars::car(car), e.path, e.value, 21) : Layer::scale(Cars::car(car), e.path, e.value, 21));
+        if (perf_log)
+            swofty::log("[immersive-performance] car %u (%s): faulty %s, %s %s %.3f%s", i, team.c_str(), name.c_str(), e.path,
+                        e.add ? "+" : "x", e.value, L.back().ok() ? "" : " (NOT APPLIED)");
+    }
+}
+
 void clear_car(uint32_t i)
 {
     g_layers[i].layers.clear(); // each Layer removes itself
@@ -554,6 +701,7 @@ bool apply_car(const swofty::cars::live::Car &car)
             swofty::log("[immersive-performance] car 0: not a 2026-spec car (deploy %.0f kW), the %d car rules are left off",
                         *base / 1000.f, year);
     }
+    fault_layers(car, i, team, g_layers[i].layers); // 1.0.8
     Swing s = swing();
     if (s == Swing::off)
         return true;
@@ -564,7 +712,7 @@ bool apply_car(const swofty::cars::live::Car &car)
         std::lock_guard<std::mutex> lk(g_mu);
         if (g_career.empty())
             return true;
-        if ((g_my_team && team == "myteam") || (!g_my_team && !g_you.empty() && team == g_you))
+        if (!auto_rnd && ((g_my_team && team == "myteam") || (!g_my_team && !g_you.empty() && team == g_you)))
             why = "your team: its R&D is yours, so its AI car keeps the stock grip";
         const Curve &c = curve_for(team);
         x = season_x();
@@ -706,7 +854,7 @@ struct Row {
 };
 
 // One team's rows for one car tree (car 0), by our department; shared engine rows left out.
-bool read_rows(int64_t team, std::vector<Row> rows[kDepts + 1], bool &develop_lifecycle)
+bool read_rows(int64_t team, std::vector<Row> rows[kDepts + 1], bool &develop_lifecycle, int car = -1)
 {
     auto text = rnd::upgrades(team);
     if (!text)
@@ -717,7 +865,7 @@ bool read_rows(int64_t team, std::vector<Row> rows[kDepts + 1], bool &develop_li
         rows[d].clear();
     if (const auto *arr = j["upgrades"].if_array())
         for (const auto &u : *arr) {
-            if (u["car"].as_int(0) != 0 || u["shared"].as_bool(false))
+            if (u["car"].as_int(0) != (car < 0 ? 0 : car) || u["shared"].as_bool(false))
                 continue;
             int d = dept_of(u["department"].as_string());
             if (d < 0)
@@ -735,13 +883,15 @@ struct Moved {
 // Move one team's tree towards its targets. exact: also remove extra upgrades with no slack (a season's start).
 // cap[d]: -1 free; -2 record the team's count now into cap[d] and hold it; >= 0 hold the department at that count (no
 // new upgrades; the game's own AI R&D taken back above it), from a regulation change's announcement to its reset.
-Moved steer_team(int64_t team, const double target[kDepts + 1], bool exact, std::string &line, int *cap)
+// car >= 0 (1.0.12, your My Team cars with Automatic R&D): that car's own tree; a part already researched for the other
+// car (pending development) only needs its build.
+Moved steer_team(int64_t team, const double target[kDepts + 1], bool exact, std::string &line, int *cap, int car = -1)
 {
     Moved m;
     std::vector<Row> rows[kDepts + 1];
     bool dev = false;
     for (int pass = 0; pass < 8; ++pass) {
-        if (!read_rows(team, rows, dev))
+        if (!read_rows(team, rows, dev, car))
             return m;
         bool any = false;
         for (int d = 0; d <= kDepts; ++d) {
@@ -749,7 +899,7 @@ Moved steer_team(int64_t team, const double target[kDepts + 1], bool exact, std:
             // factories stop the trees at about a third) the top teams stay apart instead of all hitting the lock.
             int total = int(rows[d].size()), have = 0, reach = 0;
             for (const auto &r : rows[d]) {
-                bool c = committed(r.state);
+                bool c = committed(r.state) && !(car >= 0 && r.state == "pending_development");
                 have += c;
                 reach += c || !r.locked;
             }
@@ -774,17 +924,22 @@ Moved steer_team(int64_t team, const double target[kDepts + 1], bool exact, std:
                 for (const auto &r : rows[d]) {
                     if (have >= want)
                         break;
-                    if (r.state != "available" || r.locked)
+                    bool researched = car >= 0 && r.state == "pending_development";
+                    if ((r.state != "available" && !researched) || r.locked)
                         continue;
-                    std::string q = up_request(team, r.hash);
-                    if (rnd::research(q) != SWOFTY_ASSET_OK) {
+                    std::string q = up_request(team, r.hash, car);
+                    if (!researched && rnd::research(q) != SWOFTY_ASSET_OK) {
                         ++m.refused;
                         continue;
                     }
                     if (dev) {
                         rnd::develop(q);
-                        rnd::fit(up_request(team, r.hash, 0));
-                        rnd::fit(up_request(team, r.hash, 1));
+                        if (car >= 0)
+                            rnd::fit(q);
+                        else {
+                            rnd::fit(up_request(team, r.hash, 0));
+                            rnd::fit(up_request(team, r.hash, 1));
+                        }
                     }
                     ++have;
                     ++m.added;
@@ -795,10 +950,22 @@ Moved steer_team(int64_t team, const double target[kDepts + 1], bool exact, std:
                 for (auto it = rows[d].rbegin(); it != rows[d].rend() && have > want; ++it) {
                     if (!committed(it->state))
                         continue;
-                    int r = it->state == "completed" ? rnd::reset(up_request(team, it->hash))
-                                                     : rnd::cancel(up_request(team, it->hash));
-                    if (r == SWOFTY_ASSET_OK && it->state != "completed")
-                        rnd::reset(up_request(team, it->hash));
+                    if (car >= 0 && it->state == "pending_development")
+                        continue; // not on this car
+                    auto take_back = [&](int c) {
+                        std::string q = up_request(team, it->hash, c);
+                        int r = it->state == "completed" ? rnd::reset(q) : rnd::cancel(q);
+                        if (r == SWOFTY_ASSET_OK && it->state != "completed")
+                            rnd::reset(q);
+                        return r;
+                    };
+                    int r = take_back(car);
+                    if (r != SWOFTY_ASSET_OK && car < 0) {
+                        // 1.0.14: My Team AI teams: a part on both cars is taken back one car at a time
+                        int r0 = take_back(0), r1 = take_back(1);
+                        if (r0 == SWOFTY_ASSET_OK || r1 == SWOFTY_ASSET_OK)
+                            r = SWOFTY_ASSET_OK;
+                    }
                     if (r != SWOFTY_ASSET_OK) {
                         ++m.refused;
                         continue;
@@ -1623,6 +1790,292 @@ int reg_marked_now()
                : 0;
 }
 
+// ---- 1.0.8: faulty upgrades, the R&D side -------------------------------------------------------------------------
+
+std::map<std::string, std::string> g_fault_lang; // the part texts set now: key -> text
+
+// The game's own name of a part (lng_rnd_<name>), read before any override of ours.
+std::string part_title(const std::string &name)
+{
+    std::string k = "lng_rnd_" + name;
+    auto it = g_lang_orig.find(k);
+    if (it == g_lang_orig.end()) {
+        std::string o;
+        if (swofty::lang::available() && !g_fault_lang.count(k))
+            if (auto t = swofty::lang::text(k))
+                o = *t;
+        it = g_lang_orig.emplace(k, o).first;
+    }
+    return it->second.empty() ? name : it->second;
+}
+
+// g_mu NOT held. The player's disclosed faulty parts: "<part> - FAULTY" and a description in the R&D menu.
+void fault_mark()
+{
+    if (!swofty::lang::available())
+        return;
+    struct P {
+        int kind = 0, size = 0;
+        bool fixing = false;
+        std::vector<int> cars;
+    };
+    std::map<std::string, P> parts;
+    std::string drv[2];
+    bool mt = false;
+    {
+        std::lock_guard<std::mutex> lk(g_mu);
+        if (!g_career.empty()) {
+            mt = g_my_team;
+            std::string mine = g_my_team ? "myteam" : g_you;
+            drv[0] = std::string(std::as_const(g_data)["mt_drivers"]["0"].as_string());
+            drv[1] = std::string(std::as_const(g_data)["mt_drivers"]["1"].as_string());
+            if (const auto *o = std::as_const(g_data)["faults"].if_object())
+                for (const auto &[k, f] : *o) {
+                    if (mine.empty() || f["team"].as_string() != mine || f["state"].as_string() == "hidden")
+                        continue;
+                    P &p = parts[std::string(f["name"].as_string())];
+                    p.kind = int(f["kind"].as_int(0));
+                    p.size = int(f["size"].as_int(0));
+                    p.fixing |= f["state"].as_string() == "fixing";
+                    p.cars.push_back(int(f["car"].as_int(-1)));
+                }
+        }
+    }
+    std::map<std::string, std::string> want;
+    for (const auto &[name, p] : parts) {
+        std::string k = "lng_rnd_" + name;
+        want[k] = part_title(name) + " - FAULTY";
+        std::string d = "Not working as expected: it was costing " + fault_effect(p.kind, p.size) +
+                        ". The old version is back on the car. ";
+        d += auto_rnd ? "Automatic R&D will make it again."
+             : mt     ? "Build it again (the research is kept) to get the upgrade."
+                      : "Research it again to get the upgrade.";
+        if (mt) {
+            std::string who;
+            for (int c : p.cars) {
+                std::string n = c >= 0 && c <= 1 && !drv[c].empty() ? drv[c] : c == 0 ? "the first car" : "the second car";
+                if (who.find(n) == std::string::npos)
+                    who += (who.empty() ? "" : " and ") + n;
+            }
+            if (!who.empty())
+                d += " Installed on " + who + ".";
+        }
+        want[k + "_description"] = d;
+    }
+    if (want == g_fault_lang)
+        return;
+    for (const auto &[k, v] : g_fault_lang)
+        if (!want.count(k))
+            swofty::lang::clear(k);
+    for (const auto &[k, v] : want) {
+        auto it = g_fault_lang.find(k);
+        if (it == g_fault_lang.end() || it->second != v)
+            swofty::lang::set(k, v);
+    }
+    swofty::log("[immersive-performance] R&D faulty-part texts: %zu part(s) marked FAULTY", parts.size());
+    g_fault_lang = std::move(want);
+}
+
+// Each team's built parts since the last visit: roll the new ones; disclose faults that have run in a session (taken
+// back to be built again); end faults whose part is built again. baseline: only record what's built (season start, a
+// regulation reset). reg_now: this visit's regulation-reset departments (their faults end).
+void fault_pass(const json::Array &teams, bool my_team, bool baseline, int reg_now)
+{
+    double chance = faulty_chance();
+    int rolled = 0, made = 0, disclosed = 0, fixed = 0;
+    std::string pop_bad; // 1.0.13: no popup when a part is fixed (it comes weeks after the fault)
+    for (const auto &t : teams) {
+        int64_t key = t["team"].as_int(0), stat = t["team_stat"].as_int(-1);
+        bool player = t["player"].as_bool(false);
+        bool per_car = player && my_team; // My Team: your two cars have their own trees
+        auto n = g_team_names.find(stat);
+        std::string team = per_car ? "myteam" : n != g_team_names.end() ? n->second : "";
+        if (team.empty())
+            continue;
+        auto text = rnd::upgrades(key);
+        if (!text)
+            continue;
+        json::Value j = json::parse(*text);
+        std::map<std::string, json::Value> rows; // "hash|car"
+        std::vector<std::string> built;
+        std::map<std::string, bool> rush_seen;
+        if (const auto *arr = j["upgrades"].if_array())
+            for (const auto &u : *arr) {
+                int car = int(u["car"].as_int(0));
+                if (u["shared"].as_bool(false) || (!per_car && car != 0))
+                    continue;
+                std::string id = std::to_string(u["upgrade"].as_int(0)) + "|" + std::to_string(car);
+                std::string st(u["state"].as_string());
+                if (finished(st))
+                    built.push_back(id);
+                if (player && (st == "in_progress" || st == "in_development") && u.contains("end_day")) {
+                    double want = double((st == "in_development" ? u["develop_days"] : u["days"]).as_int(0));
+                    double took = double(u["end_day"].as_int(0) - u["start_day"].as_int(0));
+                    if (want > 0)
+                        rush_seen[id] = took < want * 0.8; // a rushed build is quicker than the standard time
+                }
+                rows[id] = u;
+            }
+        std::vector<std::pair<std::string, json::Value>> mine;
+        std::vector<std::string> before;
+        bool have_prev;
+        {
+            std::lock_guard<std::mutex> lk(g_mu);
+            for (const auto &[id, r] : rush_seen)
+                g_data["rush"][id] = r;
+            if (const auto *o = std::as_const(g_data)["faults"].if_object())
+                for (const auto &[k, f] : *o)
+                    if (f["team"].as_string() == team)
+                        mine.push_back({k, f});
+            const auto &prev = std::as_const(g_data)["fdone"][team];
+            have_prev = prev.is_array();
+            if (const auto *a = prev.if_array())
+                for (const auto &e : *a)
+                    before.push_back(std::string(e.as_string()));
+        }
+        std::vector<std::string> gone, just_fixed;
+        std::vector<std::pair<std::string, json::Value>> keep;
+        for (auto &[k, f] : mine) {
+            int car = int(f["car"].as_int(-1));
+            std::string id = std::to_string(f["hash"].as_int(0)) + "|" + std::to_string(car < 0 ? 0 : car);
+            std::string state(f["state"].as_string()), name(f["name"].as_string());
+            auto r = rows.find(id);
+            int dept = r != rows.end() ? dept_of(r->second["department"].as_string()) : -1;
+            bool is_built = std::find(built.begin(), built.end(), id) != built.end();
+            std::string title = player ? part_title(name) : name;
+            std::string effect = fault_effect(int(f["kind"].as_int(0)), int(f["size"].as_int(0)));
+            if (reg_now && dept >= 0 && (reg_now & (1 << dept))) {
+                gone.push_back(k);
+                swofty::log("[immersive-performance] faulty part %s (%s): ended by the regulation reset", name.c_str(), team.c_str());
+            } else if (state == "hidden") {
+                if (r == rows.end() || !committed(r->second["state"].as_string())) {
+                    gone.push_back(k); // the part was taken back (steering): nothing left to be faulty
+                    continue;
+                }
+                if (!f["driven"].as_bool(false))
+                    continue;
+                // 1.0.11: the old version goes back on the car, so the loss ends here; the part is taken back to be
+                // built again (My Team: its research kept, only the build to redo; the fault is in the build)
+                std::string q = up_request(key, f["hash"].as_int(0), per_car ? car : -1);
+                int rr = rnd::reset(q);
+                bool kept_research = false;
+                if (rr == SWOFTY_ASSET_OK && per_car)
+                    kept_research = rnd::research(q) == SWOFTY_ASSET_OK; // instant, no RP: back to "to be built"
+                f["state"] = "fixing";
+                f["driven"] = false;
+                if (rr == SWOFTY_ASSET_OK)
+                    keep.push_back({k, f});
+                else
+                    gone.push_back(k); // can't be taken back: the team fixes it in place, the loss ends all the same
+                ++disclosed;
+                swofty::log("[immersive-performance] faulty part disclosed: %s (%s%s), was costing %s; loss removed, %s",
+                            name.c_str(), team.c_str(), player ? ", yours" : "", effect.c_str(),
+                            rr != SWOFTY_ASSET_OK ? "could not be taken back (fixed in place)"
+                            : per_car          ? (kept_research ? "taken back to be built again (research kept)"
+                                                                : "taken back (research could not be kept)")
+                                               : "taken back to be researched again");
+                if (rr != SWOFTY_ASSET_OK || (per_car && !kept_research)) {
+                    auto why = rnd::last();
+                    swofty::log("[immersive-performance]   refused: %s", why ? why->substr(0, 300).c_str() : "(no reason given)");
+                }
+                if (player) {
+                    std::string who;
+                    if (per_car) {
+                        std::lock_guard<std::mutex> lk(g_mu);
+                        std::string d(std::as_const(g_data)["mt_drivers"][car == 1 ? "1" : "0"].as_string());
+                        who = d.empty() ? (car == 1 ? " on the second car" : " on the first car") : " on " + d + "'s car";
+                    }
+                    pop_bad += (pop_bad.empty() ? "" : "\n\n") + std::string("Data from the last race weekend shows the new ") +
+                               title + who + " wasn't working as expected: it was costing " + effect + ". " +
+                               (rr != SWOFTY_ASSET_OK
+                                    ? "The team has corrected it: the loss is gone."
+                                : auto_rnd ? "The old version is back on the car, so the loss is gone. Automatic R&D "
+                                             "will make the part again."
+                                : per_car ? "The old version is back on the car, so the loss is gone. The part is marked "
+                                            "FAULTY in the R&D menu: build it again (the research is kept) to get the "
+                                            "upgrade."
+                                          : "The old version is back on the car, so the loss is gone. The part is marked "
+                                            "FAULTY in the R&D menu: research it again to get the upgrade.");
+                }
+            } else if ((state == "fixing" && is_built) || state == "auto") {
+                gone.push_back(k);
+                just_fixed.push_back(id);
+                ++fixed;
+                swofty::log("[immersive-performance] faulty part fixed: %s (%s%s)", name.c_str(), team.c_str(), player ? ", yours" : "");
+            }
+        }
+        std::vector<std::pair<std::string, json::Value>> fresh;
+        if (have_prev && !baseline && chance > 0) {
+            for (const auto &id : built) {
+                if (std::find(before.begin(), before.end(), id) != before.end() ||
+                    std::find(just_fixed.begin(), just_fixed.end(), id) != just_fixed.end())
+                    continue;
+                const auto &u = rows[id];
+                const auto *part = part_of(u["name"].as_string());
+                if (!part)
+                    continue; // brakes, tyre wear, durability: no penalty to give
+                std::string fk = team + "|" + id;
+                bool exists = false;
+                for (const auto &[k, f] : mine)
+                    exists |= k == fk;
+                if (exists)
+                    continue;
+                bool rushed = false;
+                {
+                    std::lock_guard<std::mutex> lk(g_mu);
+                    rushed = std::as_const(g_data)["rush"][id].as_bool(false);
+                }
+                double p = chance * (rushed ? 2.5 : 1.0);
+                ++rolled;
+                if (uniform() >= p)
+                    continue;
+                ++made;
+                auto f = json::Value::object();
+                f["team"] = team;
+                f["key"] = key;
+                f["hash"] = u["upgrade"].as_int(0);
+                f["car"] = int64_t(per_car ? u["car"].as_int(0) : -1);
+                f["name"] = std::string(part->name);
+                f["kind"] = int64_t(part->kind);
+                f["size"] = int64_t(part->size);
+                f["state"] = "hidden";
+                f["driven"] = false;
+                fresh.push_back({fk, f});
+                swofty::log("[immersive-performance] faulty part built: %s (%s%s%s), costing %s; hidden until it has run in "
+                            "a session",
+                            part->name, team.c_str(), player ? ", yours" : "", rushed ? ", rushed" : "",
+                            fault_effect(part->kind, part->size).c_str());
+            }
+        }
+        std::lock_guard<std::mutex> lk(g_mu);
+        auto &fo = g_data["faults"];
+        if (!fo.is_object())
+            fo = json::Value::object();
+        for (const auto &k : gone)
+            fo.if_object()->erase(k);
+        for (auto &[k, f] : keep)
+            fo[k] = f;
+        for (auto &[k, f] : fresh)
+            fo[k] = f;
+        auto a = json::Value::array();
+        for (const auto &id : built)
+            a.push_back(id);
+        g_data["fdone"][team] = a;
+        if (auto *ro = g_data["rush"].if_object())
+            for (const auto &id : built)
+                ro->erase(id);
+        g_dirty = true;
+    }
+    if (rolled || disclosed || fixed)
+        swofty::log("[immersive-performance] faulty parts: %d new part(s) rolled (%.0f %% chance, x2.5 rushed), %d faulty, "
+                    "%d disclosed, %d fixed",
+                    rolled, chance * 100, made, disclosed, fixed);
+    if (!pop_bad.empty()) {
+        auto pr = swofty::popup::show("FAULTY PART", pop_bad);
+        swofty::log("[immersive-performance] faulty part popup: %s", swofty::popup::name(pr));
+    }
+}
+
 void steer_all()
 {
     reg_system(regs_mode() != "off"); // 1.0.1: the game's own regulation system off with the addon's changes
@@ -1635,7 +2088,12 @@ void steer_all()
                 std::lock_guard<std::mutex> lk(g_mu);
                 mt = g_my_team;
             }
-            log_rnd_states(json::parse(*tx), g_team_names, mt);
+            json::Value tj = json::parse(*tx);
+            log_rnd_states(tj, g_team_names, mt);
+            if (const auto *ta = tj["teams"].if_array())
+                fault_pass(*ta, mt, false, 0); // 1.0.8
+            fault_mark();
+            g_need_all.store(true);
         }
         return;
     }
@@ -1663,6 +2121,69 @@ void steer_all()
         first_visit = !std::as_const(g_data)["seasons"][season_key]["set"].as_bool(false);
     }
     log_rnd_states(j, g_team_names, my_team); // before any change: what the game did since the last visit
+    if (my_team && perf_log) {
+        // 1.0.15: the parts built on each of your cars, to check which tree car is yours (car 0 is assumed yours)
+        for (const auto &t : *teams) {
+            if (!t["player"].as_bool(false))
+                continue;
+            auto text = rnd::upgrades(t["team"].as_int(0));
+            if (!text)
+                break;
+            json::Value uj = json::parse(*text);
+            std::string list[2];
+            int count[2] = {0, 0};
+            if (const auto *arr = uj["upgrades"].if_array())
+                for (const auto &u : *arr) {
+                    int c = int(u["car"].as_int(0));
+                    if (c < 0 || c > 1 || u["shared"].as_bool(false) || !finished(u["state"].as_string()))
+                        continue;
+                    std::string name(u["name"].as_string());
+                    list[c] += (list[c].empty() ? "" : ", ") + part_title(name) + " (" + name + ")";
+                    ++count[c];
+                }
+            std::string dn[2];
+            {
+                std::lock_guard<std::mutex> lk(g_mu);
+                for (int c = 0; c < 2; ++c) {
+                    dn[c] = std::string(std::as_const(g_data)["mt_drivers"][c ? "1" : "0"].as_string());
+                    if (dn[c].empty())
+                        dn[c] = "driver not seen yet";
+                }
+            }
+            swofty::log("[immersive-performance] your cars' parts: car 0 (%s, %d): %s | car 1 (%s, %d): %s",
+                        dn[0].c_str(), count[0], list[0].empty() ? "none" : list[0].c_str(), dn[1].c_str(), count[1],
+                        list[1].empty() ? "none" : list[1].c_str());
+            break;
+        }
+    }
+    if (my_team) {
+        // 1.0.14: your team's facilities set its resources (the tier its next curve rolls with)
+        if (auto fx = swofty::career::my_team::facilities()) {
+            json::Value fj = json::parse(*fx);
+            if (const auto *ta = fj["teams"].if_array())
+                for (const auto &t : *ta) {
+                    if (!t["player"].as_bool(false))
+                        continue;
+                    const auto &ph = t["phases"];
+                    int e = int(ph["engineering"].as_int(1)), p = int(ph["personnel"].as_int(1)),
+                        c = int(ph["corporate"].as_int(1));
+                    double avg = (e + p + c) / 3.0;
+                    std::lock_guard<std::mutex> lk(g_mu);
+                    if (avg != g_mt_phase || !g_data["mt_phase"].is_number()) {
+                        g_mt_phase = avg;
+                        g_data["mt_phase"] = avg;
+                        g_dirty = true;
+                    }
+                    swofty::log("[immersive-performance] your facilities: Engineering Phase %d, Personnel %d, Corporate "
+                                "%d (average %.2f): your team rolls as %s",
+                                e, p, c, avg, tier_name(tier_of("myteam")));
+                    break;
+                }
+        } else
+            swofty::log("[immersive-performance] your facilities could not be read (launcher without My Team "
+                        "facilities): your team rolls as %s",
+                        tier_name(tier_of("myteam")));
+    }
     bool own_regs = regs_mode() != "off";
     if (own_regs) {
         // 1.0.1: undo the game's own regulation change (older careers keep the game's schedule in their save)
@@ -1808,9 +2329,12 @@ void steer_all()
                 g_dirty = true;
                 g_need_all.store(true);
             }
-            if (perf_log)
-                swofty::log("[immersive-performance] R&D %-12s (yours): left to you", team.c_str());
-            continue; // the player's team: only regulation changes touch its R&D
+            if (!auto_rnd) {
+                if (perf_log)
+                    swofty::log("[immersive-performance] R&D %-12s (yours): left to you", team.c_str());
+                continue; // the player's team: only regulation changes touch its R&D
+            }
+            // 1.0.12 Automatic R&D: your team follows its own development curve like the AI teams
         }
         double target[kDepts + 1];
         double comp = comp_of(team);
@@ -1841,7 +2365,19 @@ void steer_all()
                     record |= cap[d] == -2;
                 }
         }
-        Moved m = steer_team(key, target, first_visit, line, reg_held ? cap : nullptr);
+        Moved m;
+        if (player && my_team) {
+            // your two cars have their own trees: the same target on each
+            for (int car = 0; car < 2; ++car) {
+                std::string l;
+                Moved mc = steer_team(key, target, first_visit, l, reg_held ? cap : nullptr, car);
+                line += (car ? " | car 1:" : " car 0:") + l;
+                m.added += mc.added;
+                m.removed += mc.removed;
+                m.refused += mc.refused;
+            }
+        } else
+            m = steer_team(key, target, first_visit, line, reg_held ? cap : nullptr);
         if (record) {
             std::lock_guard<std::mutex> lk(g_mu);
             auto a = json::Value::array();
@@ -1920,6 +2456,8 @@ void steer_all()
         }
         reg_mark(m);
     }
+    fault_pass(*teams, my_team, first_visit || reg_apply, reg_apply ? reg_now : 0); // 1.0.8
+    fault_mark();
     if (own_regs) {
         // 1.0.1: every team's finished upgrades after this visit's changes, for undoing the game's own regulation change
         auto all = json::Value::object();
@@ -2082,6 +2620,7 @@ void frame(double dt, void *)
                 m = reg_marked_now();
             }
             reg_mark(m); // 0.2.14: also when the season rolls over (the marker belongs to the season before)
+            fault_mark(); // 1.0.8
         }
         season_start_check(step);
         g_reg_clock += step;

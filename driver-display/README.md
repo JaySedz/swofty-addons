@@ -9,7 +9,7 @@ calls to Windows' `sendto`. **It passes the game's own packets through unchanged
 sends and receives nothing of its own, so SimHub and other telemetry apps keep receiving everything. The source
 is linked in the addon's repository field. See "Reading the game's UDP packets" below.
 
-**Status: 2.3.14.** Tested on the Steam copy of the game. The EA app copy gets live
+**Status: 2.3.15.** Tested on the Steam copy of the game. The EA app copy gets live
 race data from launcher 1.10.40 and the telemetry feed from 1.10.41, the data the dash was missing there, and the
 one game function the dash hooks (the wheel LEDs) is bound on the EA build too; it hasn't been tested on EA yet
 (reports welcome: the log's "[driver-display] udp tap" and "rev lights" lines say what it found). Turn off Wheel Dash (`ross.wheel-dash`) and Wheel OSD (`ashton.wheel-osd`) while using it:
@@ -59,6 +59,8 @@ is on the page.
   **2.3.13:** the Dash Editor's "Screen parts" estimate is measured from real builds (it counted 2-3x too many:
   the Ferrari 2026 starter showed over 2,400 and builds to 1,163 of the 2,450 limit). **2.3.14:** the "Coloured text" count matches real builds too (it counted the
   screen's shared alert and pop-up texts twice: the Red Bull 2026 starter showed 74 and builds 59).
+  **2.3.15:** the Dash Editor reads its page from `bin/dash-editor.html` (built-in copy as fallback), so later editor and
+  starter changes ship without new executables. Only `dd-editor.exe` and `dd-editor` changed; the DLL and helpers are 2.3.14's.
 - **Settings**: page button, delta reference, shift lights, side lights, tyre wear colours, Ferrari wheel screen fix,
   debug log, and (2.3.1) Popups: a switch for every pop-up and alert (start lights, flags, safety car, pit limiter,
   penalties, warnings, setting changes, final lap, chequered flag, DNF, pit stop problems, Spool Up's turbo screens
