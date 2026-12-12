@@ -1,6 +1,6 @@
 # Immersive Performance
 
-By Sedz. A Swofty addon for F1 25 (Steam, Swofty Launcher 1.10.41 or later). Version 1.0.16.
+By Sedz. A Swofty addon for F1 25 (Steam, Swofty Launcher 1.10.41 or later). Version 1.0.19.
 
 In the stock game the backmarkers stay backmarkers for your whole career and the top teams stay on top. With Immersive Performance every career season is different, and the order changes during a season too.
 
@@ -41,7 +41,7 @@ The curves move each team's own R&D upgrades, so the game's R&D screens, the tea
 
 - **At a season's first visit to Team HQ** every team's R&D is set to its starting pace: each department (aero, chassis, powertrain, durability) gets a share of its upgrade tree, from 5 % for a team at the bottom of its curve to 70 % at the top. Upgrades a team has beyond that are taken back.
 - **At every later visit** each team is moved towards where its curve is at the current round: a developing team gets new upgrades, and a team that has peaked stops gaining while the others catch up. The game's own AI R&D still runs; a team more than two upgrades past its curve has the newest ones taken back.
-- **Your own team is left to you**, in Driver Career and My Team: the addon never gives your team upgrades or takes them away. Only a regulation change resets your parts, the same as everyone else's. Your AI team-mate keeps the stock grip.
+- **Your own team is left to you by default**, in Driver Career and My Team: the addon doesn't give your team upgrades or take them away, with three exceptions: a regulation change resets your parts the same as everyone else's, a faulty part is taken back after its race weekend (see Faulty upgrades), and with **Automatic R&D** on your team follows its own curve (below). Your AI team-mate keeps the stock grip.
 - **Automatic R&D** (off by default) puts your team on a development curve too: it rolls one like the AI teams (your My Team team as an independent), and your upgrades are added and taken away for you at each Team HQ visit, with no Resource Points spent. In My Team both of your cars get the same share. Your AI team-mate's grip then follows the curve too. Turning it on mid-season moves your team straight to its curve, which can take upgrades away.
 - **Engine upgrades shared with an engine supplier's other teams** are left alone, so one team's roll doesn't change its customers.
 - **Wild: the stock cars are evened out.** The game's cars aren't equal before any upgrades (Mercedes' is the strongest). In Wild, after each race weekend the addon compares every team's fastest AI lap in each session with the R&D level it gave that team, and learns a correction: a team faster than its level says gets fewer upgrades, a slower one more. The corrections are kept in `calibration.json` in the addon's storage folder for every career. Realistic leaves the stock cars as they are.
@@ -72,9 +72,9 @@ Real teams sometimes bring an upgrade that makes the car slower. With **Faulty u
 - To get the upgrade, make it again: in My Team build it again (the research is kept, since the fault was in the build); in Driver Career research it again. A rebuilt part is never faulty. If the game won't take the part back, the team corrects it in place.
 - AI teams' faulty parts work the same way, and their R&D builds them again. A regulation reset of the part's department ends its fault.
 
-What a faulty part costs depends on its stat and size (minor, major, ultimate) and the **Downgrade cost** setting. The table shows **Low**; **Medium** (the default) is 2.5 times these losses, **High** 4 times and **Hardcore** 10 times (for example a major rear-downforce part: 1.0 % on Low, 2.5 % on Medium, 4 % on High, 10 % on Hardcore, which cripples the car for that race weekend):
+What a faulty part costs depends on its stat and size (minor, major, ultimate) and the **Downgrade cost** setting. The table shows the base losses: **Low** is 2.5 times these, **Medium** (the default) 4 times, **High** 10 times and **Hardcore** 20 times (for example a major rear-downforce part: 2.5 % on Low, 4 % on Medium, 10 % on High, 20 % on Hardcore, which cripples the car for that race weekend):
 
-| Part type | Loss |
+| Part type | Base loss (minor / major / ultimate) |
 |---|---|
 | Front or rear downforce | 0.6 / 1.0 / 1.5 % downforce |
 | Drag | 0.6 / 1.0 / 1.5 % more drag |
@@ -119,7 +119,7 @@ The 2025 cars keep their own rules; only the regulation-reset timeline applies t
 | Season development | Realistic | Realistic, Wild or Off |
 | Regulation changes | Sometimes | Sometimes (about every other season), Every season, or Off (base game: the game's own regulation changes and part adapting). A change applies at the next launch (the profile rebuilds) |
 | Faulty upgrades | Realistic | Rare (5 %), Realistic (10 %), Often (20 %) or Off: built parts that turn out to make the car slower (see above) |
-| Downgrade cost | Medium | Low, Medium (2.5x), High (4x) or Hardcore (10x): how much a faulty part costs (see above) |
+| Downgrade cost | Medium | Low (2.5x), Medium (4x), High (10x) or Hardcore (20x) the base losses: how much a faulty part costs (see above) |
 | Real World Regulations | On | the real 2027, 2028 and 2030 car rules and reset timeline, then the projected 2033 and 2035 steps (see above) |
 | Automatic R&D | Off | your team's R&D follows a development curve like the AI teams (see above) |
 | Detailed logging | On | the season's pace order and each car's changes |
@@ -128,7 +128,7 @@ The 2025 cars keep their own rules; only the regulation-reset timeline applies t
 
 Every line in `swofty/loader.log` starts with `[immersive-performance]`:
 
-1. `loaded 1.0.16` and `Team HQ event on; career R&D library found`.
+1. `loaded 1.0.19` and `Team HQ event on; career R&D library found`.
 2. `career ... loaded`, then at Team HQ `N team rows read from the game database`.
 3. One line per team: `R&D williams: engine 0->12/31 aero 0->9/24 ... | +40 -0, 0 refused`. The numbers are upgrades before -> target / in the tree. In My Team the AI teams' facilities unlock only part of each tree, so the share is of the unlocked part: `aero 3->6/8(of 25)` means 8 of the 25 upgrades are unlocked.
 4. `R&D set for the season's start: N upgrade(s) moved across 11 teams` and the season table with each team's pace now. From the second season, a team's start shows `(last year 0.95, roll 0.16)`.

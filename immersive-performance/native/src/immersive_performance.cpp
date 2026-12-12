@@ -105,7 +105,7 @@ constexpr bool test_mercedes_worst = false;   // 1.0.1: testing switch removed f
 namespace {
 
 constexpr const char *kAddon = "sedz.immersive-performance";
-constexpr const char *kVersion = "1.0.16";
+constexpr const char *kVersion = "1.0.19";
 // a team at 0 on its curve has this share of each department's tree, at 1 the max: Realistic 15 .. 55 % (the stock cars'
 // own differences stay), Wild 5 .. 70 %
 constexpr double kMinShareR = 0.15, kMaxShareR = 0.55, kMinShareW = 0.05, kMaxShareW = 0.70;
@@ -537,8 +537,8 @@ FaultFx fault_fx(int kind, int size)
 {
     static const float pct[3] = {0.006f, 0.010f, 0.015f}, kg0[3] = {3, 5, 8};
     size = std::clamp(size, 0, 2);
-    std::string_view c = fault_cost; // 1.0.9: Low = the base losses, Medium x2.5, High x4; 1.0.10: Hardcore x10
-    float m = c == "low" ? 1.0f : c == "high" ? 4.0f : c == "hardcore" ? 10.0f : 2.5f;
+    std::string_view c = fault_cost; // 1.0.18: a step up from 1.0.10: Low x2.5, Medium x4, High x10, Hardcore x20
+    float m = c == "low" ? 2.5f : c == "high" ? 10.0f : c == "hardcore" ? 20.0f : 4.0f;
     float p = pct[size] * m;
     float kg[3] = {kg0[0] * m, kg0[1] * m, kg0[2] * m};
     switch (kind) {
@@ -602,18 +602,6 @@ void fault_layers(const swofty::cars::live::Car &car, uint32_t i, const std::str
         if (g_career.empty())
             return;
         bool mine = g_my_team ? team == "myteam" : !g_you.empty() && team == g_you;
-        if (mine && g_my_team) {
-            // the My Team drivers' names for the R&D text, by tree car
-            if (auto n = swofty::live::driver_name(i); n && !n->empty()) {
-                auto &d = g_data["mt_drivers"][seat ? "1" : "0"];
-                if (d.as_string() != *n) {
-                    d = *n;
-                    g_dirty = true;
-                    swofty::log("[immersive-performance] your team's R&D tree car %d is %s's car (grid car %u, %s)",
-                                seat, n->c_str(), i, car.is_ai() ? "AI" : "you");
-                }
-            }
-        }
         auto *o = g_data["faults"].if_object();
         if (!o)
             return;
@@ -2606,6 +2594,44 @@ void season_start_check(double dt)
 
 double g_reg_clock = 0;
 
+// 1.0.17: flow thread, every second. The My Team drivers' names by tree car (the R&D text and the log): the team's
+// car with the lower grid index is tree car 0 (the left car in R&D). Names come once the session's cars are named.
+void note_mt_drivers()
+{
+    {
+        std::lock_guard<std::mutex> lk(g_mu);
+        if (g_career.empty() || !g_my_team)
+            return;
+    }
+    uint32_t cars[2];
+    int n = 0;
+    for (uint32_t j = 0; j < kCars && n < 2; ++j)
+        if (team_of(j) == "myteam")
+            cars[n++] = j;
+    for (int seat = 0; seat < n; ++seat) {
+        uint32_t i = cars[seat];
+        std::string name;
+        if (auto d = swofty::live::driver_name(i); d && !d->empty())
+            name = *d;
+        else {
+            SwoftyParticipant p{};
+            p.version = 2;
+            if (swofty::telemetry::participant(i, &p) == swofty::telemetry::Result::ok && p.name[0])
+                name.assign(p.name, strnlen(p.name, sizeof p.name));
+        }
+        if (name.empty())
+            continue;
+        std::lock_guard<std::mutex> lk(g_mu);
+        auto &d = g_data["mt_drivers"][seat ? "1" : "0"];
+        if (d.as_string() != name) {
+            d = name;
+            g_dirty = true;
+            swofty::log("[immersive-performance] your team's R&D tree car %d is %s's car (grid car %u)", seat,
+                        name.c_str(), i);
+        }
+    }
+}
+
 void frame(double dt, void *)
 {
     g_poll += dt;
@@ -2622,6 +2648,7 @@ void frame(double dt, void *)
             reg_mark(m); // 0.2.14: also when the season rolls over (the marker belongs to the season before)
             fault_mark(); // 1.0.8
         }
+        note_mt_drivers(); // 1.0.17
         season_start_check(step);
         g_reg_clock += step;
         if (g_reg_clock >= 10.0) {
