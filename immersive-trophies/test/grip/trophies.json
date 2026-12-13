@@ -1,0 +1,110 @@
+{
+ "_comment": "Australia trophy grip test: the same model with five grips/rotations, one track each. tools/build_pack.py trophies.json addon/immersive-trophies",
+ "trophies": [
+  {
+   "id": "trophy_grip_a",
+   "name": "Grip test A: open_c grip, turned 180",
+   "donor": "trophy_closed_a",
+   "grip": "trophy_open_c",
+   "rotate": 180,
+   "height": 0.45,
+   "source": "../../models/australia/Australia.obj",
+   "materials": {
+    "Australia_Trophy": {
+     "colour": "../../models/australia/Australia_Albedo.png",
+     "normal": "../../models/australia/Australia_Normal_DX.png",
+     "normal_style": "directx",
+     "metallic": "../../models/australia/Australia_Metallic.png",
+     "roughness": "../../models/australia/Australia_Roughness.png"
+    }
+   },
+   "tracks": [
+    "shanghai"
+   ]
+  },
+  {
+   "id": "trophy_grip_b",
+   "name": "Grip test B: no hand pose",
+   "donor": "trophy_closed_a",
+   "grip": "none",
+   "rotate": 0,
+   "height": 0.45,
+   "source": "../../models/australia/Australia.obj",
+   "materials": {
+    "Australia_Trophy": {
+     "colour": "../../models/australia/Australia_Albedo.png",
+     "normal": "../../models/australia/Australia_Normal_DX.png",
+     "normal_style": "directx",
+     "metallic": "../../models/australia/Australia_Metallic.png",
+     "roughness": "../../models/australia/Australia_Roughness.png"
+    }
+   },
+   "tracks": [
+    "suzuka"
+   ]
+  },
+  {
+   "id": "trophy_grip_c",
+   "name": "Grip test C: no hand pose, turned 180",
+   "donor": "trophy_closed_a",
+   "grip": "none",
+   "rotate": 180,
+   "height": 0.45,
+   "source": "../../models/australia/Australia.obj",
+   "materials": {
+    "Australia_Trophy": {
+     "colour": "../../models/australia/Australia_Albedo.png",
+     "normal": "../../models/australia/Australia_Normal_DX.png",
+     "normal_style": "directx",
+     "metallic": "../../models/australia/Australia_Metallic.png",
+     "roughness": "../../models/australia/Australia_Roughness.png"
+    }
+   },
+   "tracks": [
+    "jeddah"
+   ]
+  },
+  {
+   "id": "trophy_grip_d",
+   "name": "Grip test D: closed_a grip",
+   "donor": "trophy_closed_a",
+   "grip": "trophy_closed_a",
+   "rotate": 0,
+   "height": 0.45,
+   "source": "../../models/australia/Australia.obj",
+   "materials": {
+    "Australia_Trophy": {
+     "colour": "../../models/australia/Australia_Albedo.png",
+     "normal": "../../models/australia/Australia_Normal_DX.png",
+     "normal_style": "directx",
+     "metallic": "../../models/australia/Australia_Metallic.png",
+     "roughness": "../../models/australia/Australia_Roughness.png"
+    }
+   },
+   "tracks": [
+    "miami"
+   ]
+  },
+  {
+   "id": "trophy_grip_e",
+   "name": "Grip test E: modern_a grip",
+   "donor": "trophy_closed_a",
+   "grip": "trophy_modern_a",
+   "rotate": 0,
+   "height": 0.45,
+   "source": "../../models/australia/Australia.obj",
+   "materials": {
+    "Australia_Trophy": {
+     "colour": "../../models/australia/Australia_Albedo.png",
+     "normal": "../../models/australia/Australia_Normal_DX.png",
+     "normal_style": "directx",
+     "metallic": "../../models/australia/Australia_Metallic.png",
+     "roughness": "../../models/australia/Australia_Roughness.png"
+    }
+   },
+   "tracks": [
+    "imola"
+   ]
+  }
+ ]
+}

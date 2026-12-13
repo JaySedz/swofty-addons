@@ -1,0 +1,13 @@
+newmtl Hungary_Porcelain
+Ka 0.000000 0.000000 0.000000
+Kd 1.000000 1.000000 1.000000
+Ks 1.000000 1.000000 1.000000
+Ns 320
+d 1
+illum 2
+Pm 0
+Pr 0.209
+map_Kd Hungary_Albedo.png
+norm Hungary_Normal_GL.png
+map_Pm Hungary_Metallic.png
+map_Pr Hungary_Roughness.png

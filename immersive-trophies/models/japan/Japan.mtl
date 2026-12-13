@@ -1,0 +1,13 @@
+newmtl Japan_Trophy
+Ka 0.000000 0.000000 0.000000
+Kd 1.000000 1.000000 1.000000
+Ks 1.000000 1.000000 1.000000
+Ns 320
+d 1
+illum 2
+Pm 0.87
+Pr 0.209
+map_Kd Japan_Albedo.png
+norm Japan_Normal_GL.png
+map_Pm Japan_Metallic.png
+map_Pr Japan_Roughness.png

@@ -1,0 +1,14 @@
+newmtl Texas_Trophy
+Ka 0.000000 0.000000 0.000000
+Kd 1.000000 1.000000 1.000000
+Ks 1.000000 1.000000 1.000000
+Ns 320
+d 1
+illum 2
+Pm 0.87
+Pr 0.209
+map_Kd Texas_Albedo.png
+norm Texas_Normal_GL.png
+map_Pm Texas_Metallic.png
+map_Pr Texas_Roughness.png
+map_Bump -bm 1.0 Texas_Normal_GL.png

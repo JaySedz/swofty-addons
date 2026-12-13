@@ -1,0 +1,13 @@
+{
+  "schema_version": 1,
+  "id": "sedz.trophy-test-pack",
+  "name": "Trophy Test Pack",
+  "version": "0.0.2",
+  "author": "Sedz",
+  "description": "Test for Immersive Trophies: a trophy type for every track (the game's career cabinet trophies) and extras, 48 in all. Not for release.",
+  "license": "Sedz Addon License 1.0 (all rights reserved)",
+  "category": "tracks",
+  "compat": {
+    "game": "f1_25"
+  }
+}

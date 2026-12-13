@@ -1,0 +1,186 @@
+{
+  "_comment": "The engine's own trophies, built into pack/ by package.bat (tools/build_pack.py). A track addon writes the same file for its own trophies and builds them into <its addon>/immersive-trophies/. id: the trophy type, \"trophy_\" and a-z, 0-9 or _, unique. name: shown in the launcher. donor: the stock trophy whose model layout it takes (default trophy_closed_a, which holds the most vertices) and, with height \"donor\", its height. grip: the stock trophy whose winner's hand pose it gets (default: the donor; \"none\" for no hand pose, as Monaco's). reference/README.md has the stock sizes. source: an OBJ, or \"<game archive>.erp:<model name part>\". height: metres, or \"grip\" (default): the height of the grip trophy, which its hand pose was made for. materials (OBJ only): usemtl name -> a game material path, or your own textures {\"colour\", \"normal\", \"normal_style\": \"opengl\"|\"directx\", \"surface\": \"metal\"|\"plain\"|[r,g,b]|PNG, or instead of surface \"metallic\", \"roughness\", \"ao\": a greyscale PNG or 0-1 each}; a usemtl whose MTL has map_Kd gets its own material without an entry. tracks: the track codes it goes to unless the player picks another trophy for them. preview: optional picture for the launcher. copy_from: game archives whose materials the OBJ's game materials name.",
+  "trophies": [
+    {
+      "id": "trophy_austria",
+      "name": "Austrian GP",
+      "donor": "trophy_closed_a",
+      "source": "models/austria/trophy_austria.obj",
+      "height": "grip",
+      "materials": {
+        "trophy_austria_mat": {
+          "colour": "models/austria/trophy_austria_d.png",
+          "normal": "models/austria/trophy_austria_n.png",
+          "surface": "models/austria/trophy_austria_s.png"
+        }
+      },
+      "tracks": [
+        "austria",
+        "austria_reverse"
+      ],
+      "grip": "trophy_modern_b"
+    },
+    {
+      "id": "trophy_abu_dhabi",
+      "name": "Abu Dhabi GP",
+      "donor": "trophy_closed_a",
+      "grip": "trophy_modern_a",
+      "source": "models/abu_dhabi/Abu_Dhabi.obj",
+      "height": "grip",
+      "materials": {
+        "Abu_Dhabi_Metal": {
+          "colour": "models/abu_dhabi/Abu_Dhabi_Albedo.png",
+          "normal": "models/abu_dhabi/Abu_Dhabi_Normal_DX.png",
+          "normal_style": "directx",
+          "surface": "metal"
+        }
+      },
+      "tracks": [
+        "abu_dhabi"
+      ]
+    },
+    {
+      "id": "trophy_australia",
+      "name": "Australian GP",
+      "donor": "trophy_closed_a",
+      "grip": "trophy_modern_a",
+      "source": "models/australia/Australia.obj",
+      "height": 0.45,
+      "materials": {
+        "Australia_Trophy": {
+          "colour": "models/australia/Australia_Albedo.png",
+          "normal": "models/australia/Australia_Normal_DX.png",
+          "normal_style": "directx",
+          "metallic": "models/australia/Australia_Metallic.png",
+          "roughness": "models/australia/Australia_Roughness.png"
+        }
+      },
+      "tracks": [
+        "melbourne",
+        "melbourne24"
+      ]
+    },
+    {
+      "id": "trophy_hungary",
+      "name": "Hungarian GP",
+      "donor": "trophy_closed_a",
+      "grip": "trophy_open_e",
+      "source": "models/hungary/Hungary.obj",
+      "height": 0.45,
+      "tracks": [
+        "hungaroring"
+      ]
+    },
+    {
+      "id": "trophy_japan",
+      "name": "Japanese GP",
+      "donor": "trophy_closed_a",
+      "grip": "trophy_modern_b",
+      "source": "models/japan/Japan.obj",
+      "height": "grip",
+      "tracks": [
+        "suzuka"
+      ]
+    },
+    {
+      "id": "trophy_usa",
+      "name": "United States GP",
+      "donor": "trophy_closed_a",
+      "grip": "trophy_modern_a",
+      "source": "models/texas/Texas.obj",
+      "height": "grip",
+      "tracks": [
+        "texas"
+      ]
+    },
+    {
+      "id": "trophy_china",
+      "name": "Chinese GP",
+      "donor": "trophy_closed_a",
+      "grip": "trophy_modern_b",
+      "source": "models/china/China.obj",
+      "height": "grip",
+      "tracks": [
+        "shanghai"
+      ]
+    },
+    {
+      "id": "trophy_azerbaijan",
+      "name": "Azerbaijan GP",
+      "donor": "trophy_closed_a",
+      "grip": "trophy_modern_b",
+      "source": "models/azerbaijan/Azerbaijan.obj",
+      "height": "grip",
+      "tracks": [
+        "baku"
+      ]
+    },
+    {
+      "id": "trophy_saudi_arabia",
+      "name": "Saudi Arabian GP",
+      "donor": "trophy_closed_a",
+      "grip": "trophy_modern_b",
+      "source": "models/saudi_arabia/Saudi_Arabia.obj",
+      "height": 0.551,
+      "tracks": [
+        "jeddah"
+      ]
+    },
+    {
+      "id": "trophy_madrid",
+      "name": "Madrid GP",
+      "donor": "trophy_closed_a",
+      "grip": "trophy_open_e",
+      "source": "models/madrid/Madrid.obj",
+      "height": "grip",
+      "tracks": [
+        "madrid"
+      ]
+    },
+    {
+      "id": "trophy_canada",
+      "name": "Canadian GP",
+      "donor": "trophy_closed_a",
+      "grip": "trophy_modern_b",
+      "source": "models/canada/Canada.obj",
+      "height": 0.551,
+      "tracks": [
+        "montreal"
+      ]
+    },
+    {
+      "id": "trophy_barcelona",
+      "name": "Spanish GP (Barcelona)",
+      "donor": "trophy_closed_a",
+      "grip": "trophy_open_e",
+      "source": "models/barcelona/Barcelona.obj",
+      "height": "grip",
+      "tracks": [
+        "catalunya"
+      ]
+    }
+  ],
+  "_example": {
+    "id": "trophy_my_track",
+    "name": "My Track GP",
+    "donor": "trophy_closed_a",
+    "source": "models/my_trophy.obj",
+    "height": "grip",
+    "tracks": [
+      "my_track"
+    ],
+    "preview": "models/my_trophy.png",
+    "materials": {
+      "body": {
+        "colour": "models/body_d.png",
+        "normal": "models/body_n.png",
+        "surface": "metal"
+      },
+      "base": {
+        "colour": "models/base_d.png",
+        "surface": "plain"
+      }
+    },
+    "grip": "trophy_modern_b"
+  }
+}

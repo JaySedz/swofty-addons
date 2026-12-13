@@ -1,0 +1,14 @@
+newmtl Madrid_Trophy
+Ka 0.000000 0.000000 0.000000
+Kd 1.000000 1.000000 1.000000
+Ks 1.000000 1.000000 1.000000
+Ns 320
+d 1
+illum 2
+Pm 0.96
+Pr 0.17
+map_Kd Madrid_Albedo.png
+norm Madrid_Normal_GL.png
+map_Pm Madrid_Metallic.png
+map_Pr Madrid_Roughness.png
+map_Bump -bm 1.0 Madrid_Normal_GL.png

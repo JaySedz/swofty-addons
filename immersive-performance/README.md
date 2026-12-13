@@ -1,6 +1,6 @@
 # Immersive Performance
 
-By Sedz. A Swofty addon for F1 25 (Steam, Swofty Launcher 1.10.41 or later). Version 1.0.19.
+By Sedz. A Swofty addon for F1 25 (Steam, Swofty Launcher 1.10.41 or later). Version 1.0.27.
 
 In the stock game the backmarkers stay backmarkers for your whole career and the top teams stay on top. With Immersive Performance every career season is different, and the order changes during a season too.
 
@@ -90,16 +90,16 @@ Brakes, tyre wear and durability parts are never faulty (there is no live car va
 
 With **Real World Regulations** on (the default), a career follows the real F1 car rules after 2026, and after 2030 the addon's own projection of them (not real rules). The car changes apply to the 2026-spec cars (the 2026 DLC), the player's and the AI's, from the first session of each season:
 
-| Season | Combustion engine | Electrical deployment | Harvesting | Aero |
-|---|---|---|---|---|
-| 2026 | 400 kW (stock) | 350 kW (stock) | 350 kW (stock) | stock |
-| 2027 | 420 kW | 300 kW, 350 kW in overtake mode | 375 kW | 3 % less downforce, 1 % less drag |
-| 2028 and 2029 | 450 kW | 300 kW, 350 kW in overtake mode | 400 kW | as 2027 |
-| 2030 to 2032 | about 550 kW (new 2.1-litre V8, estimate) | about 100 kW, 200 kW in overtake mode | 200 kW | as 2027 |
-| 2033 and 2034 (projection) | about 570 kW | about 100 kW, 200 kW in overtake mode | 150 kW | 3 % less downforce, 2 % less drag |
-| 2035 on (projection) | about 590 kW | about 80 kW, 180 kW in overtake mode | 120 kW | stock downforce, 2 % less drag |
+| Season | Combustion engine | Electrical deployment | Harvesting | Battery | Aero |
+|---|---|---|---|---|---|
+| 2026 | 400 kW (stock) | 350 kW (stock) | 350 kW (stock) | stock | stock |
+| 2027 | 420 kW | 300 kW, 350 kW in overtake mode | 375 kW | stock | 3 % less downforce, 1 % less drag |
+| 2028 and 2029 | 450 kW | 300 kW, 350 kW in overtake mode | 400 kW | stock | as 2027 |
+| 2030 to 2032 | about 550 kW (new 2.1-litre V8, estimate) | none in normal driving; 200 kW Boost only (100 kW in qualifying) | 100 kW | 1.5 MJ (stock 4 MJ), 3 MJ a lap | as 2027 |
+| 2033 and 2034 (projection) | about 570 kW | none in normal driving; 200 kW Boost only | 100 kW | 1.5 MJ, 3 MJ a lap | 3 % less downforce, 2 % less drag |
+| 2035 on (projection) | about 590 kW | none in normal driving; 180 kW Boost only | 80 kW | 1.2 MJ, 2.5 MJ a lap | stock downforce, 2 % less drag |
 
-A popup lists the new rules at the start of 2027, 2028, 2030, 2033 and 2035. The 2030 electrical figures are the FIA's confirmed ones (about 100 kW, plus 100 kW in overtake mode); the V8's own power isn't published yet, so its 550 kW is an estimate. **After 2030 everything is a projection**, not real rules: the trend of 2026-2030 carried on (more engine power, less battery reliance, the overtake boost kept), in two small steps. The 2033 and 2035 popups say so.
+A popup lists the new rules at the start of 2027, 2028, 2030, 2033 and 2035. The 2030 electrical figures are the FIA's confirmed ones (about 100 kW, plus 100 kW in overtake mode); the V8's own power isn't published yet, so its 550 kW is an estimate. From 2030 the battery is a short overtake boost, like the old KERS, rather than something to manage all lap: normal driving uses no electrical power at all (the engine does the work), Boost (the button, and the AI when it attacks or defends) deploys the full power, Overtake Mode (within a second of the car ahead at the detection point) keeps that power going to a higher speed and adds 0.5 MJ to deploy, harvest and store for the next lap, as in the real 2026 rule, qualifying laps deploy half of it, harvesting is cut to match, the battery shrinks from 4 MJ to about 1.5 MJ (1.2 MJ from 2035), about 7 seconds of Boost, and the energy you can deploy and harvest is limited to about 3 MJ a lap (2.5 MJ from 2035), roughly 15 seconds of Boost. So you get a few Boost bursts a lap, with the battery recharging under braking in between, enough to fight back against the AI on the straights. The extra engine power doesn't cost extra fuel or heat: the game burns fuel in proportion to engine power, so the addon scales the fuel burn back by the same factor (a race needs the same fuel load as in a stock 2026 car) and balances the engine's heat so temperatures stay about where they are in a stock 2026 car. The battery size and lap limit are the addon's estimates, not published FIA figures. The battery size and Overtake Mode have no launcher settings yet, so the addon reads and writes them itself, only on the game builds it knows (Steam and EA app 1.0.141 and 1.0.145) and with every value checked first. After a game update it leaves both at the game's values and says so in the log, while the power, harvest and lap limits (launcher settings) still apply. None of this is stored in your save. **After 2030 everything is a projection**, not real rules: the trend of 2026-2030 carried on (more engine power, less battery reliance, the overtake boost kept), in two small steps. The 2033 and 2035 popups say so.
 
 The regulation resets follow the real timeline too (with Sometimes or Every season):
 
@@ -128,7 +128,7 @@ The 2025 cars keep their own rules; only the regulation-reset timeline applies t
 
 Every line in `swofty/loader.log` starts with `[immersive-performance]`:
 
-1. `loaded 1.0.19` and `Team HQ event on; career R&D library found`.
+1. `loaded 1.0.27` and `Team HQ event on; career R&D library found`.
 2. `career ... loaded`, then at Team HQ `N team rows read from the game database`.
 3. One line per team: `R&D williams: engine 0->12/31 aero 0->9/24 ... | +40 -0, 0 refused`. The numbers are upgrades before -> target / in the tree. In My Team the AI teams' facilities unlock only part of each tree, so the share is of the unlocked part: `aero 3->6/8(of 25)` means 8 of the 25 upgrades are unlocked.
 4. `R&D set for the season's start: N upgrade(s) moved across 11 teams` and the season table with each team's pace now. From the second season, a team's start shows `(last year 0.95, roll 0.16)`.

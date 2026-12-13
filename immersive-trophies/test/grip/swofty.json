@@ -1,0 +1,13 @@
+{
+  "schema_version": 1,
+  "id": "sedz.trophy-grip-test",
+  "name": "Trophy Grip Test",
+  "version": "0.0.1",
+  "author": "Sedz",
+  "description": "Test for Immersive Trophies: the Australia trophy with five grips and rotations on Shanghai, Suzuka, Jeddah, Miami and Imola. Not for release.",
+  "license": "Sedz Addon License 1.0 (all rights reserved)",
+  "category": "tracks",
+  "compat": {
+    "game": "f1_25"
+  }
+}

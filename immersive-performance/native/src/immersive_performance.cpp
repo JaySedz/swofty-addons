@@ -105,7 +105,7 @@ constexpr bool test_mercedes_worst = false;   // 1.0.1: testing switch removed f
 namespace {
 
 constexpr const char *kAddon = "sedz.immersive-performance";
-constexpr const char *kVersion = "1.0.19";
+constexpr const char *kVersion = "1.0.27";
 // a team at 0 on its curve has this share of each department's tree, at 1 the max: Realistic 15 .. 55 % (the stock cars'
 // own differences stay), Wild 5 .. 70 %
 constexpr double kMinShareR = 0.15, kMaxShareR = 0.55, kMinShareW = 0.05, kMaxShareW = 0.70;
@@ -420,7 +420,98 @@ void unload_career()
 struct CarLayers {
     std::vector<swofty::cars::live::Layer> layers;
     std::string team;
+    float store_j = 0; // 1.0.21: the battery size this car's era wants (0 = stock)
+    float lap_j = 0;   // 1.0.25: the per-lap deploy and harvest limit
+    std::vector<swofty::cars::live::Layer> ovt; // 1.0.24: the Overtake Mode lap limits while the car has it
+    bool ovt_on = false;
 };
+
+// 1.0.24: the game builds IP's own ERS offsets are known on, by the exe's PE timestamp and image size (the
+// launcher's build_proof table). On any other build (a game update) the battery size and Overtake Mode energy are
+// left alone: nothing is read or written there, and the launcher's own ERS layers (power, harvest, lap limits) still
+// apply. Nothing of this is saved: the game rebuilds every car from its handling file each session.
+// ovt_flag: ERS +0x1a62 (Overtake Mode active: override deploy spline + harvest bonus) on the old builds, +0x1a66 on
+// both 1.0.145 builds (the ERS flag and mode block moved 4 bytes); ers_mode sits 6 bytes after it.
+struct ErsBuild {
+    const char *name;
+    uint32_t ovt_flag; // 0: unknown build, own ERS offsets off
+};
+ErsBuild ers_build()
+{
+    static ErsBuild b = [] {
+        ErsBuild r{"an unknown game build", 0};
+        auto base = reinterpret_cast<const uint8_t *>(GetModuleHandleW(nullptr));
+        auto dos = reinterpret_cast<const IMAGE_DOS_HEADER *>(base);
+        if (!base || dos->e_magic != IMAGE_DOS_SIGNATURE)
+            return r;
+        auto nt = reinterpret_cast<const IMAGE_NT_HEADERS64 *>(base + dos->e_lfanew);
+        uint32_t ts = nt->FileHeader.TimeDateStamp, size = nt->OptionalHeader.SizeOfImage;
+        if (ts == 1794312636u && size == 0x18434000u)
+            r = {"Steam 1.0.145", 0x1a66};
+        else if (ts == 1794315435u && size == 0x1615e000u)
+            r = {"EA app 1.0.145", 0x1a66};
+        else if (ts == 1789118616u && size >= 0x6000000u)
+            r = {"Steam 1.0.141", 0x1a62};
+        else if (ts == 1789128892u && size == 0x155dc000u)
+            r = {"EA app 1.0.141", 0x1a62};
+        else {
+            static char buf[96];
+            snprintf(buf, sizeof buf, "an unknown game build (PE timestamp %u, image size 0x%x)", ts, size);
+            r.name = buf;
+        }
+        return r;
+    }();
+    return b;
+}
+
+// 1.0.21: the battery size (own offsets, by the user's choice: no launcher field for it yet). The car's ERS system
+// is CarLive +0x5a8 (its +8 points back at the car), EnergyStoreCapacity is ERS +0x60 (plain float, J, stock 4 MJ)
+// and the charge ERS +0x19f0; the same on Steam 1.0.141, Steam 1.0.145 and EA 1.0.145 (the launcher's ERS rows use
+// this block on all three). The game reads the capacity live (harvest gate, the per-step cap, red flag top-ups,
+// the reset refill). A value that isn't a battery size (0.1-100 MJ) is never written. 0 ok, 1 no ERS, 2 not a
+// battery size, 3 fault.
+// 1.0.24: also reads the Overtake Mode flag (*ovt: 0/1, -1 when the bytes around it don't look like the flag block,
+// so a layout change turns the feature off instead of misreading it).
+int ers_store_write(uintptr_t car, float target, float *was, float *charge = nullptr, float *lap_used = nullptr,
+                    uint32_t ovt_flag = 0, int *ovt = nullptr)
+{
+    __try {
+        uintptr_t ers = *reinterpret_cast<uintptr_t *>(car + 0x5a8);
+        if (!ers || *reinterpret_cast<uintptr_t *>(ers + 0x8) != car)
+            return 1;
+        float *cap = reinterpret_cast<float *>(ers + 0x60);
+        float c = *cap;
+        *was = c;
+        if (!(c >= 1e5f && c <= 1e8f))
+            return 2;
+        if (c != target)
+            *cap = target;
+        float *energy = reinterpret_cast<float *>(ers + 0x19f0);
+        float en = *energy;
+        if (en > target && en <= 1e8f)
+            *energy = en = target;
+        if (charge)
+            *charge = en;
+        if (lap_used)
+            *lap_used = *reinterpret_cast<float *>(ers + 0x19d0); // deploy_lap: J deployed this lap
+        if (ovt) {
+            *ovt = -1;
+            if (ovt_flag) {
+                uint8_t f = *reinterpret_cast<uint8_t *>(ers + ovt_flag);
+                int32_t mode = *reinterpret_cast<int32_t *>(ers + ovt_flag + 6);
+                if (f <= 1 && mode >= 0 && mode <= 3)
+                    *ovt = f;
+            }
+        }
+        return 0;
+    } __except (EXCEPTION_EXECUTE_HANDLER) {
+        return 3;
+    }
+}
+bool g_store_logged = false; // flow thread: the battery line once per session
+constexpr float kOvtBonusJ = 0.5e6f; // 1.0.24: Overtake Mode's extra energy (the real 2026 rule)
+int g_ovt_logs = 0;          // AI Overtake Mode lines logged this session (10 at most)
+double g_batt_clock = 0;      // 1.0.22: the player's battery logged every 20 s
 CarLayers g_layers[kCars];               // flow thread only
 std::atomic<bool> g_need[kCars];         // built or rebuilt: (re)apply its layers
 std::atomic<bool> g_need_all{false};     // the round or the setting changed: reapply every car
@@ -459,6 +550,8 @@ struct Era {
     int from;                 // first year
     float ice, deploy, overtake, harvest, lift, drag;
     const char *name, *popup;
+    float lap_mj = 0; // 1.0.20: per-lap deploy and harvest limit in MJ (0 = the stock limits), the KERS-style boost
+    float store_mj = 0; // 1.0.25: the battery size in MJ (smaller than the lap limit: several Boost bursts a lap)
 };
 const Era kEras[] = {
     {2027, 420.f / 400.f, 300.f / 350.f, 350.f / 300.f, 375.f / 350.f, 0.97f, 0.99f, "2027",
@@ -473,26 +566,33 @@ const Era kEras[] = {
      "- Electrical deployment stays at 300 kW, 350 kW in overtake mode\n"
      "- Energy harvesting up to 400 kW"},
     // 1.0.4: the FIA's confirmed 2030 figures (about 100 kW electrical, +100 kW in overtake mode); the V8's own power
-    // isn't published yet, so 550 kW stays an estimate, and harvesting stays at 200 kW
-    {2030, 550.f / 400.f, 100.f / 350.f, 2.0f, 200.f / 350.f, 0.97f, 0.99f, "2030",
+    // isn't published yet, so 550 kW stays an estimate. 1.0.20: harvesting cut by the same factor as deploy (it was
+    // 200 kW against 100 kW out, so the battery never drained) and a lap limit (1.0.25: 3 MJ, about 15 s of Boost a lap, from a 1.5 MJ battery; 1.0.20-1.0.24 had 1.2 MJ, too little against the AI), 6 s
+    // in overtake mode, refilled under braking, like the old KERS rather than an energy budget to manage
+    {2030, 550.f / 400.f, 100.f / 350.f, 2.0f, 100.f / 350.f, 0.97f, 0.99f, "2030",
      "The 2030 power unit regulations are in force: a 2.1-litre turbocharged V8 on advanced sustainable fuel.\n\n"
      "- Much more combustion engine power\n"
-     "- Electrical power cut to about 100 kW, with 100 kW more in overtake mode\n"
-     "- Less energy harvesting"},
+     "- The engine does the work: no electrical deployment in normal driving\n"
+     "- The battery is a KERS-style Boost: about 200 kW when you press Boost, up to about 3 MJ a lap (roughly 15 "
+     "seconds, 100 kW in a qualifying lap), in bursts from a smaller battery (about 1.5 MJ, down from 4 MJ, about 7 "
+     "seconds of Boost) that recharges under braking; Overtake Mode, "
+     "within a second of the car ahead, keeps that power going to a higher speed and adds 0.5 MJ for that lap\n"
+     "- Energy harvesting cut to about 100 kW, recharging the battery under braking",
+     3.0f, 1.5f},
     // 1.0.5: the addon's own projection after 2030 (no real rules yet): the engine keeps taking over from the battery,
     // with the overtake boost kept, in two small steps like 2027 and 2028
-    {2033, 570.f / 400.f, 100.f / 350.f, 2.0f, 150.f / 350.f, 0.97f, 0.98f, "2033",
+    {2033, 570.f / 400.f, 100.f / 350.f, 2.0f, 100.f / 350.f, 0.97f, 0.98f, "2033",
      "Projected 2033 car regulations (not real rules: Immersive Performance's projection of where F1 goes next):\n\n"
      "- Combustion engine power up to about 570 kW as the V8s develop on sustainable fuel\n"
-     "- Electrical deployment stays at about 100 kW, 200 kW in overtake mode\n"
-     "- Energy harvesting down to 150 kW to match the smaller battery\n"
-     "- A little less drag"},
-    {2035, 590.f / 400.f, 80.f / 350.f, 180.f / 80.f, 120.f / 350.f, 1.0f, 0.98f, "2035",
+     "- The battery stays a Boost only: about 200 kW, 3 MJ a lap from a 1.5 MJ battery, harvesting about 100 kW\n"
+     "- A little less drag",
+     3.0f, 1.5f},
+    {2035, 590.f / 400.f, 80.f / 350.f, 180.f / 80.f, 80.f / 350.f, 1.0f, 0.98f, "2035",
      "Projected 2035 car regulations (not real rules: Immersive Performance's projection of a mid-cycle update):\n\n"
      "- Combustion engine power up to about 590 kW\n"
-     "- Electrical deployment cut to about 80 kW, 180 kW in overtake mode\n"
-     "- Energy harvesting down to 120 kW\n"
-     "- Some downforce given back for closer racing"},
+     "- Boost cut to about 180 kW and 2.5 MJ a lap from a 1.2 MJ battery, harvesting about 80 kW\n"
+     "- Some downforce given back for closer racing",
+     2.5f, 1.2f},
 };
 
 const Era *era_for(int year)
@@ -630,6 +730,10 @@ void clear_car(uint32_t i)
 {
     g_layers[i].layers.clear(); // each Layer removes itself
     g_layers[i].team.clear();
+    g_layers[i].store_j = 0;
+    g_layers[i].lap_j = 0;
+    g_layers[i].ovt.clear();
+    g_layers[i].ovt_on = false;
 }
 
 // Flow thread. Put the car's layers on, from its team's curve at the current round. False: not ready (no badge yet).
@@ -670,10 +774,43 @@ bool apply_car(const swofty::cars::live::Car &car)
             auto &L = g_layers[i].layers;
             auto c = Cars::car(car);
             L.push_back(Layer::scale(c, "engine.power_scale", e->ice, 20));
-            L.push_back(Layer::scale(c, "ers.max_deploy_power", e->deploy, 20));
-            if (e->overtake != 1.f)
-                L.push_back(Layer::scale(c, "ers.deploy_scale.overtake", e->overtake, 20));
+            // 1.0.27: engine.power_scale scales the fuel flow too (Car_FuelTank_StepBurn: flow = rad/s x torque x
+            // bsfc x burn scale), so x1.375 burnt ~37 % more fuel a lap: races ran dry with 4 laps spare and lift and
+            // coast couldn't win it back. The AI never runs short (the game floors AI fuel at 0.1 kg), so only the
+            // player paid. Every mix's fuel_burn_scale x 1/ice keeps the fuel a lap stock.
+            // Engine heat (Car_Engine_UpdateTemperature) = fuel flow x LHV - shaft power x CoefHeatAbsorbed (0.93).
+            // Stock fuel energy is about 2.02 x shaft power (bsfc 4.75e-5 x LHV 42.5 MJ/kg), so stock heat ~ 1.09 P.
+            // With the fuel back to stock and the shaft power x ice: heat ~ (2.02 - 0.93 ice) P. The temperature
+            // scale puts it back to stock (1.0.26 used 1/ice, which was right only while the fuel flow was scaled).
+            if (e->ice > 1.f) {
+                const float heat = 2.02f - 0.93f * e->ice;
+                const float temp = heat > 0.2f ? std::min(4.f, 1.09f / heat) : 4.f;
+                for (const char *mix : {"lean", "standard", "rich", "max"}) {
+                    L.push_back(Layer::scale(c, std::string("fuel_ecu.fuel_burn_scale.") + mix, 1.f / e->ice, 20));
+                    L.push_back(Layer::scale(c, std::string("fuel_ecu.temperature_scale.") + mix, temp, 20));
+                }
+            }
+            if (e->lap_mj > 0) {
+                // 1.0.22: KERS-style. The stock mode cells are about None 0, Medium 0.75, Overtake 0.8, Hotlap 1, each
+                // clamped to 1, so x2 on Overtake was cut back to 1 (no real boost) while Medium deployed on its own
+                // all lap and spent the lap limit. Now: max power = the boost power, Overtake ERS mode (the game's name for Boost) at full cell (the
+                // boost button, and the AI's push mode), Medium deploys nothing (engine only), Hotlap the base power.
+                L.push_back(Layer::scale(c, "ers.max_deploy_power", e->deploy * e->overtake, 20));
+                L.push_back(Layer::scale(c, "ers.deploy_scale.overtake", 1.25f, 20));
+                L.push_back(Layer::scale(c, "ers.deploy_scale.medium", 0.f, 20));
+                L.push_back(Layer::scale(c, "ers.deploy_scale.hotlap", 1.f / e->overtake, 20));
+            } else {
+                L.push_back(Layer::scale(c, "ers.max_deploy_power", e->deploy, 20));
+                if (e->overtake != 1.f)
+                    L.push_back(Layer::scale(c, "ers.deploy_scale.overtake", e->overtake, 20));
+            }
             L.push_back(Layer::scale(c, "ers.max_brake_torque_mguk", e->harvest, 20));
+            if (e->lap_mj > 0) { // 1.0.20: KERS-style lap limit, harvest capped to what may be deployed
+                L.push_back(Layer::set(c, "ers.deploy_limit", e->lap_mj * 1e6f, 20));
+                L.push_back(Layer::set(c, "ers.harvest_limit", e->lap_mj * 1e6f, 20));
+                g_layers[i].store_j = e->store_mj * 1e6f; // 1.0.25: a smaller battery than the lap's energy
+                g_layers[i].lap_j = e->lap_mj * 1e6f;
+            }
             L.push_back(Layer::scale(c, "aero.lift_scale", e->lift, 20));
             L.push_back(Layer::scale(c, "aero.drag_scale", e->drag, 20));
             int bad = 0;
@@ -681,9 +818,12 @@ bool apply_car(const swofty::cars::live::Car &car)
                 bad += !l.ok();
             if (perf_log && (i == 0 || bad))
                 swofty::log("[immersive-performance] car %u (%s): %s car regulations (%d): ICE x%.3f, deploy %.0f kW "
-                            "(overtake %.0f kW), harvest x%.3f, downforce x%.2f%s",
+                            "(overtake %.0f kW)%s, harvest x%.3f, lap limit %s, fuel burn x%.3f, downforce x%.2f%s",
                             i, team.c_str(), e->name, year, e->ice, *base * e->deploy / 1000.f,
-                            *base * e->deploy * e->overtake / 1000.f, e->harvest, e->lift,
+                            *base * e->deploy * e->overtake / 1000.f,
+                            e->lap_mj > 0 ? " (normal mode: none, boost only)" : "", e->harvest,
+                            e->lap_mj > 0 ? (std::to_string(e->lap_mj).substr(0, 3) + " MJ").c_str() : "stock",
+                            e->ice > 1.f ? 1.f / e->ice : 1.f, e->lift,
                             bad ? (" (" + std::to_string(bad) + " NOT APPLIED)").c_str() : "");
         } else if (e && perf_log && i == 0 && base)
             swofty::log("[immersive-performance] car 0: not a 2026-spec car (deploy %.0f kW), the %d car rules are left off",
@@ -2420,8 +2560,8 @@ void steer_all()
         }
         auto pr = swofty::popup::show(ny == 2030 ? "2030 POWER UNIT REGULATIONS" : "REGULATION CHANGE",
                                       std::string(ny == 2030 ? "Next season brings the new 2.1-litre V8 power units, "
-                                                               "with about 100 kW of electrical power (200 kW in "
-                                                               "overtake mode). "
+                                                               "with the battery only a short Boost (about 200 kW "
+                                                               "for up to about 15 seconds a lap, in bursts from a 1.5 MJ battery). "
                                                              : "") +
                                       "New regulations next season will cover the " + popup_list + "." +
                                           (popup_full.empty() ? std::string()
@@ -2635,7 +2775,8 @@ void note_mt_drivers()
 void frame(double dt, void *)
 {
     g_poll += dt;
-    if (g_poll >= 1.0) {
+    bool tick = g_poll >= 1.0;
+    if (tick) {
         double step = g_poll;
         g_poll = 0;
         poll_career();
@@ -2681,6 +2822,8 @@ void frame(double dt, void *)
         cal_fold();
         for (uint32_t i = 0; i < kCars; ++i)
             clear_car(i);
+        g_store_logged = false;
+        g_ovt_logs = 0;
         if (reroll_test) {
             std::lock_guard<std::mutex> lk(g_mu);
             if (!g_career.empty()) {
@@ -2693,6 +2836,8 @@ void frame(double dt, void *)
     }
     bool all = g_need_all.exchange(false);
     bool any = false;
+    int store_ok = 0, store_bad = 0, store_why = 0;
+    float store_seen = 0, store_to = 0;
     for (const auto &car : swofty::cars::live::cars()) {
         uint32_t i = car.index();
         if (i >= kCars)
@@ -2722,6 +2867,82 @@ void frame(double dt, void *)
                 g_need[i].store(true);
             any = true;
         }
+        // 1.0.21: once a second, put the era's battery size back (a reset or reload rereads the stock 4 MJ)
+        if (tick && g_layers[i].store_j > 0 && car.handle() && ers_build().ovt_flag) {
+            float was = 0, charge = -1, used = -1;
+            int ovt = -1;
+            auto &cl = g_layers[i];
+            float target = cl.store_j + (cl.ovt_on ? kOvtBonusJ : 0.f);
+            int r = ers_store_write(reinterpret_cast<uintptr_t>(car.handle()), target, &was, &charge, &used,
+                                    ers_build().ovt_flag, &ovt);
+            if (r == 0 && ovt >= 0 && (ovt == 1) != cl.ovt_on) {
+                // 1.0.24: Overtake Mode (within a second at the detection point): +0.5 MJ to deploy, harvest and store
+                // for as long as the game keeps the car in it (the next lap)
+                cl.ovt_on = ovt == 1;
+                cl.ovt.clear();
+                if (cl.ovt_on) {
+                    using swofty::cars::live::Cars;
+                    using swofty::cars::live::Layer;
+                    auto c = Cars::car(car);
+                    cl.ovt.push_back(Layer::set(c, "ers.deploy_limit", cl.lap_j + kOvtBonusJ, 21));
+                    cl.ovt.push_back(Layer::set(c, "ers.harvest_limit", cl.lap_j + kOvtBonusJ, 21));
+                }
+                if (perf_log && (!car.is_ai() || g_ovt_logs < 10)) {
+                    g_ovt_logs += car.is_ai();
+                    swofty::log("[immersive-performance] car %u (%s)%s: Overtake Mode %s, lap energy %.1f MJ", i,
+                                cl.team.c_str(), car.is_ai() ? "" : " (you)", cl.ovt_on ? "on" : "off",
+                                (cl.lap_j + (cl.ovt_on ? kOvtBonusJ : 0.f)) / 1e6f);
+                }
+            }
+            if (r == 0 && perf_log && !car.is_ai() && (g_batt_clock += 1.0) >= 20.0) {
+                g_batt_clock = 0;
+                auto lc = swofty::live::car(i);
+                auto kmh = lc ? swofty::live::speed_kmh(*lc) : std::nullopt;
+                float lap = cl.lap_j + (cl.ovt_on ? kOvtBonusJ : 0.f);
+                swofty::log("[immersive-performance] your battery: %.2f of %.2f MJ (%.0f %%), %.2f MJ of the lap's %.2f MJ "
+                            "deployed, Overtake Mode %s, %.0f km/h", charge / 1e6f, target / 1e6f,
+                            100.f * charge / target, used / 1e6f, lap / 1e6f, cl.ovt_on ? "on" : "off",
+                            kmh ? *kmh : 0.f);
+            }
+            if (r == 0) {
+                ++store_ok;
+                if (was != target)
+                    store_seen = was;
+                store_to = target;
+            } else {
+                ++store_bad;
+                store_why = r;
+                store_seen = was;
+            }
+        }
+    }
+    static bool build_logged = false;
+    if (perf_log && !build_logged) {
+        bool any_store = false;
+        for (uint32_t k = 0; k < kCars; ++k)
+            any_store |= g_layers[k].store_j > 0;
+        if (any_store) {
+            build_logged = true;
+            if (ers_build().ovt_flag)
+                swofty::log("[immersive-performance] battery size and Overtake Mode energy on (%s)", ers_build().name);
+            else
+                swofty::log("[immersive-performance] %s: battery size and Overtake Mode energy left at the game's "
+                            "values until IP knows this build; the power, harvest and lap limits still apply",
+                            ers_build().name);
+        }
+    }
+    if (perf_log && !g_store_logged && (store_ok || store_bad)) {
+        g_store_logged = true;
+        if (store_bad)
+            swofty::log("[immersive-performance] battery size: left alone on %d car(s) (%s, read %.0f J), set on %d",
+                        store_bad,
+                        store_why == 1 ? "no ERS system at the expected place"
+                        : store_why == 2 ? "the value there isn't a battery size: another game build?"
+                                         : "memory fault",
+                        store_seen, store_ok);
+        else
+            swofty::log("[immersive-performance] battery size: %.1f MJ on %d car(s) (was %.1f MJ)", store_to / 1e6f,
+                        store_ok, store_seen / 1e6f);
     }
     if (any) {
         std::lock_guard<std::mutex> lk(g_mu);

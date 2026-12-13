@@ -1,0 +1,14 @@
+newmtl Canada_Trophy
+Ka 0.000000 0.000000 0.000000
+Kd 1.000000 1.000000 1.000000
+Ks 1.000000 1.000000 1.000000
+Ns 320
+d 1
+illum 2
+Pm 0.96
+Pr 0.17
+map_Kd Canada_Albedo.png
+norm Canada_Normal_GL.png
+map_Pm Canada_Metallic.png
+map_Pr Canada_Roughness.png
+map_Bump -bm 1.0 Canada_Normal_GL.png

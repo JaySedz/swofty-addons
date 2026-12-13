@@ -2,7 +2,7 @@
   "schema_version": 1,
   "id": "sedz.immersive-performance",
   "name": "Immersive Performance",
-  "version": "1.0.19",
+  "version": "1.0.27",
   "author": "Sedz",
   "description": "Makes season performance less predictable: each team rolls a development curve at the start of the season, and the addon moves the AI teams' R&D upgrades to follow it. A team can win early races and then slow down later in the year. Your own team's R&D is left to you unless you turn on Automatic R&D, which moves your upgrades on a curve too. Faulty Upgrades (on by default) can make a newly built part slower for one race weekend, on your cars as well as the AI's. The addon runs its own regulation changes, with no part adapting: a partial reset takes back half of every team's upgrades in a department, yours included, and a full reset at the big milestones (2030 power unit, 2035 aero) takes them back to zero. For Driver Career and My Team.",
   "license": "Sedz Addon License 1.0 (all rights reserved)",
@@ -77,7 +77,7 @@
       "id": "real_regs",
       "type": "toggle",
       "label": "Real World Regulations",
-      "description": "Follows the real F1 car rules after 2026 in a 2026 career. 2027: more combustion engine power (420 kW), less electrical deployment (300 kW, 350 kW in overtake mode), more harvesting and a little less downforce. 2028: 450 kW combustion power and more harvesting. 2030: the new V8 power units with about 100 kW of electrical power (200 kW in overtake mode), and a power unit regulation reset. After 2030 the rules are a projection, not real rules: 2033 and 2035 bring more engine power and less battery reliance, with the overtake boost kept. The regulation resets are partial (half of the upgrades taken back), with full resets for the 2030 power unit and the 2035 aerodynamics.",
+      "description": "Follows the real F1 car rules after 2026 in a 2026 career. 2027: more combustion engine power (420 kW), less electrical deployment (300 kW, 350 kW in overtake mode), more harvesting and a little less downforce. 2028: 450 kW combustion power and more harvesting. 2030: the new V8 power units do the work: no electrical deployment in normal driving, and the battery becomes a KERS-style Boost (about 200 kW for up to about 15 seconds a lap, 3 MJ, in bursts from a 1.5 MJ battery that recharges under braking; Overtake Mode, within a second of the car ahead, adds 0.5 MJ for the next lap), plus a power unit regulation reset. After 2030 the rules are a projection, not real rules: 2033 and 2035 bring more engine power and less battery reliance, with the overtake boost kept. The regulation resets are partial (half of the upgrades taken back), with full resets for the 2030 power unit and the 2035 aerodynamics.",
       "default": true,
       "binds": "native"
     },
