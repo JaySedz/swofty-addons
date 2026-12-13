@@ -1,0 +1,23 @@
+newmtl Vegas_Metal
+Kd 1 1 1
+Ks 0.5 0.5 0.5
+Ns 140
+d 1
+illum 2
+Pm 0.9
+Pr 0.25
+map_Kd Vegas_Metal_Albedo.png
+map_Pm Vegas_Metallic.png
+map_Pr Vegas_Roughness.png
+norm Vegas_Normal_GL.png
+map_Bump -bm 1.0 Vegas_Normal_GL.png
+
+newmtl Vegas_LED
+Kd 1 1 1
+Ks 0.5 0.5 0.5
+Ns 130
+d 1
+illum 2
+Pm 0
+Pr 0.26
+map_Kd Vegas_LED_Albedo.png

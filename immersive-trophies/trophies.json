@@ -1,5 +1,5 @@
 {
-  "_comment": "The engine's own trophies, built into pack/ by package.bat (tools/build_pack.py). A track addon writes the same file for its own trophies and builds them into <its addon>/immersive-trophies/. id: the trophy type, \"trophy_\" and a-z, 0-9 or _, unique. name: shown in the launcher. donor: the stock trophy whose model layout it takes (default trophy_closed_a, which holds the most vertices) and, with height \"donor\", its height. grip: the stock trophy whose winner's hand pose it gets (default: the donor; \"none\" for no hand pose, as Monaco's). reference/README.md has the stock sizes. source: an OBJ, or \"<game archive>.erp:<model name part>\". height: metres, or \"grip\" (default): the height of the grip trophy, which its hand pose was made for. materials (OBJ only): usemtl name -> a game material path, or your own textures {\"colour\", \"normal\", \"normal_style\": \"opengl\"|\"directx\", \"surface\": \"metal\"|\"plain\"|[r,g,b]|PNG, or instead of surface \"metallic\", \"roughness\", \"ao\": a greyscale PNG or 0-1 each}; a usemtl whose MTL has map_Kd gets its own material without an entry. tracks: the track codes it goes to unless the player picks another trophy for them. preview: optional picture for the launcher. copy_from: game archives whose materials the OBJ's game materials name.",
+  "_comment": "The engine's own trophies, built into pack/ by package.bat (tools/build_pack.py). A track addon writes the same file for its own trophies and builds them into <its addon>/immersive-trophies/. id: the trophy type, \"trophy_\" and a-z, 0-9 or _, unique. name: shown in the launcher. donor: the stock trophy whose model layout it takes (default trophy_closed_a, which holds the most vertices) and, with height \"donor\", its height. grip: the stock trophy whose winner's hand pose it gets (default: the donor; \"none\" for no hand pose, as Monaco's). reference/README.md has the stock sizes. source: an OBJ, or \"<game archive>.erp:<model name part>\". height: metres, or \"grip\" (default): the height of the grip trophy, which its hand pose was made for. materials (OBJ only): usemtl name -> a game material path, or your own textures {\"colour\", \"normal\", \"normal_style\": \"opengl\"|\"directx\", \"surface\": \"metal\"|\"plain\"|[r,g,b]|PNG, or instead of surface \"metallic\", \"roughness\", \"ao\": a greyscale PNG or 0-1 each, \"glow\": a level or {\"level\", \"colour\": [r,g,b], \"self_illumination\"} to make it light up in the colour map's colours}; a usemtl whose MTL has map_Kd gets its own material without an entry. tracks: the track codes it goes to unless the player picks another trophy for them. preview: optional picture for the launcher. copy_from: game archives whose materials the OBJ's game materials name.",
   "trophies": [
     {
       "id": "trophy_austria",
@@ -157,6 +157,52 @@
       "height": "grip",
       "tracks": [
         "catalunya"
+      ]
+    },
+    {
+      "id": "trophy_las_vegas",
+      "name": "Las Vegas GP",
+      "donor": "trophy_closed_a",
+      "grip": "trophy_modern_b",
+      "source": "models/las_vegas/Vegas.obj",
+      "height": 0.551,
+      "materials": {
+        "Vegas_LED": {
+          "colour": "models/las_vegas/Vegas_LED_Albedo.png",
+          "metallic": 0,
+          "roughness": 0.26,
+          "glow": {
+            "level": 3000,
+            "self_illumination": 100
+          }
+        }
+      },
+      "tracks": [
+        "las_vegas"
+      ]
+    },
+    {
+      "id": "trophy_dutch",
+      "name": "Dutch GP",
+      "donor": "trophy_closed_a",
+      "grip": "trophy_open_a",
+      "source": "models/dutch/Dutch.obj",
+      "height": "grip",
+      "tracks": [
+        "zandvoort",
+        "zandvoort_reverse"
+      ]
+    },
+    {
+      "id": "trophy_miami",
+      "name": "Miami GP",
+      "donor": "trophy_closed_a",
+      "grip": "trophy_modern_a",
+      "source": "models/miami/Miami.obj",
+      "height": 0.45,
+      "tracks": [
+        "miami",
+        "miami24"
       ]
     }
   ],

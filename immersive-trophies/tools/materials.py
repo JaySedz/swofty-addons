@@ -8,7 +8,8 @@ import trophy
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 BASE_MATERIAL = 'eaid://environment_package/core_assets/objects/materials/trophy/trophy_closed_a_01_01.material'
-MATERIAL_DIR = 'eaid://environment_package/core_assets/objects/materials/trophy/'
+GLOW_BASE = 'eaid://environment_package/core_assets/objects/materials/podium/core_podium_flag_1st_a_02.material'
+MATERIAL_DIR ='eaid://environment_package/core_assets/objects/materials/trophy/'
 MAPS = (('colour', '_d.tif'), ('normal', '_n.tif'), ('surface', '_s.tif'))
 
 
@@ -46,7 +47,9 @@ def mtl_textures(obj_path):
 def custom_material(podium, spec, tag, raw_dir, folder):
     """A new material from spec (colour/normal/surface maps, see trophies.json) on a copy of a podium trophy material.
     Returns (material path, [ops])."""
-    base_name = spec.get('base', BASE_MATERIAL)
+    # the trophy material's shader (object_opaque_velocity) leaves its glow out (1.0.1-1.0.2: levels 100 and 3000 looked
+    # the same), so a glowing material copies the podium's lit flag screen (object_opaque, glow 1000 in game) instead
+    base_name = spec.get('base', GLOW_BASE if 'glow' in spec else BASE_MATERIAL)
     base = podium.frags(base_name)[0]
     views = trophy.material_deps(podium, base_name)
     ops, swaps = [], {}
@@ -84,10 +87,54 @@ def custom_material(podium, spec, tag, raw_dir, folder):
     slug = re.sub(r'[^a-z0-9]+', '_', tag.lower()).strip('_')
     mat = MATERIAL_DIR + 'pt_' + slug + '.material'
     p = os.path.join(raw_dir, 'pt_' + slug + '.material')
-    open(p, 'wb').write(texture.retexture(base, swaps))
+    out = texture.retexture(base, swaps)
+    if 'glow' in spec:
+        out = glow(out, spec['glow'], tag)
+    open(p, 'wb').write(out)
     ops.append({'op': 'add-resource', 'erp': trophy.PODIUM, 'resource': mat, 'type': 'GfxMaterialRes',
                 'sources': [rel(p)]})
     return mat, ops
+
+
+def material_floats(raw):
+    """{parameter name: (value offset, float count)} of a GfxMaterialRes: a count, then from 0x20 one 36-byte entry
+    per parameter (name offset, ?, type, ?, byte size, ?, constant-buffer offset, value offset, ?), then the values;
+    the names follow the shader path. Type 2 entries are textures and are left out."""
+    import struct
+    n, = struct.unpack_from('<I', raw, 0)
+    m = re.search(rb'eaid://shader_package/[ -~]+?\.nefx2\0', raw)
+    if not m:
+        raise SystemExit('material has no shader path')
+    names, values = m.end(), 0x20 + n * 36
+    out = {}
+    for i in range(n):
+        e = struct.unpack_from('<9I', raw, 0x20 + i * 36)
+        name = raw[names + e[0]:raw.index(b'\0', names + e[0])].decode('ascii')
+        if e[2] != 2:
+            out[name] = (values + e[7], e[4] // 4)
+    return out
+
+
+def glow(raw, spec, tag):
+    """The material's own glow switched on: "glow" is a level, or {"level", "colour": [r, g, b] 0-1,
+    "self_illumination"}. The glow takes the colour map's colours (the game's screens and LED pit-lane clock glow with a
+    white glow colour), so the material's dark parts barely glow. Stock values: pit-lane clock 100 (self-illumination
+    100), pit perches 40-75, garage screens 3000."""
+    import struct
+    if isinstance(spec, (int, float)):
+        spec = {'level': spec}
+    params = material_floats(raw)
+    out = bytearray(raw)
+    for key, name, count in (('level', 'me_glowLevel', 1), ('colour', 'me_glowColour', 3),
+                             ('self_illumination', 'me_selfIlluminationLevel', 1)):
+        if key not in spec:
+            continue
+        v = spec[key] if isinstance(spec[key], list) else [spec[key]]
+        if name not in params or params[name][1] != count or len(v) != count:
+            raise SystemExit(f'{tag}: "glow" {key}: {name} takes {count} number(s)')
+        struct.pack_into(f'<{count}f', out, params[name][0], *map(float, v))
+    print(f'  {tag} glow: {spec}')
+    return bytes(out)
 
 
 PBR = ('metallic', 'roughness', 'ao')

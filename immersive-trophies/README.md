@@ -12,16 +12,19 @@ and gives each one to its track. Every other track, Monaco included, keeps the g
 | China | Shanghai (`shanghai`) |
 | Japan | Suzuka (`suzuka`) |
 | Saudi Arabia | Jeddah (`jeddah`) |
+| Miami | Miami International Autodrome (`miami`, `miami24`) |
 | Canada | Montreal (`montreal`) |
 | Madrid | Madring (`madrid`) |
 | Spain | Barcelona-Catalunya (`catalunya`) |
 | Austria | Red Bull Ring (`austria`, `austria_reverse`) |
 | Hungary | Hungaroring (`hungaroring`) |
+| Netherlands | Zandvoort (`zandvoort`, `zandvoort_reverse`) |
 | Azerbaijan | Baku (`baku`) |
 | United States | Circuit of the Americas (`texas`) |
+| Las Vegas | Las Vegas Strip Circuit (`las_vegas`) |
 | Abu Dhabi | Yas Marina (`abu_dhabi`) |
 
-More are added over time; each new one goes on this list and in the addon's description.
+More are added over time; each new one goes on this list.
 
 - **Track makers** can ship a trophy inside their own track addon (an `immersive-trophies` folder). With Immersive
   Trophies installed, their track gets it automatically; without it, the track keeps a stock trophy. Nobody has to
@@ -187,6 +190,7 @@ Each material slot (`usemtl` name) of an OBJ can use a game material or textures
 | `normal` | BC5 (65) | a tangent-space normal map. Blender and Substance's OpenGL preset are green-up (`"normal_style": "opengl"`, the default); the game stores green-down, so the tool flips it. Leave it out for a flat surface. |
 | `surface` | BC1 (52) | `"metal"` (default: the cabinet trophy's polished gold body), `"plain"` (its cloth ribbon), an `[r, g, b]` value, or a PNG. Blue is metalness (255 metal, 0 not); red and green look like occlusion and gloss. |
 | `metallic`, `roughness`, `ao` | packed into `surface` | instead of `surface`: separate maps as Substance or Blender export them, each a greyscale PNG (white = 1) or a number from 0 to 1. Left out, they are 1 (metallic), 0.17 (roughness, the polished gold) and 1 (no occlusion). The tool packs them as red = AO, green = 1 - roughness, blue = metallic. A wooden edge: its part of the roughness map near white and of the metallic map black. Blender's MTL lines `map_Pm` and `map_Pr` are read too. |
+| `glow` | in the material | optional: makes the material light up in its colour map's colours (black stays dark), as LEDs or neon. A level, or `{"level", "colour": [r, g, b], "self_illumination"}`. The game's LED pit-lane clock uses level 100 with self-illumination 100, its garage screens 3000. Give the lit parts their own material and colour map, so the rest of the trophy stays unlit. A glowing material is a copy of the podium's lit flag screen (`core_podium_flag_1st_a_02`, shader `object_opaque`), because the trophy shader leaves the glow out. |
 
 Each custom material is a copy of the Bahrain cup's material (`trophy_closed_a_01_01`, shader
 `object_opaque_velocity`) with its three textures swapped for new ones. The textures go into the podium archive whole,
