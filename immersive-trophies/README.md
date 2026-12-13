@@ -19,8 +19,11 @@ and gives each one to its track. Every other track, Monaco included, keeps the g
 | Austria | Red Bull Ring (`austria`, `austria_reverse`) |
 | Hungary | Hungaroring (`hungaroring`) |
 | Netherlands | Zandvoort (`zandvoort`, `zandvoort_reverse`) |
+| Italy | Monza (`monza`) |
 | Azerbaijan | Baku (`baku`) |
 | United States | Circuit of the Americas (`texas`) |
+| Mexico City | Autodromo Hermanos Rodriguez (`mexico`) |
+| Sao Paulo | Interlagos (`brazil`) |
 | Las Vegas | Las Vegas Strip Circuit (`las_vegas`) |
 | Abu Dhabi | Yas Marina (`abu_dhabi`) |
 

@@ -1,0 +1,14 @@
+newmtl Mexico_Trophy
+Ka 0.000000 0.000000 0.000000
+Kd 1.000000 1.000000 1.000000
+Ks 1.000000 1.000000 1.000000
+Ns 320
+d 1
+illum 2
+Pm 1.0
+Pr 0.14
+map_Kd Mexico_Albedo.png
+norm Mexico_Normal_GL.png
+map_Pm Mexico_Metallic.png
+map_Pr Mexico_Roughness.png
+map_Bump -bm 1.0 Mexico_Normal_GL.png

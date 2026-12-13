@@ -204,6 +204,39 @@
         "miami",
         "miami24"
       ]
+    },
+    {
+      "id": "trophy_italy",
+      "name": "Italian GP",
+      "donor": "trophy_closed_a",
+      "grip": "trophy_open_e",
+      "source": "models/monza/Monza.obj",
+      "height": "grip",
+      "tracks": [
+        "monza"
+      ]
+    },
+    {
+      "id": "trophy_brazil",
+      "name": "Sao Paulo GP",
+      "donor": "trophy_closed_a",
+      "grip": "trophy_open_e",
+      "source": "models/brazil/Brazil.obj",
+      "height": "grip",
+      "tracks": [
+        "brazil"
+      ]
+    },
+    {
+      "id": "trophy_mexico",
+      "name": "Mexico City GP",
+      "donor": "trophy_closed_a",
+      "grip": "trophy_modern_b",
+      "source": "models/mexico/Mexico.obj",
+      "height": 0.551,
+      "tracks": [
+        "mexico"
+      ]
     }
   ],
   "_example": {
