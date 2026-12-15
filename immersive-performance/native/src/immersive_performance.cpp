@@ -105,7 +105,7 @@ constexpr bool test_mercedes_worst = false;   // 1.0.1: testing switch removed f
 namespace {
 
 constexpr const char *kAddon = "sedz.immersive-performance";
-constexpr const char *kVersion = "1.0.27";
+constexpr const char *kVersion = "1.0.28";
 // a team at 0 on its curve has this share of each department's tree, at 1 the max: Realistic 15 .. 55 % (the stock cars'
 // own differences stay), Wild 5 .. 70 %
 constexpr double kMinShareR = 0.15, kMaxShareR = 0.55, kMinShareW = 0.05, kMaxShareW = 0.70;
@@ -625,6 +625,23 @@ double faulty_chance()
 {
     std::string_view f = faulty;
     return f == "rare" ? 0.05 : f == "often" ? 0.20 : f == "off" ? 0.0 : 0.10;
+}
+
+// 1.0.28: g_mu held. A team's fault chance factor from its resources and its pace: a factory team or a strong car
+// builds parts that fail less often, an independent team or a slow car more often. Resources: factory x0.75, works x1,
+// independent x1.3; your My Team team by its facilities (average Team HQ Phase 1 x1.3 .. Phase 3 x0.75). Pace: this
+// season's curve value now, 0 x1.3 .. 1 x0.7. Together 0.5 .. 1.8.
+double fault_mult(const std::string &team)
+{
+    double res;
+    if (team == "myteam")
+        res = 1.3 - 0.275 * (std::clamp(g_mt_phase, 1.0, 3.0) - 1.0);
+    else {
+        Tier t = tier_of(team);
+        res = t == Tier::factory ? 0.75 : t == Tier::works ? 1.0 : 1.3;
+    }
+    double pace = g_career.empty() ? 0.5 : team_avg(team, curve_for(team), season_x());
+    return std::clamp(res * (1.3 - 0.6 * std::clamp(pace, 0.0, 1.0)), 0.5, 1.8);
 }
 
 struct FaultFx {
@@ -2011,6 +2028,7 @@ void fault_pass(const json::Array &teams, bool my_team, bool baseline, int reg_n
 {
     double chance = faulty_chance();
     int rolled = 0, made = 0, disclosed = 0, fixed = 0;
+    std::string chances; // 1.0.28: each team's chance
     std::string pop_bad; // 1.0.13: no popup when a part is fixed (it comes weeks after the fault)
     for (const auto &t : teams) {
         int64_t key = t["team"].as_int(0), stat = t["team_stat"].as_int(-1);
@@ -2133,6 +2151,16 @@ void fault_pass(const json::Array &teams, bool my_team, bool baseline, int reg_n
             }
         }
         std::vector<std::pair<std::string, json::Value>> fresh;
+        double mult;
+        {
+            std::lock_guard<std::mutex> lk(g_mu);
+            mult = fault_mult(team);
+        }
+        if (chance > 0) {
+            char b[48];
+            std::snprintf(b, sizeof b, " %s %.1f %%", team.c_str(), chance * mult * 100);
+            chances += b;
+        }
         if (have_prev && !baseline && chance > 0) {
             for (const auto &id : built) {
                 if (std::find(before.begin(), before.end(), id) != before.end() ||
@@ -2153,7 +2181,7 @@ void fault_pass(const json::Array &teams, bool my_team, bool baseline, int reg_n
                     std::lock_guard<std::mutex> lk(g_mu);
                     rushed = std::as_const(g_data)["rush"][id].as_bool(false);
                 }
-                double p = chance * (rushed ? 2.5 : 1.0);
+                double p = chance * mult * (rushed ? 2.5 : 1.0);
                 ++rolled;
                 if (uniform() >= p)
                     continue;
@@ -2195,9 +2223,11 @@ void fault_pass(const json::Array &teams, bool my_team, bool baseline, int reg_n
         g_dirty = true;
     }
     if (rolled || disclosed || fixed)
-        swofty::log("[immersive-performance] faulty parts: %d new part(s) rolled (%.0f %% chance, x2.5 rushed), %d faulty, "
-                    "%d disclosed, %d fixed",
+        swofty::log("[immersive-performance] faulty parts: %d new part(s) rolled (%.0f %% base chance, by team strength "
+                    "and resources, x2.5 rushed), %d faulty, %d disclosed, %d fixed",
                     rolled, chance * 100, made, disclosed, fixed);
+    if (!chances.empty() && perf_log)
+        swofty::log("[immersive-performance] fault chance per part:%s", chances.c_str());
     if (!pop_bad.empty()) {
         auto pr = swofty::popup::show("FAULTY PART", pop_bad);
         swofty::log("[immersive-performance] faulty part popup: %s", swofty::popup::name(pr));

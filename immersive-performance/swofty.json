@@ -2,7 +2,7 @@
   "schema_version": 1,
   "id": "sedz.immersive-performance",
   "name": "Immersive Performance",
-  "version": "1.0.27",
+  "version": "1.0.28",
   "author": "Sedz",
   "description": "Makes season performance less predictable: each team rolls a development curve at the start of the season, and the addon moves the AI teams' R&D upgrades to follow it. A team can win early races and then slow down later in the year. Your own team's R&D is left to you unless you turn on Automatic R&D, which moves your upgrades on a curve too. Faulty Upgrades (on by default) can make a newly built part slower for one race weekend, on your cars as well as the AI's. The addon runs its own regulation changes, with no part adapting: a partial reset takes back half of every team's upgrades in a department, yours included, and a full reset at the big milestones (2030 power unit, 2035 aero) takes them back to zero. For Driver Career and My Team.",
   "license": "Sedz Addon License 1.0 (all rights reserved)",
@@ -77,7 +77,7 @@
       "id": "real_regs",
       "type": "toggle",
       "label": "Real World Regulations",
-      "description": "Follows the real F1 car rules after 2026 in a 2026 career. 2027: more combustion engine power (420 kW), less electrical deployment (300 kW, 350 kW in overtake mode), more harvesting and a little less downforce. 2028: 450 kW combustion power and more harvesting. 2030: the new V8 power units do the work: no electrical deployment in normal driving, and the battery becomes a KERS-style Boost (about 200 kW for up to about 15 seconds a lap, 3 MJ, in bursts from a 1.5 MJ battery that recharges under braking; Overtake Mode, within a second of the car ahead, adds 0.5 MJ for the next lap), plus a power unit regulation reset. After 2030 the rules are a projection, not real rules: 2033 and 2035 bring more engine power and less battery reliance, with the overtake boost kept. The regulation resets are partial (half of the upgrades taken back), with full resets for the 2030 power unit and the 2035 aerodynamics.",
+      "description": "Follows the real F1 car rules after 2026 in a 2026 career.",
       "default": true,
       "binds": "native"
     },
@@ -85,12 +85,24 @@
       "id": "faulty",
       "type": "choice",
       "label": "Faulty upgrades",
-      "description": "A newly built part can turn out faulty and make the car slower, for your team and the AI. Nobody knows until the part has run in a session: after that race weekend it is disclosed and the old version goes back on, so the loss lasts one weekend. To get the upgrade, build it again (My Team, research kept) or research it again (Driver Career). Rushed parts are more likely to be faulty. Rare: 5 %. Realistic: 10 %. Often: 20 %.",
+      "description": "A newly built part can turn out faulty and make the car slower, for your team and AI. The chance of a fault has a base percentage (Rare: 5%, Realistic: 10%, Often: 20%), that is raised or lowered by team performance and facility upgrades.",
       "values": [
-        { "value": "realistic", "label": "Realistic" },
-        { "value": "rare", "label": "Rare" },
-        { "value": "often", "label": "Often" },
-        { "value": "off", "label": "Off" }
+        {
+          "value": "realistic",
+          "label": "Realistic"
+        },
+        {
+          "value": "rare",
+          "label": "Rare"
+        },
+        {
+          "value": "often",
+          "label": "Often"
+        },
+        {
+          "value": "off",
+          "label": "Off"
+        }
       ],
       "default": "realistic",
       "binds": "native"
@@ -99,12 +111,24 @@
       "id": "fault_cost",
       "type": "choice",
       "label": "Downgrade cost",
-      "description": "How much a faulty part costs, from a minor part to an ultimate part. Low: 1.5-3.75 % downforce or power (8-20 kg for weight parts). Medium: 2.4-6 % (12-32 kg). High: 6-15 % (30-80 kg). Hardcore: 12-30 % (60-160 kg): a faulty part cripples the car for that race weekend.",
+      "description": "How much a faulty part costs you. Low will cost ~1.5-3.75% part performance and be hardly noticeable, while hardcore will cost ~12-30% and cripple your car for the whole weekend.",
       "values": [
-        { "value": "medium", "label": "Medium" },
-        { "value": "low", "label": "Low" },
-        { "value": "high", "label": "High" },
-        { "value": "hardcore", "label": "Hardcore" }
+        {
+          "value": "medium",
+          "label": "Medium"
+        },
+        {
+          "value": "low",
+          "label": "Low"
+        },
+        {
+          "value": "high",
+          "label": "High"
+        },
+        {
+          "value": "hardcore",
+          "label": "Hardcore"
+        }
       ],
       "default": "medium",
       "binds": "native"
@@ -113,7 +137,7 @@
       "id": "auto_rnd",
       "type": "toggle",
       "label": "Automatic R&D",
-      "description": "Your team gets a development curve too, like the AI teams: its R&D upgrades are added and taken away for you at each Team HQ visit, with no Resource Points spent. For players who don't want to manage their own R&D. Needs Season development on. Turning it on mid-season moves your team straight to its curve, which can take upgrades away.",
+      "description": "Your team receives the same development curve as the AI teams. R&D upgrades are added and taken away automatically, with no resource points spent. Turning this on mid season will jump your team to its curve immediately.",
       "default": false,
       "binds": "native"
     },

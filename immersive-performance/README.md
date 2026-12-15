@@ -1,6 +1,6 @@
 # Immersive Performance
 
-By Sedz. A Swofty addon for F1 25 (Steam, Swofty Launcher 1.10.41 or later). Version 1.0.27.
+By Sedz. A Swofty addon for F1 25 (Steam, Swofty Launcher 1.10.41 or later). Version 1.0.28.
 
 In the stock game the backmarkers stay backmarkers for your whole career and the top teams stay on top. With Immersive Performance every career season is different, and the order changes during a season too.
 
@@ -66,7 +66,9 @@ With **Sometimes** or **Every season**, Immersive Performance runs the regulatio
 
 Real teams sometimes bring an upgrade that makes the car slower. With **Faulty upgrades** on, a newly built part can turn out faulty, for your team and the AI teams alike:
 
-- The roll comes when the part is **built**: in My Team when its development finishes (not at research), in Driver Career when its research completes. Rushed parts are 2.5 times as likely to be faulty. The chance is 5 % (Rare), 10 % (Realistic) or 20 % (Often).
+- The roll comes when the part is **built**: in My Team when its development finishes (not at research), in Driver Career when its research completes. Rushed parts are 2.5 times as likely to be faulty.
+- **The setting's percentage is a base chance, not the chance itself.** Rare (5 %), Realistic (10 %) and Often (20 %) set how often faults happen across the grid; each team's own chance is that base raised or lowered by its performance and its facilities (below).
+- **Team performance and facility upgrades raise or lower it.** A big-budget team (x0.75) builds fewer faulty parts than a works team (x1) or an independent team (x1.3); in My Team your facilities decide (average Team HQ Phase 1 x1.3 up to Phase 3 x0.75). The car's pace this season counts too: the fastest car x0.7, the slowest x1.3. Together that's between half and 1.8 times the base chance: on Realistic about 6 % for a fast factory team, 10 % for an average works team and up to about 17 % for a slow independent team (Rare 2.5-9 %, Often 10-36 %). The log lists each team's chance at Team HQ.
 - At first nobody knows: the part looks normal in the menus, but the car already carries the loss from its next session.
 - The loss lasts one race weekend. After the part has run in a session, the next Team HQ visit discloses it: a popup names the part and what it was costing, the team puts the old version back on (so the loss is gone), and in the R&D menu the part's name ends in **- FAULTY** with a description. In My Team the description says which driver's car it was installed on.
 - To get the upgrade, make it again: in My Team build it again (the research is kept, since the fault was in the build); in Driver Career research it again. A rebuilt part is never faulty. If the game won't take the part back, the team corrects it in place.
@@ -118,7 +120,7 @@ The 2025 cars keep their own rules; only the regulation-reset timeline applies t
 |---|---|---|
 | Season development | Realistic | Realistic, Wild or Off |
 | Regulation changes | Sometimes | Sometimes (about every other season), Every season, or Off (base game: the game's own regulation changes and part adapting). A change applies at the next launch (the profile rebuilds) |
-| Faulty upgrades | Realistic | Rare (5 %), Realistic (10 %), Often (20 %) or Off: built parts that turn out to make the car slower (see above) |
+| Faulty upgrades | Realistic | Rare (5 %), Realistic (10 %), Often (20 %) or Off, a base chance raised or lowered by team performance and facility upgrades: built parts that turn out to make the car slower (see above) |
 | Downgrade cost | Medium | Low (2.5x), Medium (4x), High (10x) or Hardcore (20x) the base losses: how much a faulty part costs (see above) |
 | Real World Regulations | On | the real 2027, 2028 and 2030 car rules and reset timeline, then the projected 2033 and 2035 steps (see above) |
 | Automatic R&D | Off | your team's R&D follows a development curve like the AI teams (see above) |
@@ -128,7 +130,7 @@ The 2025 cars keep their own rules; only the regulation-reset timeline applies t
 
 Every line in `swofty/loader.log` starts with `[immersive-performance]`:
 
-1. `loaded 1.0.27` and `Team HQ event on; career R&D library found`.
+1. `loaded 1.0.28` and `Team HQ event on; career R&D library found`.
 2. `career ... loaded`, then at Team HQ `N team rows read from the game database`.
 3. One line per team: `R&D williams: engine 0->12/31 aero 0->9/24 ... | +40 -0, 0 refused`. The numbers are upgrades before -> target / in the tree. In My Team the AI teams' facilities unlock only part of each tree, so the share is of the unlocked part: `aero 3->6/8(of 25)` means 8 of the 25 upgrades are unlocked.
 4. `R&D set for the season's start: N upgrade(s) moved across 11 teams` and the season table with each team's pace now. From the second season, a team's start shows `(last year 0.95, roll 0.16)`.
