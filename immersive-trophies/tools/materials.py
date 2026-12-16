@@ -44,18 +44,22 @@ def mtl_textures(obj_path):
             if 'colour' in v and not all(p.endswith('.game.png') for p in v.values())}
 
 
-def custom_material(podium, spec, tag, raw_dir, folder):
+def custom_material(podium, spec, tag, raw_dir, folder, reuse=None):
     """A new material from spec (colour/normal/surface maps, see trophies.json) on a copy of a podium trophy material.
-    Returns (material path, [ops])."""
+    reuse: {kind: texture view path} of maps another material of the same base already added (a 2nd/3rd place colour
+    variant shares the 1st's normal and surface maps). Returns (material path, [ops], {kind: texture view path})."""
     # the trophy material's shader (object_opaque_velocity) leaves its glow out (1.0.1-1.0.2: levels 100 and 3000 looked
     # the same), so a glowing material copies the podium's lit flag screen (object_opaque, glow 1000 in game) instead
     base_name = spec.get('base', GLOW_BASE if 'glow' in spec else BASE_MATERIAL)
     base = podium.frags(base_name)[0]
     views = trophy.material_deps(podium, base_name)
-    ops, swaps = [], {}
+    ops, swaps, made = [], {}, {}
+    reuse = reuse or {}
     os.makedirs(raw_dir, exist_ok=True)
     spec = dict(spec)
-    if any(k in spec for k in PBR) and 'surface' not in spec:
+    if 'surface' in reuse:
+        pass
+    elif any(k in spec for k in PBR) and 'surface' not in spec:
         spec['surface'] = pack_surface(spec, folder, os.path.join(raw_dir, re.sub(r'[^a-z0-9]+', '_', tag.lower()) + '_s.png'))
     elif any(k in spec for k in PBR):
         raise SystemExit(f'{tag}: give "surface" or "metallic"/"roughness"/"ao", not both')
@@ -63,6 +67,9 @@ def custom_material(podium, spec, tag, raw_dir, folder):
         old = next((v for v in views if v.endswith(end)), None)
         if old is None:
             raise SystemExit(f'{base_name} has no {end} texture')
+        if kind in reuse:
+            swaps[old] = made[kind] = reuse[kind]
+            continue
         src = spec.get(kind)
         if kind == 'colour' and not src:
             raise SystemExit(f'{tag}: a custom material needs "colour" (a PNG)')
@@ -74,7 +81,7 @@ def custom_material(podium, spec, tag, raw_dir, folder):
                 raise SystemExit(f'{tag}: {src} is missing')
         fmt, w, h, mips, data = texture.encode(kind, src, spec.get('normal_style', 'opengl') == 'opengl')
         new = texture.texture_name(old, tag)
-        swaps[old] = new
+        swaps[old] = made[kind] = new
         stem = os.path.join(raw_dir, new.rsplit('/', 1)[1])
         open(stem + '.head', 'wb').write(texture.surface_head(fmt, w, h, mips))
         open(stem + '.pixels', 'wb').write(data)
@@ -93,7 +100,7 @@ def custom_material(podium, spec, tag, raw_dir, folder):
     open(p, 'wb').write(out)
     ops.append({'op': 'add-resource', 'erp': trophy.PODIUM, 'resource': mat, 'type': 'GfxMaterialRes',
                 'sources': [rel(p)]})
-    return mat, ops
+    return mat, ops, made
 
 
 def material_floats(raw):

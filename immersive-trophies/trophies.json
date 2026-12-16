@@ -1,5 +1,5 @@
 {
-  "_comment": "The engine's own trophies, built into pack/ by package.bat (tools/build_pack.py). A track addon writes the same file for its own trophies and builds them into <its addon>/immersive-trophies/. id: the trophy type, \"trophy_\" and a-z, 0-9 or _, unique. name: shown in the launcher. donor: the stock trophy whose model layout it takes (default trophy_closed_a, which holds the most vertices) and, with height \"donor\", its height. grip: the stock trophy whose winner's hand pose it gets (default: the donor; \"none\" for no hand pose, as Monaco's). reference/README.md has the stock sizes. source: an OBJ, or \"<game archive>.erp:<model name part>\". height: metres, or \"grip\" (default): the height of the grip trophy, which its hand pose was made for. materials (OBJ only): usemtl name -> a game material path, or your own textures {\"colour\", \"normal\", \"normal_style\": \"opengl\"|\"directx\", \"surface\": \"metal\"|\"plain\"|[r,g,b]|PNG, or instead of surface \"metallic\", \"roughness\", \"ao\": a greyscale PNG or 0-1 each, \"glow\": a level or {\"level\", \"colour\": [r,g,b], \"self_illumination\"} to make it light up in the colour map's colours}; a usemtl whose MTL has map_Kd gets its own material without an entry. tracks: the track codes it goes to unless the player picks another trophy for them. preview: optional picture for the launcher. copy_from: game archives whose materials the OBJ's game materials name.",
+  "_comment": "The engine's own trophies, built into pack/ by package.bat (tools/build_pack.py). A track addon writes the same file for its own trophies and builds them into <its addon>/immersive-trophies/. id: the trophy type, \"trophy_\" and a-z, 0-9 or _, unique. name: shown in the launcher. donor: the stock trophy whose model layout it takes (default trophy_closed_a, which holds the most vertices) and, with height \"donor\", its height. grip: the stock trophy whose winner's hand pose it gets (default: the donor; \"none\" for no hand pose, as Monaco's). reference/README.md has the stock sizes. source: an OBJ, or \"<game archive>.erp:<model name part>\". height: metres, or \"grip\" (default): the height of the grip trophy, which its hand pose was made for. materials (OBJ only): usemtl name -> a game material path, or your own textures {\"colour\", \"normal\", \"normal_style\": \"opengl\"|\"directx\", \"surface\": \"metal\"|\"plain\"|[r,g,b]|PNG, or instead of surface \"metallic\", \"roughness\", \"ao\": a greyscale PNG or 0-1 each, \"glow\": a level or {\"level\", \"colour\": [r,g,b], \"self_illumination\"} to make it light up in the colour map's colours}; a usemtl whose MTL has map_Kd gets its own material without an entry. tracks: the track codes it goes to unless the player picks another trophy for them. preview: optional picture for the launcher. copy_from: game archives whose materials the OBJ's game materials name. second_source (OBJ only): the 2nd and 3rd place trophy, its own OBJ at the same scale as source (second_materials as materials). A map <name>_2nd.png / <name>_3rd.png beside any of a material's maps (colour, normal, metallic, roughness, ao) gives that place its own version of it.",
   "trophies": [
     {
       "id": "trophy_austria",
@@ -236,6 +236,41 @@
       "height": 0.551,
       "tracks": [
         "mexico"
+      ]
+    },
+    {
+      "id": "trophy_qatar",
+      "name": "Qatar GP",
+      "donor": "trophy_closed_a",
+      "grip": "trophy_modern_b",
+      "source": "models/qatar/Qatar.obj",
+      "height": 0.551,
+      "tracks": [
+        "losail"
+      ]
+    },
+    {
+      "id": "trophy_singapore",
+      "name": "Singapore GP",
+      "donor": "trophy_closed_a",
+      "grip": "trophy_modern_a",
+      "source": "models/singapore/Singapore.obj",
+      "height": "grip",
+      "tracks": [
+        "singapore"
+      ]
+    },
+    {
+      "id": "trophy_britain",
+      "name": "British GP",
+      "donor": "trophy_closed_a",
+      "grip": "trophy_closed_b",
+      "source": "models/britain/Britain.obj",
+      "height": "grip",
+      "tracks": [
+        "silverstone",
+        "silverstone_reverse",
+        "silverstone_int"
       ]
     }
   ],

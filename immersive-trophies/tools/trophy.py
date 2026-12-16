@@ -486,7 +486,7 @@ def build_slot(donor, g, materials=None, scale=1.0):
         for slot, tri in parts:
             vb = 0 if per_inst else groups[f]
             key = (vb, slot, id(tri))
-            if key in shared and not per_inst:
+            if key in shared:  # the same triangles and material in another instance (1st and constructors')
                 start, count = shared[key]
             else:
                 start, count = pos_at, tri.size

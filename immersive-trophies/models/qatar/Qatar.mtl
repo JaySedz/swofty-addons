@@ -1,0 +1,14 @@
+newmtl Qatar_Trophy
+Ka 0.000000 0.000000 0.000000
+Kd 1.000000 1.000000 1.000000
+Ks 1.000000 1.000000 1.000000
+Ns 320
+d 1
+illum 2
+Pm 1.0
+Pr 0.14
+map_Kd Qatar_Albedo.png
+norm Qatar_Normal_GL.png
+map_Pm Qatar_Metallic.png
+map_Pr Qatar_Roughness.png
+map_Bump -bm 1.0 Qatar_Normal_GL.png

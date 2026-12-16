@@ -1,0 +1,14 @@
+newmtl Britain_Trophy
+Ka 0.000000 0.000000 0.000000
+Kd 1.000000 1.000000 1.000000
+Ks 1.000000 1.000000 1.000000
+Ns 320
+d 1
+illum 2
+Pm 1.0
+Pr 0.14
+map_Kd Britain_Albedo.png
+norm Britain_Normal_GL.png
+map_Pm Britain_Metallic.png
+map_Pr Britain_Roughness.png
+map_Bump -bm 1.0 Britain_Normal_GL.png

@@ -16,15 +16,18 @@ and gives each one to its track. Every other track, Monaco included, keeps the g
 | Canada | Montreal (`montreal`) |
 | Madrid | Madring (`madrid`) |
 | Spain | Barcelona-Catalunya (`catalunya`) |
+| Britain | Silverstone (`silverstone`, `silverstone_reverse`, `silverstone_int`) |
 | Austria | Red Bull Ring (`austria`, `austria_reverse`) |
 | Hungary | Hungaroring (`hungaroring`) |
 | Netherlands | Zandvoort (`zandvoort`, `zandvoort_reverse`) |
 | Italy | Monza (`monza`) |
 | Azerbaijan | Baku (`baku`) |
+| Singapore | Marina Bay (`singapore`) |
 | United States | Circuit of the Americas (`texas`) |
 | Mexico City | Autodromo Hermanos Rodriguez (`mexico`) |
 | Sao Paulo | Interlagos (`brazil`) |
 | Las Vegas | Las Vegas Strip Circuit (`las_vegas`) |
+| Qatar | Lusail (`losail`) |
 | Abu Dhabi | Yas Marina (`abu_dhabi`) |
 
 More are added over time; each new one goes on this list.
@@ -209,6 +212,20 @@ Blender doesn't keep the MTL's `# surface map:` line, so after a trip through Bl
 `trophies.json` names one.
 
 `python tools\texture.py` re-encodes the Bahrain cup's three maps and checks the error (0.00, 0.02 and 0.01 levels).
+
+### 2nd and 3rd place
+
+The podium draws its trophy four times: the winner's, the constructors', 2nd and 3rd (smaller, as the game does).
+By default all four are the same model with the same textures.
+
+- **Own textures:** put a map named `<map>_2nd.png` and/or `_3rd.png` next to any of a material's maps: the colour,
+  normal, metallic, roughness or AO map (for example `Britain_Albedo_2nd.png` beside `Britain_Albedo.png`, or
+  `Britain_Normal_GL_2nd.png` for a "2" in the normal map). That place gets its own version of those maps; the ones
+  without a variant are the winner's textures, shared. No extra vertices.
+- **Own model:** `"second_source": "models/x/X_Podium.obj"` in the trophy's entry gives 2nd and 3rd a model of their
+  own, modelled at the same scale as `source` (it is scaled with it), with `"second_materials"` as `"materials"` and the
+  same `_2nd` / `_3rd` maps. Give its materials names of their own. Both models share one buffer, so together
+  they stay under the vertex limit below.
 
 ## Limits
 

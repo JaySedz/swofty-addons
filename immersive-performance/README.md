@@ -1,6 +1,6 @@
 # Immersive Performance
 
-By Sedz. A Swofty addon for F1 25 (Steam, Swofty Launcher 1.10.41 or later). Version 1.0.28.
+By Sedz. A Swofty addon for F1 25 (Steam, Swofty Launcher 1.10.41 or later). Version 1.0.32.
 
 In the stock game the backmarkers stay backmarkers for your whole career and the top teams stay on top. With Immersive Performance every career season is different, and the order changes during a season too.
 
@@ -14,6 +14,9 @@ At the start of each season every team rolls a **development curve**:
 | Development | how much the team gains (or loses) over the season | a big step back to a big step forward |
 | Turning point | when in the season most of that development lands | from a quarter to three quarters of the way through |
 | Department strengths | small differences between engine, aero and chassis | "great engine, weak aero" |
+| Swings | three good or bad spells a season, one in each third, each lasting a few rounds | a short slump to a short purple patch |
+
+The swings stop one team rolling well and winning everything: even the fastest car has a spell where it drops back, and a slower team gets a spell where it can win.
 
 So a team can start the year with the fastest car and be caught by a team that develops faster, or a slow starter can come good late in the season.
 
@@ -33,7 +36,7 @@ Money still matters. Every team can roll any curve, but the faster starts are ra
 
 **Your My Team team** has the resources of its facilities: the average Team HQ Phase of Engineering, Personnel and Corporate. Phase 1 rolls as an independent team, Phase 2 as a works team and Phase 3 as a factory team, so a team that grows all three facilities gets the better rolls (an average of 1.5 or more counts as Phase 2, 2.5 or more as Phase 3). It's read at every Team HQ visit and used when the next season's curve rolls.
 
-Factory teams also develop a little better on average. **Realistic** keeps the stock cars' own differences (Mercedes, Ferrari, Red Bull and McLaren have the strongest cars), leans harder on resources and moves each team's R&D within a narrower band (15 to 55 % of each department), so the order changes more than in the base game but the top teams usually stay near the top. **Wild** evens out the stock cars and uses a wider band (5 to 70 %), so any team can have the fastest car whatever its money: in a simulation of 20,000 seasons the best car was a factory team's 56 % of the time, a works team's 33 % and an independent's 11 %.
+Factory teams also develop a little better on average. **Realistic** keeps the stock cars' own differences (Mercedes, Ferrari, Red Bull and McLaren have the strongest cars), leans harder on resources and moves each team's R&D within a narrower band (15 to 55 % of each department), so the order changes more than in the base game. **Realistic also keeps the top four together:** Mercedes, Red Bull, Ferrari and McLaren (and your My Team team once its facilities reach factory level) always have more R&D than every other team, so they stay the top four and swap places among themselves, while the rest fight over the midfield. Their starting paces are also rolled closer together, so none of them starts a season far clear. **Wild** evens out the stock cars and uses a wider band (5 to 70 %), so any team can have the fastest car whatever its money: in a simulation of 20,000 seasons the best car was a factory team's 56 % of the time, a works team's 33 % and an independent's 11 %.
 
 ### What changes: the team's real R&D
 
@@ -54,7 +57,7 @@ In the stock game a regulation change is confirmed a few races before the end of
 With **Sometimes** or **Every season**, Immersive Performance runs the regulation changes itself, so they work on any calendar length, and nobody can adapt. With **Off (base game)** the game's own regulation changes come back, with part adapting, and the addon leaves them alone:
 
 - The game's own regulation changes are switched off (no rumour, no confirmation, no adapting).
-- Careers started before Immersive Performance (or before its regulation changes) keep the game's own regulation schedule in the save. Immersive Performance switches the game's regulation system off inside the career itself, so the game's changes and part adapting stop in every career, however old (this uses the addon's own memory offsets, mapped on the Steam version; it may need an update after a game patch). Where that can't be done (for example on the EA app version, or after a game update), it undoes the game's change instead: every finished upgrade the game takes back is put back, for every team, yours included, before its own reset, and a popup says so. With Off (base game), the game's regulation system is switched back on in careers the addon switched off.
+- Careers started before Immersive Performance (or before its regulation changes) keep the game's own regulation schedule in the save. Immersive Performance switches the game's regulation system off inside the career itself, so the game's changes and part adapting stop in every career, however old (this uses the addon's own memory offsets, mapped on the Steam version; it may need an update after a game patch). Where that can't be done (for example on the EA app version, or after a game update), it undoes the game's change instead: every finished upgrade the game takes back is put back, for every team, yours included, before its own reset (the log says so). With Off (base game), the game's regulation system is switched back on in careers the addon switched off.
 - At a season's first Team HQ visit the addon decides next season's change: with **Sometimes**, about every other season, covering 1 to 3 departments (power unit, aerodynamics, chassis, durability).
 - Each department in a change gets either a **full reset** (every upgrade back to zero) or a **partial reset** (half of each team's upgrades in that department taken back, the newest first, so the earlier ones and their order in the tree stay). Full resets are kept for the big milestones; the rest are partial.
 - From the season's halfway Team HQ visit, a popup announces which departments the change covers and whether each is a full or partial reset, and in the R&D menu those departments' names end in **FULL RESET** or **PARTIAL RESET** and their descriptions say what happens next season, until the season ends.

@@ -2,7 +2,7 @@
   "schema_version": 1,
   "id": "sedz.immersive-performance",
   "name": "Immersive Performance",
-  "version": "1.0.28",
+  "version": "1.0.32",
   "author": "Sedz",
   "description": "Makes season performance less predictable: each team rolls a development curve at the start of the season, and the addon moves the AI teams' R&D upgrades to follow it. A team can win early races and then slow down later in the year. Your own team's R&D is left to you unless you turn on Automatic R&D, which moves your upgrades on a curve too. Faulty Upgrades (on by default) can make a newly built part slower for one race weekend, on your cars as well as the AI's. The addon runs its own regulation changes, with no part adapting: a partial reset takes back half of every team's upgrades in a department, yours included, and a full reset at the big milestones (2030 power unit, 2035 aero) takes them back to zero. For Driver Career and My Team.",
   "license": "Sedz Addon License 1.0 (all rights reserved)",
@@ -33,7 +33,7 @@
       "id": "development",
       "type": "choice",
       "label": "Season development",
-      "description": "Realistic: Each team follows its development curve, the order will change more than the base game, but the top teams will still have an advantage. Wild: Bigger gaps between the teams, and the advantage is removed, so any team can become the fastest.",
+      "description": "Realistic: Each team follows its development curve, the order will change more than the base game, but the top four (Mercedes, Red Bull, Ferrari, McLaren) always stay the top four; they swap places among themselves while the rest fight over the midfield. Wild: Bigger gaps between the teams, and the advantage is removed, so any team can become the fastest.",
       "values": [
         {
           "value": "realistic",

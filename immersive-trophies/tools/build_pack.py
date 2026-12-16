@@ -16,6 +16,12 @@
 #                     "materials": { ... },                as in the README's "Your own textures"
 #                     "tracks": ["hockenheim"],            track codes it goes to unless the player picks another
 #                     "rotate": 180,                        optional: degrees about the vertical axis
+#                     "second_source": "models/x_podium.obj",  optional: the 2nd and 3rd place trophy, an OBJ
+#                                                          modelled at the same scale as source (with
+#                                                          "second_materials" as "materials")
+#                     A map <name>_2nd.png / <name>_3rd.png next to any of a material's maps (colour, normal,
+#                     metallic, roughness, ao, surface) gives that place its own version of that map; the maps
+#                     without one are the winner's textures, shared.
 #                     "preview": "models/hockenheim.png" } ] }   optional: a picture for the launcher's menu
 #
 # Run it with the game closed: it reads the game's stock podium archive.
@@ -32,6 +38,69 @@ import trophy  # noqa: E402
 
 PACK_SCHEMA = 1
 MARKER = '.building'
+
+
+PLACES = ('2nd', '3rd')
+MAP_KEYS = ('colour', 'normal', 'surface', 'metallic', 'roughness', 'ao')  # metallic/roughness/ao pack into surface
+
+
+def rotate(g, deg):
+    import numpy as np
+    r = np.radians(deg)
+    m = np.array([[np.cos(r), 0, np.sin(r)], [0, 1, 0], [-np.sin(r), 0, np.cos(r)]])
+    g.pos = g.pos @ m.T
+    if getattr(g, 'nrm', None) is not None:
+        g.nrm = g.nrm @ m.T
+    if getattr(g, 'tan', None) is not None:
+        g.tan = np.concatenate([g.tan[:, :3] @ m.T, g.tan[:, 3:]], 1)
+
+
+def by_place(g, variants, second=None):
+    """One Geometry whose objects are the donor's four place nodes, so build_slot gives each its own geometry and
+    materials: the winner's and the constructors' trophy are g; 2nd and 3rd are the second model (its vertices after
+    g's) or g again, with each slot's 2nd/3rd colour variant where there is one. Slot names get @2nd/@3rd for variants.
+    """
+    import numpy as np
+    out = trophy.Geometry()
+    parts = [x for _, sl in g.objects for x in sl]
+    mats = dict(g.materials)
+    pieces = [g]
+    if second:
+        g2, var2 = second
+        base_v = len(g.pos)
+        parts2 = [(slot, tri + base_v) for _, sl in g2.objects for slot, tri in sl]
+        for slot in {s for s, _ in parts2}:
+            if slot in mats and mats[slot] != g2.materials.get(slot):
+                raise SystemExit(f'second_source material {slot!r} has the winner model\'s name; rename it')
+        mats.update(g2.materials)
+        pieces.append(g2)
+    else:
+        parts2, var2 = parts, variants
+
+    def placed(place):
+        out_parts = []
+        for slot, tri in parts2:
+            v = var2.get(slot, {}).get(place)
+            if v:
+                mats[f'{slot}@{place}'] = v
+                out_parts.append((f'{slot}@{place}', tri))
+            else:
+                out_parts.append((slot, tri))
+        return out_parts
+
+    def col(x):
+        return x.col if x.col is not None else np.full((len(x.pos), 4), (255, 255, 255, 0), np.uint8)
+
+    out.pos = np.concatenate([x.pos for x in pieces])
+    out.nrm = np.concatenate([x.nrm for x in pieces])
+    out.tan = np.concatenate([x.tan for x in pieces])
+    out.uv0 = np.concatenate([x.uv0 for x in pieces])
+    out.uv1 = np.concatenate([x.uv1 for x in pieces])
+    out.col = None if all(x.col is None for x in pieces) else np.concatenate([col(x) for x in pieces])
+    out.objects = [('trophy_1st', parts), ('trophy_ENG', parts), ('trophy_2nd', placed('2nd')),
+                   ('trophy_3rd', placed('3rd'))]
+    out.materials = mats
+    return out
 
 
 def main():
@@ -70,42 +139,65 @@ def main():
         d = os.path.join(out, tid)
         os.makedirs(d)
         ops, src = [], t['source']
+        variants, second = {}, None
         if '.erp:' in src:
             path, part = src.split('.erp:', 1)
             src_arc = trophy.Archive(trophy.stock_check(path + '.erp'))
             g = trophy.model_geometry(trophy.Model(src_arc, src_arc.find_model(part)))
             copy_from = [(path + '.erp', src_arc)]
         else:
-            obj = os.path.join(base, src)
-            g = trophy.obj_geometry(trophy.read_obj(obj))
-            specs = materials.mtl_textures(obj)
-            specs.update(t.get('materials', {}))
-            used = {sl for _, parts in g.objects for sl, _ in parts}
-            g.materials = {}
-            for slot, spec in specs.items():
-                if slot not in used:
-                    continue
-                if isinstance(spec, str):
-                    g.materials[slot] = spec  # a game material
-                    continue
-                mat, mops = materials.custom_material(podium, spec, f'{tid}_{slot}', os.path.join(d, 'tex'), base)
+            def obj_part(path, overrides, tag):
+                """An OBJ's Geometry with its materials made; plus, a slot each, its 2nd/3rd place colour variants
+                ({place: material}) from colour maps named <colour>_2nd / <colour>_3rd next to it."""
+                obj = os.path.join(base, path)
+                g = trophy.obj_geometry(trophy.read_obj(obj))
+                specs = materials.mtl_textures(obj)
+                specs.update(overrides)
+                used = {sl for _, parts in g.objects for sl, _ in parts}
+                g.materials, variants = {}, {}
+                for slot, spec in specs.items():
+                    if slot not in used:
+                        continue
+                    if isinstance(spec, str):
+                        g.materials[slot] = spec  # a game material
+                        continue
+                    g.materials[slot], made = add_material(spec, f'{tag}_{slot}')
+                    for place in PLACES:
+                        vspec, changed = dict(spec), set()
+                        for key in MAP_KEYS:  # <map>_2nd.png beside any of the material's maps replaces it there
+                            if not isinstance(spec.get(key), str) or spec[key] in materials.texture.SURFACE_PRESETS:
+                                continue
+                            stem, ext = os.path.splitext(spec[key])
+                            if os.path.isfile(os.path.join(base, stem + '_' + place + ext)):
+                                vspec[key] = stem + '_' + place + ext
+                                changed.add(key)
+                        if changed:  # maps without a variant are the winner's textures, shared
+                            kinds = {'colour' if k == 'colour' else 'normal' if k == 'normal' else 'surface'
+                                     for k in changed}
+                            variants.setdefault(slot, {})[place] = add_material(
+                                vspec, f'{tag}_{slot}_{place}', {k: v for k, v in made.items() if k not in kinds})[0]
+                return g, variants
+
+            def add_material(spec, tag, reuse=None):
+                mat, mops, made = materials.custom_material(podium, spec, tag, os.path.join(d, 'tex'), base, reuse)
                 for o in mops:  # custom_material names its files from the repo root
                     o['sources'] = [rel(os.path.join(materials.ROOT, s)) for s in o['sources']]
                     o.pop('erp', None)
-                g.materials[slot] = mat
                 ops.extend(mops)
+                return mat, made
+
+            g, variants = obj_part(src, t.get('materials', {}), tid)
+            second = None
+            if t.get('second_source'):  # the 2nd and 3rd place trophy, a model of its own
+                second = obj_part(t['second_source'], t.get('second_materials', {}), tid + '_p')
             copy_from = [(p, trophy.Archive(trophy.stock_check(p))) for p in t.get('copy_from', [])]
         if t.get('rotate'):  # degrees about the vertical axis, seen from above, anticlockwise
-            import numpy as np
-            r = np.radians(float(t['rotate']))
-            m = np.array([[np.cos(r), 0, np.sin(r)], [0, 1, 0], [-np.sin(r), 0, np.cos(r)]])
-            g.pos = g.pos @ m.T
-            if getattr(g, 'nrm', None) is not None:
-                g.nrm = g.nrm @ m.T
-            if getattr(g, 'tan', None) is not None:
-                g.tan = np.concatenate([g.tan[:, :3] @ m.T, g.tan[:, 3:]], 1)
+            for x in [g] + ([second[0]] if second else []):
+                rotate(x, float(t['rotate']))
         h = t.get('height', 'grip')
-        tall = g.pos[:, 1].max() - min(0.0, g.pos[:, 1].min())
+        tall = g.pos[:, 1].max() - min(0.0, g.pos[:, 1].min())  # the winner's trophy sets the scale of both
+        if variants or second:
+            g = by_place(g, variants, second)
         if h in ('grip', 'donor'):  # the height of the trophy the winner's hand pose was made for
             ref = donor if grip in ('none', donor_name) else trophy.Model(podium, trophy.podium_idf(grip))
             h = float(ref.attr[(1, 0)][:, 1].max())

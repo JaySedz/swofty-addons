@@ -105,7 +105,7 @@ constexpr bool test_mercedes_worst = false;   // 1.0.1: testing switch removed f
 namespace {
 
 constexpr const char *kAddon = "sedz.immersive-performance";
-constexpr const char *kVersion = "1.0.28";
+constexpr const char *kVersion = "1.0.32";
 // a team at 0 on its curve has this share of each department's tree, at 1 the max: Realistic 15 .. 55 % (the stock cars'
 // own differences stay), Wild 5 .. 70 %
 constexpr double kMinShareR = 0.15, kMaxShareR = 0.55, kMinShareW = 0.05, kMaxShareW = 0.70;
@@ -163,6 +163,8 @@ struct Curve {
     double dept[kDepts] = {0, 0, 0};
     std::string tier;
     double prev = -1, rolled = -1; // carried over: last season's final pace and this season's own roll (-1: none)
+    // 1.0.29: mid-season swings: (where in the season 0..1, size): a good or bad run of upgrades for a few rounds
+    std::vector<std::pair<double, double>> bumps;
 };
 
 std::string dev_str()
@@ -202,10 +204,21 @@ double soft(double r)
     return r;
 }
 
+// 1.0.29: the swings, each a bell about a sixth of a season wide
+double bump_at(const Curve &c, double x)
+{
+    double b = 0;
+    for (const auto &[at, size] : c.bumps) {
+        double u = (x - at) / 0.12;
+        b += size * std::exp(-u * u);
+    }
+    return b;
+}
+
 double value_at(const Curve &c, double x, int d)
 {
     double grown = c.start + c.dev * smooth((x - c.turn) / 0.7 + 0.5);
-    return soft(grown + c.dept[d]);
+    return soft(grown + c.dept[d] + bump_at(c, x));
 }
 
 double value_avg(const Curve &c, double x)
@@ -214,6 +227,23 @@ double value_avg(const Curve &c, double x)
     for (int d = 0; d < kDepts; ++d)
         s += value_at(c, x, d);
     return s / double(kDepts);
+}
+
+Swing swing();
+Tier tier_of(const std::string &team);
+
+// 1.0.29: Realistic keeps the real top four (Mercedes, Red Bull, Ferrari, McLaren; and your My Team team once its
+// facilities make it a factory team) above the rest: their curves map to 0.64 .. 1, everyone else's to 0 .. 0.60. The
+// top four swap places among themselves and the midfield fights for the rest, but no midfield team passes a top team.
+bool top_band(const std::string &team)
+{
+    return tier_of(team) == Tier::factory;
+}
+double banded(const std::string &team, double v)
+{
+    if (swing() != Swing::realistic)
+        return v;
+    return top_band(team) ? 0.64 + 0.36 * v : 0.60 * v;
 }
 
 // The value used for a team: its curve, or, with the Mercedes test on, Mercedes at 0 and every other team lifted to
@@ -225,7 +255,7 @@ double team_value(const std::string &team, const Curve &c, double x, int d)
             return 0;
         return 0.25 + 0.75 * value_at(c, x, d);
     }
-    return value_at(c, x, d);
+    return banded(team, value_at(c, x, d));
 }
 double team_avg(const std::string &team, const Curve &c, double x)
 {
@@ -245,6 +275,19 @@ double uniform()
     return std::uniform_real_distribution<double>(0.0, 1.0)(rng());
 }
 
+// 1.0.29: three swings a season, one in each third, each a good or bad run of 0.10 .. 0.22 (Wild 0.12 .. 0.28) for a
+// few rounds, so a team that rolled well still has weekends where it falls back and the order changes mid-season.
+void roll_bumps(Curve &c, Swing s)
+{
+    c.bumps.clear();
+    bool wild = s == Swing::wild;
+    for (int k = 0; k < 3; ++k) {
+        double at = (k + 0.15 + 0.7 * uniform()) / 3.0;
+        double size = wild ? 0.12 + 0.16 * uniform() : 0.10 + 0.12 * uniform();
+        c.bumps.push_back({at, uniform() < 0.5 ? -size : size});
+    }
+}
+
 // The resource tilt (like the stuck nut lengths: the higher the start, the rarer it is for a team without the money).
 // start = U^p. Chance of a start in the top fifth (above 0.8): factory 33 %, works 22 %, independent 11 %.
 // Wild halves each tilt's distance from an even roll, so upsets come more often.
@@ -260,11 +303,15 @@ Curve roll(const std::string &team, Swing s)
     Curve c;
     c.tier = tier_name(t);
     c.start = std::pow(uniform(), p);
+    // 1.0.29: Realistic top teams start closer together (0.45 .. 1), so none starts a season far clear of the others
+    if (!wild && t == Tier::factory)
+        c.start = 0.45 + 0.55 * std::pow(uniform(), 0.8);
     c.dev = wild ? -0.30 + 0.75 * std::pow(uniform(), q) : -0.20 + 0.50 * std::pow(uniform(), q);
     c.turn = 0.2 + 0.6 * uniform();
     double spread = wild ? 0.24 : 0.20;
     for (int d = 0; d < kDepts; ++d)
         c.dept[d] = (uniform() - 0.5) * spread;
+    roll_bumps(c, s);
     return c;
 }
 
@@ -296,6 +343,14 @@ swofty::json::Value curve_json(const Curve &c)
         v["prev"] = c.prev;
         v["rolled"] = c.rolled;
     }
+    auto b = swofty::json::Value::array();
+    for (const auto &[at, size] : c.bumps) {
+        auto e = swofty::json::Value::array();
+        e.push_back(at);
+        e.push_back(size);
+        b.push_back(e);
+    }
+    v["bumps"] = b;
     return v;
 }
 
@@ -310,6 +365,9 @@ Curve curve_from(const swofty::json::Value &v)
         c.dept[d] = v["dept"][d].as_double(0);
     c.prev = v["prev"].as_double(-1);
     c.rolled = v["rolled"].as_double(-1);
+    if (const auto *b = v["bumps"].if_array())
+        for (const auto &e : *b)
+            c.bumps.push_back({e[0].as_double(0.5), e[1].as_double(0)});
     return c;
 }
 
@@ -348,9 +406,22 @@ void use_season(int season)
     g_curves.clear();
     g_table_logged = false;
     const auto &s = std::as_const(g_data)["seasons"][std::to_string(season)];
+    int added = 0;
     if (const auto *teams = s["teams"].if_object())
-        for (const auto &[team, v] : *teams)
-            g_curves.emplace(team, curve_from(v));
+        for (const auto &[team, v] : *teams) {
+            Curve c = curve_from(v);
+            if (!v["bumps"].is_array() && swing() != Swing::off) { // 1.0.29: a season from before the swings gets them now
+                roll_bumps(c, swing());
+                ++added;
+            }
+            g_curves.emplace(team, c);
+        }
+    if (added) {
+        for (const auto &[team, c] : g_curves)
+            g_data["seasons"][std::to_string(season)]["teams"][team] = curve_json(c);
+        g_dirty = true;
+        swofty::log("[immersive-performance] season %d: mid-season swings added to %d team(s)", season + 1, added);
+    }
     swofty::log("[immersive-performance] season %d: %s", season + 1,
                 g_curves.empty() ? "no curves yet, the teams roll as they are seen" : "curves read from the career");
 }
@@ -905,10 +976,18 @@ void log_table()
         char carried[64] = "";
         if (c.prev >= 0)
             std::snprintf(carried, sizeof carried, " (last year %.2f, roll %.2f)", c.prev, c.rolled);
+        std::string sw;
+        for (const auto &[at, size] : c.bumps) {
+            char b[32];
+            std::snprintf(b, sizeof b, "%s%+.2f at %.0f %%", sw.empty() ? "" : ", ", size, at * 100);
+            sw += b;
+        }
         swofty::log("[immersive-performance]   %-12s %.2f now | start %.2f%s, development %+.2f around %.0f %% of the "
-                    "season, ends %.2f | engine %+.2f aero %+.2f chassis %+.2f (%s)",
+                    "season, ends %.2f | engine %+.2f aero %+.2f chassis %+.2f (%s%s) | swings %s",
                     team.c_str(), val, c.start, carried, c.dev, c.turn * 100, team_avg(team, c, 1.0), c.dept[engine],
-                    c.dept[aero], c.dept[chassis], c.tier.c_str());
+                    c.dept[aero], c.dept[chassis], c.tier.c_str(),
+                    swing() == Swing::realistic ? (top_band(team) ? ", top four" : ", midfield") : "",
+                    sw.empty() ? "none" : sw.c_str());
     }
 }
 
@@ -2350,7 +2429,10 @@ void steer_all()
             std::lock_guard<std::mutex> lk(g_mu);
             const auto &s = std::as_const(g_data)["snap"];
             int64_t at = s["season"].as_int(-9);
-            if (at == g_season || at == g_season - 1) // not an old one from before the setting was Off
+            // 1.0.31: only at a new season's first visit, against last season's last visit: the game's own change
+            // lands between seasons. Mid-season, upgrades missing since the last visit come from loading an older save
+            // (1.0.30 put those back and said the game's regulations took them)
+            if (first_visit && at == g_season - 1)
                 snap = s["teams"];
         }
         int put = 0, refused = 0, yours = 0;
@@ -2379,16 +2461,7 @@ void steer_all()
                 swofty::log("[immersive-performance]   last refusal: %s", why ? why->substr(0, 400).c_str() : "(no reason given)");
             }
         }
-        if (yours) {
-            auto pr = swofty::popup::show(
-                "REGULATION CHANGES",
-                "This career was started before Immersive Performance's regulation changes, so the game still runs its "
-                "own changes in it, with part adapting.\n\nImmersive Performance has undone the game's change: " +
-                    std::to_string(yours) +
-                    " of your upgrades are back. Adapting parts gains nothing; only Immersive Performance's own "
-                    "regulation changes reset departments.");
-            swofty::log("[immersive-performance] game regulation undone popup: %s", swofty::popup::name(pr));
-        }
+        (void)yours; // 1.0.32: no popup (the log line above says it)
     }
     int reg_now = 0;     // this season's new-regulation departments
     int reg_part = 0;    // 1.0.6: those of them with a partial reset
