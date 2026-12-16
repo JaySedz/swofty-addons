@@ -149,7 +149,6 @@ Python 3 with numpy. The game folder is `E:\Steam\steamapps\common\F1 25`; set `
 
 ```powershell
 python tools\trophy.py export "<F1 25>\2025_asset_groups\animation_package\scenes\cinematics\cinematicspodium.erp" trophy_closed_a_01 closed_a.obj --instance trophy_1st
-python tools\trophy.py export "<F1 25>\2025_asset_groups\environment_package\core_assets\objects\gen_trophies_agdescs\trophy_country_career_champion_bah_a.erp" bah_a bahrain.obj
 python tools\trophy.py build trophy_closed_a my_trophy.obj out --height 0.5 --material 01=eaid://...material
 python tools\trophy.py selftest
 ```
@@ -159,8 +158,8 @@ python tools\trophy.py selftest
 - **build** puts an OBJ (or `archive.erp:model`) into a podium trophy slot. Each `usemtl` name is a material slot. One
   model goes to all four placings and shares one index range; an OBJ whose objects are named after the donor's nodes
   keeps one per placing. When the new model fits in the donor's buffers they keep their sizes and the archive stays on
-  the in-game loader; otherwise they grow and the launcher rewrites the archive into the game files. Bahrain's trophy
-  is 18,484 vertices, against closed_a's 6,103.
+  the in-game loader; otherwise they grow and the launcher rewrites the archive into the game files. The donor,
+  closed_a, holds 6,103 vertices; a custom trophy usually has more.
 - **export** also writes the textures (see [Your own textures](#your-own-textures)).
 - **selftest** rebuilds every mesh descriptor, then runs export -> OBJ -> build on three trophies. With the OBJ's
   `#vtg` lines every buffer comes back identical. Without them, the way a 3D program writes the file back, positions,
@@ -198,7 +197,7 @@ Each material slot (`usemtl` name) of an OBJ can use a game material or textures
 | `metallic`, `roughness`, `ao` | packed into `surface` | instead of `surface`: separate maps as Substance or Blender export them, each a greyscale PNG (white = 1) or a number from 0 to 1. Left out, they are 1 (metallic), 0.17 (roughness, the polished gold) and 1 (no occlusion). The tool packs them as red = AO, green = 1 - roughness, blue = metallic. A wooden edge: its part of the roughness map near white and of the metallic map black. Blender's MTL lines `map_Pm` and `map_Pr` are read too. |
 | `glow` | in the material | optional: makes the material light up in its colour map's colours (black stays dark), as LEDs or neon. A level, or `{"level", "colour": [r, g, b], "self_illumination"}`. The game's LED pit-lane clock uses level 100 with self-illumination 100, its garage screens 3000. Give the lit parts their own material and colour map, so the rest of the trophy stays unlit. A glowing material is a copy of the podium's lit flag screen (`core_podium_flag_1st_a_02`, shader `object_opaque`), because the trophy shader leaves the glow out. |
 
-Each custom material is a copy of the Bahrain cup's material (`trophy_closed_a_01_01`, shader
+Each custom material is a copy of the stock `trophy_closed_a` material (`trophy_closed_a_01_01`, shader
 `object_opaque_velocity`) with its three textures swapped for new ones. The textures go into the podium archive whole,
 every mip down to 4 x 4, as two-fragment textures like the podium's flags, so no loose `.mipmaps` file is written.
 New texture names keep the stock ones' length (`pt<hash>_<track>_<slot>...`), because the material stores each path
@@ -211,7 +210,7 @@ with a map of its own uses all of its maps, so an export with only its colour ma
 Blender doesn't keep the MTL's `# surface map:` line, so after a trip through Blender the surface is `"metal"` unless
 `trophies.json` names one.
 
-`python tools\texture.py` re-encodes the Bahrain cup's three maps and checks the error (0.00, 0.02 and 0.01 levels).
+`python tools\texture.py` re-encodes the stock `trophy_closed_a` cup's three maps and checks the error (0.00, 0.02 and 0.01 levels).
 
 ### 2nd and 3rd place
 
@@ -226,6 +225,15 @@ By default all four are the same model with the same textures.
   own, modelled at the same scale as `source` (it is scaled with it), with `"second_materials"` as `"materials"` and the
   same `_2nd` / `_3rd` maps. Give its materials names of their own. Both models share one buffer, so together
   they stay under the vertex limit below.
+- **Reflections:** `"reflections": true` on a trophy (or in one material) turns on the game's cubemap
+  and screen-space reflections, which every podium trophy has off, and lowers its specular anti-aliasing (which makes
+  dense or bumpy surfaces rougher), for a polished finish. An object sets each value: `cubemaps`, `ssrt`,
+  `gsaa_variance` (stock 0.159), `gsaa_threshold` (stock 0.565), and `roughness`, a scale for the roughness map
+  (0.5 halves it, for sharper reflections; works on metallic/roughness maps, not a ready-made surface map).
+  Every trophy here has `{"roughness": 0.5}`, the porcelain Hungary and Netherlands trophies `0.8`; `false` in a
+  material leaves it out (the Las Vegas LEDs, whose glow material has no reflection settings).
+- **Constructors' trophy:** it is the winner's by default. `"constructor": "2nd"` (or `"3rd"`) gives it that place's
+  trophy instead, for a Grand Prix with one gold trophy (Britain: the gold RAC trophy is the winner's alone).
 
 ## Limits
 

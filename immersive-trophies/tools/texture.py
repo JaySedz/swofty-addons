@@ -261,7 +261,7 @@ def texture_name(old, tag):
 
 
 def selftest():
-    """Re-encodes the stock Bahrain podium cup's maps (decoded, then encoded as a PNG would be) and checks the error."""
+    """Re-encodes the stock trophy_closed_a podium cup's maps (decoded, then encoded as a PNG would be) and checks the error."""
     import os
     import sys
     import tempfile

@@ -16,6 +16,8 @@
 #                     "materials": { ... },                as in the README's "Your own textures"
 #                     "tracks": ["hockenheim"],            track codes it goes to unless the player picks another
 #                     "rotate": 180,                        optional: degrees about the vertical axis
+#                     "constructor": "2nd",                 optional: the constructors' trophy is the 2nd (or 3rd)
+#                                                          place one instead of the winner's
 #                     "second_source": "models/x_podium.obj",  optional: the 2nd and 3rd place trophy, an OBJ
 #                                                          modelled at the same scale as source (with
 #                                                          "second_materials" as "materials")
@@ -55,7 +57,7 @@ def rotate(g, deg):
         g.tan = np.concatenate([g.tan[:, :3] @ m.T, g.tan[:, 3:]], 1)
 
 
-def by_place(g, variants, second=None):
+def by_place(g, variants, second=None, constructor='1st'):
     """One Geometry whose objects are the donor's four place nodes, so build_slot gives each its own geometry and
     materials: the winner's and the constructors' trophy are g; 2nd and 3rd are the second model (its vertices after
     g's) or g again, with each slot's 2nd/3rd colour variant where there is one. Slot names get @2nd/@3rd for variants.
@@ -97,7 +99,9 @@ def by_place(g, variants, second=None):
     out.uv0 = np.concatenate([x.uv0 for x in pieces])
     out.uv1 = np.concatenate([x.uv1 for x in pieces])
     out.col = None if all(x.col is None for x in pieces) else np.concatenate([col(x) for x in pieces])
-    out.objects = [('trophy_1st', parts), ('trophy_ENG', parts), ('trophy_2nd', placed('2nd')),
+    # the constructors' trophy is the winner's, unless "constructor" names 2nd or 3rd (one gold trophy, as Silverstone's)
+    eng = parts if constructor == '1st' else placed(constructor)
+    out.objects = [('trophy_1st', parts), ('trophy_ENG', eng), ('trophy_2nd', placed('2nd')),
                    ('trophy_3rd', placed('3rd'))]
     out.materials = mats
     return out
@@ -168,8 +172,12 @@ def main():
                             if not isinstance(spec.get(key), str) or spec[key] in materials.texture.SURFACE_PRESETS:
                                 continue
                             stem, ext = os.path.splitext(spec[key])
-                            if os.path.isfile(os.path.join(base, stem + '_' + place + ext)):
-                                vspec[key] = stem + '_' + place + ext
+                            # a map that is itself a place's (a 2nd/3rd-only model's X_Albedo_2nd.png) names its
+                            # siblings from the stem without the suffix
+                            stem = re.sub(r'_(2nd|3rd)$', '', stem)
+                            var = stem + '_' + place + ext
+                            if var != spec[key] and os.path.isfile(os.path.join(base, var)):
+                                vspec[key] = var
                                 changed.add(key)
                         if changed:  # maps without a variant are the winner's textures, shared
                             kinds = {'colour' if k == 'colour' else 'normal' if k == 'normal' else 'surface'
@@ -179,6 +187,8 @@ def main():
                 return g, variants
 
             def add_material(spec, tag, reuse=None):
+                if 'reflections' in t and 'reflections' not in spec:  # the trophy's setting, for each material
+                    spec = dict(spec, reflections=t['reflections'])
                 mat, mops, made = materials.custom_material(podium, spec, tag, os.path.join(d, 'tex'), base, reuse)
                 for o in mops:  # custom_material names its files from the repo root
                     o['sources'] = [rel(os.path.join(materials.ROOT, s)) for s in o['sources']]
@@ -196,8 +206,11 @@ def main():
                 rotate(x, float(t['rotate']))
         h = t.get('height', 'grip')
         tall = g.pos[:, 1].max() - min(0.0, g.pos[:, 1].min())  # the winner's trophy sets the scale of both
-        if variants or second:
-            g = by_place(g, variants, second)
+        constructor = t.get('constructor', '1st')
+        if constructor not in ('1st',) + PLACES:
+            raise SystemExit(f'{tid}: "constructor" is 1st, 2nd or 3rd, not {constructor!r}')
+        if variants or second or constructor != '1st':
+            g = by_place(g, variants, second, constructor)
         if h in ('grip', 'donor'):  # the height of the trophy the winner's hand pose was made for
             ref = donor if grip in ('none', donor_name) else trophy.Model(podium, trophy.podium_idf(grip))
             h = float(ref.attr[(1, 0)][:, 1].max())

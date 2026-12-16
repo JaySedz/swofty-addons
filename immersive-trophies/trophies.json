@@ -1,24 +1,20 @@
 {
-  "_comment": "The engine's own trophies, built into pack/ by package.bat (tools/build_pack.py). A track addon writes the same file for its own trophies and builds them into <its addon>/immersive-trophies/. id: the trophy type, \"trophy_\" and a-z, 0-9 or _, unique. name: shown in the launcher. donor: the stock trophy whose model layout it takes (default trophy_closed_a, which holds the most vertices) and, with height \"donor\", its height. grip: the stock trophy whose winner's hand pose it gets (default: the donor; \"none\" for no hand pose, as Monaco's). reference/README.md has the stock sizes. source: an OBJ, or \"<game archive>.erp:<model name part>\". height: metres, or \"grip\" (default): the height of the grip trophy, which its hand pose was made for. materials (OBJ only): usemtl name -> a game material path, or your own textures {\"colour\", \"normal\", \"normal_style\": \"opengl\"|\"directx\", \"surface\": \"metal\"|\"plain\"|[r,g,b]|PNG, or instead of surface \"metallic\", \"roughness\", \"ao\": a greyscale PNG or 0-1 each, \"glow\": a level or {\"level\", \"colour\": [r,g,b], \"self_illumination\"} to make it light up in the colour map's colours}; a usemtl whose MTL has map_Kd gets its own material without an entry. tracks: the track codes it goes to unless the player picks another trophy for them. preview: optional picture for the launcher. copy_from: game archives whose materials the OBJ's game materials name. second_source (OBJ only): the 2nd and 3rd place trophy, its own OBJ at the same scale as source (second_materials as materials). A map <name>_2nd.png / <name>_3rd.png beside any of a material's maps (colour, normal, metallic, roughness, ao) gives that place its own version of it.",
+  "_comment": "The engine's own trophies, built into pack/ by package.bat (tools/build_pack.py). A track addon writes the same file for its own trophies and builds them into <its addon>/immersive-trophies/. id: the trophy type, \"trophy_\" and a-z, 0-9 or _, unique. name: shown in the launcher. donor: the stock trophy whose model layout it takes (default trophy_closed_a, which holds the most vertices) and, with height \"donor\", its height. grip: the stock trophy whose winner's hand pose it gets (default: the donor; \"none\" for no hand pose, as Monaco's). reference/README.md has the stock sizes. source: an OBJ, or \"<game archive>.erp:<model name part>\". height: metres, or \"grip\" (default): the height of the grip trophy, which its hand pose was made for. materials (OBJ only): usemtl name -> a game material path, or your own textures {\"colour\", \"normal\", \"normal_style\": \"opengl\"|\"directx\", \"surface\": \"metal\"|\"plain\"|[r,g,b]|PNG, or instead of surface \"metallic\", \"roughness\", \"ao\": a greyscale PNG or 0-1 each, \"glow\": a level or {\"level\", \"colour\": [r,g,b], \"self_illumination\"} to make it light up in the colour map's colours}; a usemtl whose MTL has map_Kd gets its own material without an entry. tracks: the track codes it goes to unless the player picks another trophy for them. preview: optional picture for the launcher. copy_from: game archives whose materials the OBJ's game materials name. second_source (OBJ only): the 2nd and 3rd place trophy, its own OBJ at the same scale as source (second_materials as materials). A map <name>_2nd.png / <name>_3rd.png beside any of a material's maps (colour, normal, metallic, roughness, ao) gives that place its own version of it. constructor: \"2nd\" or \"3rd\" gives the constructors' trophy that place's trophy instead of the winner's. reflections (experimental): true, or per material, turns on cubemap and screen-space reflections and lowers the specular anti-aliasing.",
   "trophies": [
     {
       "id": "trophy_austria",
       "name": "Austrian GP",
       "donor": "trophy_closed_a",
-      "source": "models/austria/trophy_austria.obj",
+      "source": "models/austria/Austria.obj",
       "height": "grip",
-      "materials": {
-        "trophy_austria_mat": {
-          "colour": "models/austria/trophy_austria_d.png",
-          "normal": "models/austria/trophy_austria_n.png",
-          "surface": "models/austria/trophy_austria_s.png"
-        }
-      },
       "tracks": [
         "austria",
         "austria_reverse"
       ],
-      "grip": "trophy_modern_b"
+      "grip": "trophy_modern_b",
+      "reflections": {
+        "roughness": 0.5
+      }
     },
     {
       "id": "trophy_abu_dhabi",
@@ -32,12 +28,16 @@
           "colour": "models/abu_dhabi/Abu_Dhabi_Albedo.png",
           "normal": "models/abu_dhabi/Abu_Dhabi_Normal_DX.png",
           "normal_style": "directx",
-          "surface": "metal"
+          "metallic": 1,
+          "roughness": "models/abu_dhabi/Abu_Dhabi_Roughness.png"
         }
       },
       "tracks": [
         "abu_dhabi"
-      ]
+      ],
+      "reflections": {
+        "roughness": 0.5
+      }
     },
     {
       "id": "trophy_australia",
@@ -58,7 +58,10 @@
       "tracks": [
         "melbourne",
         "melbourne24"
-      ]
+      ],
+      "reflections": {
+        "roughness": 0.5
+      }
     },
     {
       "id": "trophy_hungary",
@@ -69,7 +72,10 @@
       "height": 0.45,
       "tracks": [
         "hungaroring"
-      ]
+      ],
+      "reflections": {
+        "roughness": 0.8
+      }
     },
     {
       "id": "trophy_japan",
@@ -80,7 +86,10 @@
       "height": "grip",
       "tracks": [
         "suzuka"
-      ]
+      ],
+      "reflections": {
+        "roughness": 0.5
+      }
     },
     {
       "id": "trophy_usa",
@@ -91,7 +100,10 @@
       "height": "grip",
       "tracks": [
         "texas"
-      ]
+      ],
+      "reflections": {
+        "roughness": 0.5
+      }
     },
     {
       "id": "trophy_china",
@@ -102,7 +114,10 @@
       "height": "grip",
       "tracks": [
         "shanghai"
-      ]
+      ],
+      "reflections": {
+        "roughness": 0.5
+      }
     },
     {
       "id": "trophy_azerbaijan",
@@ -113,7 +128,10 @@
       "height": "grip",
       "tracks": [
         "baku"
-      ]
+      ],
+      "reflections": {
+        "roughness": 0.5
+      }
     },
     {
       "id": "trophy_saudi_arabia",
@@ -124,7 +142,10 @@
       "height": 0.551,
       "tracks": [
         "jeddah"
-      ]
+      ],
+      "reflections": {
+        "roughness": 0.5
+      }
     },
     {
       "id": "trophy_madrid",
@@ -135,7 +156,10 @@
       "height": "grip",
       "tracks": [
         "madrid"
-      ]
+      ],
+      "reflections": {
+        "roughness": 0.5
+      }
     },
     {
       "id": "trophy_canada",
@@ -146,7 +170,10 @@
       "height": 0.551,
       "tracks": [
         "montreal"
-      ]
+      ],
+      "reflections": {
+        "roughness": 0.5
+      }
     },
     {
       "id": "trophy_barcelona",
@@ -157,7 +184,10 @@
       "height": "grip",
       "tracks": [
         "catalunya"
-      ]
+      ],
+      "reflections": {
+        "roughness": 0.5
+      }
     },
     {
       "id": "trophy_las_vegas",
@@ -174,12 +204,16 @@
           "glow": {
             "level": 3000,
             "self_illumination": 100
-          }
+          },
+          "reflections": false
         }
       },
       "tracks": [
         "las_vegas"
-      ]
+      ],
+      "reflections": {
+        "roughness": 0.5
+      }
     },
     {
       "id": "trophy_dutch",
@@ -191,7 +225,10 @@
       "tracks": [
         "zandvoort",
         "zandvoort_reverse"
-      ]
+      ],
+      "reflections": {
+        "roughness": 0.8
+      }
     },
     {
       "id": "trophy_miami",
@@ -203,7 +240,10 @@
       "tracks": [
         "miami",
         "miami24"
-      ]
+      ],
+      "reflections": {
+        "roughness": 0.5
+      }
     },
     {
       "id": "trophy_italy",
@@ -214,7 +254,10 @@
       "height": "grip",
       "tracks": [
         "monza"
-      ]
+      ],
+      "reflections": {
+        "roughness": 0.5
+      }
     },
     {
       "id": "trophy_brazil",
@@ -225,7 +268,10 @@
       "height": "grip",
       "tracks": [
         "brazil"
-      ]
+      ],
+      "reflections": {
+        "roughness": 0.5
+      }
     },
     {
       "id": "trophy_mexico",
@@ -236,7 +282,10 @@
       "height": 0.551,
       "tracks": [
         "mexico"
-      ]
+      ],
+      "reflections": {
+        "roughness": 0.5
+      }
     },
     {
       "id": "trophy_qatar",
@@ -247,7 +296,10 @@
       "height": 0.551,
       "tracks": [
         "losail"
-      ]
+      ],
+      "reflections": {
+        "roughness": 0.5
+      }
     },
     {
       "id": "trophy_singapore",
@@ -258,7 +310,10 @@
       "height": "grip",
       "tracks": [
         "singapore"
-      ]
+      ],
+      "reflections": {
+        "roughness": 0.5
+      }
     },
     {
       "id": "trophy_britain",
@@ -271,7 +326,20 @@
         "silverstone",
         "silverstone_reverse",
         "silverstone_int"
-      ]
+      ],
+      "second_source": "models/britain/Britain_Podium.obj",
+      "second_materials": {
+        "Britain_Podium_Trophy": {
+          "colour": "models/britain/Britain_Podium_Albedo_2nd.png",
+          "normal": "models/britain/Britain_Podium_Normal_GL.png",
+          "metallic": "models/britain/Britain_Podium_Metallic.png",
+          "roughness": "models/britain/Britain_Podium_Roughness.png"
+        }
+      },
+      "constructor": "2nd",
+      "reflections": {
+        "roughness": 0.5
+      }
     }
   ],
   "_example": {

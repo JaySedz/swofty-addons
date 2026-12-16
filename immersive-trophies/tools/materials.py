@@ -97,6 +97,8 @@ def custom_material(podium, spec, tag, raw_dir, folder, reuse=None):
     out = texture.retexture(base, swaps)
     if 'glow' in spec:
         out = glow(out, spec['glow'], tag)
+    if spec.get('reflections'):
+        out = reflections(out, spec['reflections'], tag)
     open(p, 'wb').write(out)
     ops.append({'op': 'add-resource', 'erp': trophy.PODIUM, 'resource': mat, 'type': 'GfxMaterialRes',
                 'sources': [rel(p)]})
@@ -144,6 +146,36 @@ def glow(raw, spec, tag):
     return bytes(out)
 
 
+# every trophy material in the podium scene, stock ones too, has cubemap and screen-space reflections off and the stock
+# specular anti-aliasing (gsaa: dense or bumpy surfaces made rougher against sparkle), so polished metal looks matte
+REFLECTIONS = {'cubemaps': ('me_useCubemaps', 1.0), 'ssrt': ('me_useSSRT', 1.0),
+               'gsaa_variance': ('me_gsaaScreenSpaceVariance', 0.05), 'gsaa_threshold': ('me_gsaaThreshold', 0.1)}
+
+
+def reflections(raw, spec, tag):
+    """Experimental: "reflections": true switches on the material's cubemap and screen-space reflections and lowers
+    its specular anti-aliasing (stock variance 0.159, threshold 0.565). An object sets each value itself, e.g.
+    {"ssrt": 0, "gsaa_threshold": 0.3}; "roughness": 0.5 scales a packed roughness map (metallic/roughness
+    PNGs, not a ready surface map)."""
+    import struct
+    values = {k: v for k, (_, v) in REFLECTIONS.items()}
+    if isinstance(spec, dict):
+        spec = {k: v for k, v in spec.items() if k != 'roughness'}  # applied when the surface map is packed
+        bad = set(spec) - set(values)
+        if bad:
+            raise SystemExit(f'{tag}: "reflections" takes {", ".join(values)}, not {", ".join(sorted(bad))}')
+        values.update(spec)
+    params = material_floats(raw)
+    out = bytearray(raw)
+    for key, v in values.items():
+        name = REFLECTIONS[key][0]
+        if name not in params:
+            raise SystemExit(f'{tag}: "reflections": the material has no {name}')
+        struct.pack_into('<f', out, params[name][0], float(v))
+    print(f'  {tag} reflections: {values}')
+    return bytes(out)
+
+
 PBR = ('metallic', 'roughness', 'ao')
 # what a map left out stands for: fully metallic, the cabinet trophy's polished gold (gloss 211), no occlusion
 PBR_DEFAULT = {'metallic': 1.0, 'roughness': 1 - 211 / 255, 'ao': 1.0}
@@ -177,7 +209,12 @@ def pack_surface(spec, folder, out):
         a = np.asarray(v.resize(size, Image.LANCZOS), np.float64)
         return a / (65535.0 if v.mode.startswith('I') else 255.0)
 
-    rgb = np.dstack([plane(maps['ao']), 1 - plane(maps['roughness']), plane(maps['metallic'])])
+    rough = plane(maps['roughness'])
+    refl = spec.get('reflections')
+    if isinstance(refl, dict) and 'roughness' in refl:  # sharper reflections without re-exporting the maps
+        rough = rough * float(refl['roughness'])
+        print(f'  roughness x {refl["roughness"]}: mean {rough.mean():.3f}')
+    rgb = np.dstack([plane(maps['ao']), 1 - rough, plane(maps['metallic'])])
     Image.fromarray(np.clip(rgb * 255 + 0.5, 0, 255).astype(np.uint8)).save(out)
     print(f'  surface map packed from {", ".join(k for k in PBR if k in spec) or "defaults"}: {size[0]} x {size[1]}')
     return os.path.abspath(out)
