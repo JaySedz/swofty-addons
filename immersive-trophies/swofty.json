@@ -2,7 +2,7 @@
   "schema_version": 1,
   "id": "sedz.immersive-trophies",
   "name": "Immersive Trophies",
-  "version": "1.0.15",
+  "version": "1.0.16",
   "author": "Sedz",
   "description": "Gives each Grand Prix its own podium trophy, based on their real life versions. They replace the game's generic trophies automatically.",
   "license": "Sedz Addon License 1.0 (all rights reserved)",

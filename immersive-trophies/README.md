@@ -11,6 +11,7 @@ and gives each one to its track. Every other track, Monaco included, keeps the g
 | Australia | Albert Park (`melbourne`, `melbourne24`) |
 | China | Shanghai (`shanghai`) |
 | Japan | Suzuka (`suzuka`) |
+| Bahrain | Bahrain International Circuit (`bahrain`, `bahrain24`, `bahrain_pad`) |
 | Saudi Arabia | Jeddah (`jeddah`) |
 | Miami | Miami International Autodrome (`miami`, `miami24`) |
 | Canada | Montreal (`montreal`) |

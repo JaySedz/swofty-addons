@@ -64,6 +64,22 @@
       }
     },
     {
+      "id": "trophy_bahrain",
+      "name": "Bahrain GP",
+      "donor": "trophy_closed_a",
+      "grip": "trophy_closed_a",
+      "source": "models/bahrain/Bahrain.obj",
+      "height": "grip",
+      "tracks": [
+        "bahrain",
+        "bahrain24",
+        "bahrain_pad"
+      ],
+      "reflections": {
+        "roughness": 0.5
+      }
+    },
+    {
       "id": "trophy_hungary",
       "name": "Hungarian GP",
       "donor": "trophy_closed_a",

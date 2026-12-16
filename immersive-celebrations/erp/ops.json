@@ -1,0 +1,125 @@
+{
+ "schema_version": 1,
+ "ops": [
+  {
+   "op": "replace-resource",
+   "erp": "2025_asset_groups/animation_package/scenes/pitstops/pitstop.erp",
+   "resource": "eaid://animation_package/scenes/pitwallpeople/pitwallpeople.scene",
+   "fragment": 0,
+   "source": "erp/climb/pitwallpeople.scene.0",
+   "when": {
+    "climbers": true
+   }
+  },
+  {
+   "op": "replace-resource",
+   "erp": "2025_asset_groups/animation_package/scenes/pitstops/pitstop.erp",
+   "resource": "eaid://animation_package/scenes/pitwallpeople/pitwallpeople.scene",
+   "fragment": 1,
+   "source": "erp/climb/pitwallpeople.scene.1",
+   "when": {
+    "climbers": true
+   }
+  },
+  {
+   "op": "replace-resource",
+   "erp": "2025_asset_groups/animation_package/scenes/pitstops/pitstop.erp",
+   "resource": "eaid://animation_package/sequences/pitwall/pitwallpeople01.sequence",
+   "fragment": 0,
+   "source": "erp/climb/pitwallpeople01.sequence.0",
+   "when": {
+    "climbers": true
+   }
+  },
+  {
+   "op": "replace-resource",
+   "erp": "2025_asset_groups/animation_package/scenes/pitstops/pitstop.erp",
+   "resource": "eaid://animation_package/sequences/pitwall/pitwallpeople01.sequence",
+   "fragment": 1,
+   "source": "erp/climb/pitwallpeople01.sequence.1",
+   "when": {
+    "climbers": true
+   }
+  },
+  {
+   "op": "replace-resource",
+   "erp": "2025_asset_groups/animation_package/scenes/pitstops/pitstop.erp",
+   "resource": "eaid://animation_package/sequences/pitwall/pitwallpeople02.sequence",
+   "fragment": 0,
+   "source": "erp/climb/pitwallpeople02.sequence.0",
+   "when": {
+    "climbers": true
+   }
+  },
+  {
+   "op": "replace-resource",
+   "erp": "2025_asset_groups/animation_package/scenes/pitstops/pitstop.erp",
+   "resource": "eaid://animation_package/sequences/pitwall/pitwallpeople02.sequence",
+   "fragment": 1,
+   "source": "erp/climb/pitwallpeople02.sequence.1",
+   "when": {
+    "climbers": true
+   }
+  },
+  {
+   "op": "replace-resource",
+   "erp": "2025_asset_groups/animation_package/scenes/pitstops/pitstop.erp",
+   "resource": "eaid://animation_package/scenes/pitwallpeople/pitwallpeople.scene",
+   "fragment": 0,
+   "source": "erp/ground/pitwallpeople.scene.0",
+   "when": {
+    "climbers": false
+   }
+  },
+  {
+   "op": "replace-resource",
+   "erp": "2025_asset_groups/animation_package/scenes/pitstops/pitstop.erp",
+   "resource": "eaid://animation_package/scenes/pitwallpeople/pitwallpeople.scene",
+   "fragment": 1,
+   "source": "erp/ground/pitwallpeople.scene.1",
+   "when": {
+    "climbers": false
+   }
+  },
+  {
+   "op": "replace-resource",
+   "erp": "2025_asset_groups/animation_package/scenes/pitstops/pitstop.erp",
+   "resource": "eaid://animation_package/sequences/pitwall/pitwallpeople01.sequence",
+   "fragment": 0,
+   "source": "erp/ground/pitwallpeople01.sequence.0",
+   "when": {
+    "climbers": false
+   }
+  },
+  {
+   "op": "replace-resource",
+   "erp": "2025_asset_groups/animation_package/scenes/pitstops/pitstop.erp",
+   "resource": "eaid://animation_package/sequences/pitwall/pitwallpeople01.sequence",
+   "fragment": 1,
+   "source": "erp/ground/pitwallpeople01.sequence.1",
+   "when": {
+    "climbers": false
+   }
+  },
+  {
+   "op": "replace-resource",
+   "erp": "2025_asset_groups/animation_package/scenes/pitstops/pitstop.erp",
+   "resource": "eaid://animation_package/sequences/pitwall/pitwallpeople02.sequence",
+   "fragment": 0,
+   "source": "erp/ground/pitwallpeople02.sequence.0",
+   "when": {
+    "climbers": false
+   }
+  },
+  {
+   "op": "replace-resource",
+   "erp": "2025_asset_groups/animation_package/scenes/pitstops/pitstop.erp",
+   "resource": "eaid://animation_package/sequences/pitwall/pitwallpeople02.sequence",
+   "fragment": 1,
+   "source": "erp/ground/pitwallpeople02.sequence.1",
+   "when": {
+    "climbers": false
+   }
+  }
+ ]
+}
