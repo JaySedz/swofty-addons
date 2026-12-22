@@ -1,5 +1,5 @@
 @echo off
-rem Builds Immersive Trophies: the engine's own trophy pack (pack\, from trophies.json and the game's files; Python 3
+rem Builds Immersive Podiums (id sedz.immersive-trophies): the engine's own trophy pack (pack\, from trophies.json and the game's files; Python 3
 rem with numpy and Pillow, game closed), the launcher helper (bin\immersive-trophies.exe; Rust), then packs
 rem dist\sedz.immersive-trophies.swoftyaddon. F1_25 = the game folder if it is not E:\Steam\steamapps\common\F1 25.
 setlocal
@@ -17,6 +17,10 @@ copy /y LICENSE build\pkg\ >nul
 copy /y icon.png build\pkg\ >nul
 xcopy /e /i /q /y pack build\pkg\pack >nul
 xcopy /e /i /q /y bin build\pkg\bin >nul
+rem The podium team member: made by tools\build_faces.py (erp\) and build_native.bat (the dll).
+xcopy /e /i /q /y erp build\pkg\erp >nul || exit /b 1
+mkdir build\pkg\native
+copy /y native\podium_team_member.dll build\pkg\native\ >nul || exit /b 1
 if not exist dist mkdir dist
 if exist dist\sedz.immersive-trophies.swoftyaddon del /q dist\sedz.immersive-trophies.swoftyaddon
 rem Write "pack/x" entry names (the zip standard), not the "pack\x" that Compress-Archive in PowerShell 5.1 writes.

@@ -1,0 +1,14 @@
+newmtl Malaysia_Trophy
+Ka 0.000000 0.000000 0.000000
+Kd 1.000000 1.000000 1.000000
+Ks 1.000000 1.000000 1.000000
+Ns 320
+d 1
+illum 2
+Pm 0.96
+Pr 0.17
+map_Kd Malaysia_Albedo.png
+norm Malaysia_Normal_GL.png
+map_Pm Malaysia_Metallic.png
+map_Pr Malaysia_Roughness.png
+map_Bump -bm 1.0 Malaysia_Normal_GL.png

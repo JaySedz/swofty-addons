@@ -524,20 +524,67 @@ def order_widgets(tpl):
         raise SystemExit(f'{last_f + 1} coloured widgets: past the screen limit {cap} (2.0.14 lost its colours at 84); use boxes')
 
 
-# 2.3.4: the game keeps the wheel screen's top-level node count in one byte (so modulo 256) and walks the screen with a
-# 256-entry stack, all of a node's children pushed at once: a remainder near 256 overflowed it and the game aborted
-# itself (Ne_FatalAbort from F1_25.exe+0x4169bf0; a custom layout of 753 nodes = 241). The working screens sit at 55-92.
-TOP_MOD_MAX = 160
-TOP_PAD_TO = 8
+# 2.3.20: the game keeps a node's child count in one byte. With more than 255 top-level nodes it only walks the first
+# (count % 256) of them each frame, and at the session's end it only cleans up those: the rest keep pointers into freed
+# memory (the crash at F1_25.exe+0x133db6e2). The walk (F1_25.exe+0x4169bf0) also has a 256-entry stack, takes all of a
+# node's children at once and aborts past it (a custom layout of 753 nodes, 2.3.4). So the nodes without a colour go
+# into small groups, empty nodes at the origin, in their order. The coloured ones stay at the top level, where the game
+# is known to colour them, and so does a node with children (the deployment bar's holder, played by its clip).
+# A nested node's elementId is the hash of its dotted path ("group.node") in every stock layout, not of its name.
+# 2.3.22: a widget names a nested node by its own name alone, as at the top level: a second part of a path steps into
+# another layout (an XRef node's), never from a parent to its child. 2.1.7 and 2.3.20 wrote [parent, child]: the game
+# found no node, no switch worked and every screen drew at once.
+GROUP_SIZE = 64
+WALK_STACK_MAX = 224  # of the game's 256
 
 
-def pad_top_level(lcd):
-    """2.3.4: empty nodes at the end take a top-level count with a remainder past TOP_MOD_MAX to TOP_PAD_TO past the next
-    multiple of 256."""
-    m = len(lcd.scene.get('children')) % 256
-    if m > TOP_MOD_MAX:
-        for i in range(256 - m + TOP_PAD_TO):
-            lcd.add_null(f'rd_pad{i:03d}')
+def walk_stack(root):
+    """The most entries the game's walk of the screen has on its stack at once."""
+    stack, most, n = [], 0, root
+    while True:
+        kids = list(n.get('children')) if n is not None else []
+        if kids:  # the node itself again (after its children), the later children, then on with the first
+            stack.append(None)
+            stack.extend(reversed(kids[1:]))
+            most = max(most, len(stack))
+            n = kids[0]
+        elif stack:
+            n = stack.pop()
+        else:
+            return most
+
+
+def group_nodes(lcd, tpl):
+    """2.3.20: the top-level nodes without a colour under groups of GROUP_SIZE (see above), their ids with them; the
+    widgets' paths stay (one name)."""
+    coloured = {d.get('debugName').v for w in tpl.lcd[1] if w[0].get('colourOverride') is not None
+                for path in w[4] for d in path}
+    runs, order = [], []  # order: a node, or the number of a run of nodes
+    was = False
+    for k in list(lcd.scene.get('children')):
+        nm = k.get('name').v
+        if not nm.startswith('rd_') or nm in coloured or len(k.get('children')):
+            order.append(k)
+            was = False
+            continue
+        if not was or len(runs[-1]) >= GROUP_SIZE:
+            runs.append([])
+            order.append(len(runs) - 1)
+            was = True
+        runs[-1].append(k)
+    groups = []
+    for i, run in enumerate(runs):
+        g = lcd.add_null(f'rd_g{i:02d}')
+        for k in run:
+            nm = k.get('name').v
+            k.set('elementId', V('ui32', djb2(f'rd_g{i:02d}.{nm}')))
+            g.get('children').append(k)
+        groups.append(g)
+    lcd.scene.set('children', L(groups[o] if isinstance(o, int) else o for o in order))
+    most, stack = max(len(n.get('children')) for n in lcd.nodes()), walk_stack(lcd.scene)
+    print(f'node groups: {len(groups)}, top level {len(order)}, most children {most} of 255, walk stack {stack} of 256')
+    if most > 255 or stack > WALK_STACK_MAX:
+        raise SystemExit(f'the screen tree is too wide for the game: {most} children, walk stack {stack}')
 
 
 def order_nodes(lcd, tpl):
@@ -2091,7 +2138,7 @@ def main():
     strip_stock(lcd, tpl, shared_stock_elements(lcd))
     order_widgets(tpl)
     order_nodes(lcd, tpl)
-    pad_top_level(lcd)
+    group_nodes(lcd, tpl)
     archive_check(lcd.encode(), tpl.encode())  # before anything is written: a refused layout never reaches ui/
     # written after order_nodes (1.0.19): until 1.0.18 it was written before, so the coloured nodes never came first
     # in the game's file and every colour past about node 113 of the creation order showed white (the gaps, the

@@ -30,6 +30,7 @@
 #                     "preview": "models/hockenheim.png" } ] }   optional: a picture for the launcher's menu
 #
 # Run it with the game closed: it reads the game's stock podium archive.
+import copy
 import json
 import os
 import re
@@ -112,6 +113,7 @@ def by_place(g, variants, second=None, constructor='1st'):
 
 
 def main():
+    import numpy as np
     if len(sys.argv) != 3:
         raise SystemExit(__doc__ if __doc__ else 'build_pack.py <trophies.json> <pack folder>')
     cfg_path, out = os.path.abspath(sys.argv[1]), os.path.abspath(sys.argv[2])
@@ -225,6 +227,13 @@ def main():
             g2 = second[0]
             tall2 = g2.pos[:, 1].max() - min(0.0, g2.pos[:, 1].min())
             g2.pos = g2.pos * (float(t['second_height']) / scale / tall2)  # build_slot then scales it by scale
+        if t.get('offset_winner_only'):  # the other three keep the model where it was: a second copy of its vertices
+            if second or constructor != '1st':
+                raise SystemExit(f'{tid}: "offset_winner_only" doesn\'t go with "second_source" or "constructor"')
+            second, constructor = (copy.copy(g), variants), 'podium'
+        if t.get('offset'):  # metres in game, [right, towards the viewer]: which part of it sits in the hand
+            for x in [g] + ([second[0]] if second and not t.get('offset_winner_only') else []):
+                x.pos = x.pos + np.array([t['offset'][0], 0, t['offset'][1]]) / scale
         if variants or second or constructor != '1st':
             g = by_place(g, variants, second, constructor)
         built, notes, mats = trophy.build_slot(donor, g, None, scale)
@@ -254,6 +263,12 @@ def main():
             pv = os.path.join(d, 'preview' + os.path.splitext(t['preview'])[1].lower())
             shutil.copyfile(os.path.join(base, t['preview']), pv)
             entry['preview'] = rel(pv)
+        # the packed surface maps are only a step on the way to the game textures: keep them out of the addon
+        keep = {s for o in entry['ops'] for s in o.get('sources', [])} | {entry.get('preview')}
+        for folder, _, files in os.walk(d):
+            for f in files:
+                if rel(os.path.join(folder, f)) not in keep:
+                    os.remove(os.path.join(folder, f))
         pack.append(entry)
         print(f'{tid}: from {donor_name} <- {src}, scaled {scale:.3f} to {h:.3f} m; {len(entry["ops"])} resources')
         for n in notes:

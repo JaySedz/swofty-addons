@@ -573,6 +573,96 @@ pub fn order_nodes(lcd: &mut Layout, tpl: &Template) -> (i64, i64) {
     (ns + last_every - 1, ns + nf - 1)
 }
 
+// 2.3.20: the game keeps a node's child count in one byte and walks the screen with a 256-entry stack, all of a node's
+// children at once; a nested node's elementId is the hash of its dotted path, but a widget names it by its own name
+// alone (2.3.22). See build_ui.py group_nodes.
+const GROUP_SIZE: usize = 64;
+const WALK_STACK_MAX: usize = 224; // of the game's 256
+
+fn kids_of(n: &Node) -> &[Node] {
+    d(n, "children").and_then(Node::as_list).map(|l| l.items.as_slice()).unwrap_or(&[])
+}
+
+/// The most entries the game's walk of the screen has on its stack at once (build_ui.walk_stack).
+fn walk_stack(root: &Node) -> usize {
+    let (mut stack, mut most, mut n): (Vec<Option<&Node>>, usize, Option<&Node>) = (Vec::new(), 0, Some(root));
+    loop {
+        let kids = n.map(kids_of).unwrap_or(&[]);
+        if !kids.is_empty() {
+            stack.push(None);
+            stack.extend(kids[1..].iter().rev().map(Some));
+            most = most.max(stack.len());
+            n = Some(&kids[0]);
+        } else if let Some(x) = stack.pop() {
+            n = x;
+        } else {
+            return most;
+        }
+    }
+}
+
+/// The top-level nodes without a colour under groups of GROUP_SIZE, their ids with them (build_ui.group_nodes).
+/// Returns the report line.
+pub fn group_nodes(lcd: &mut Layout, tpl: &Template, rng: &mut PyRandom) -> Result<String, String> {
+    let mut col: HashSet<String> = HashSet::new();
+    for w in tpl.widgets().items.iter().filter(|w| coloured(w)) {
+        for path in &w.as_list().unwrap().items[4].as_list().ok_or("no node paths")?.items {
+            for dd in &path.as_list().ok_or("no node path")?.items {
+                col.insert(d(dd, "debugName").and_then(Node::as_str).unwrap_or("").to_owned());
+            }
+        }
+    }
+    enum Slot {
+        One(Node),
+        Run(usize),
+    }
+    let kids = std::mem::take(&mut lcd.children_mut().items);
+    let (mut runs, mut order, mut was): (Vec<Vec<Node>>, Vec<Slot>, bool) = (Vec::new(), Vec::new(), false);
+    for k in kids {
+        if !name_of(&k).starts_with("rd_") || col.contains(name_of(&k)) || !kids_of(&k).is_empty() {
+            order.push(Slot::One(k));
+            was = false;
+            continue;
+        }
+        if !was || runs.last().is_none_or(|r| r.len() >= GROUP_SIZE) {
+            runs.push(Vec::new());
+            order.push(Slot::Run(runs.len() - 1));
+            was = true;
+        }
+        runs.last_mut().unwrap().push(k);
+    }
+    // the empty nodes, copied from a stock one: the stock nodes back in for it
+    let like = order.iter().find_map(|s| match s {
+        Slot::One(n) if name_of(n) == "ers_null" => Some(n.clone()),
+        _ => None,
+    }).ok_or("no ers_null to copy a group from")?;
+    lcd.children_mut().items.push(like);
+    for i in 0..runs.len() {
+        lcd.add_null(&format!("rd_g{i:02}"), rng)?;
+    }
+    let mut groups: Vec<Option<Node>> = lcd.children_mut().items.drain(..).skip(1).map(Some).collect();
+    for (i, run) in runs.into_iter().enumerate() {
+        let g = format!("rd_g{i:02}");
+        let list = groups[i].as_mut().unwrap().as_dict_mut().unwrap().get_mut("children").and_then(Node::as_list_mut).ok_or("no children")?;
+        for mut k in run {
+            let nm = name_of(&k).to_owned();
+            k.as_dict_mut().unwrap().set("elementId", Node::U32(djb2(&format!("{g}.{nm}"))));
+            list.items.push(k);
+        }
+    }
+    let (n_groups, n_top) = (groups.len(), order.len());
+    lcd.children_mut().items = order.into_iter().map(|s| match s {
+        Slot::One(n) => n,
+        Slot::Run(i) => groups[i].take().unwrap(),
+    }).collect();
+    let most = lcd.nodes().iter().map(|n| kids_of(n).len()).max().unwrap_or(0);
+    let stack = walk_stack(lcd.scene());
+    if most > 255 || stack > WALK_STACK_MAX {
+        return Err(format!("the screen tree is too wide for the game: {most} children, walk stack {stack}"));
+    }
+    Ok(format!("node groups: {n_groups}, top level {n_top}, most children {most} of 255, walk stack {stack} of 256"))
+}
+
 /// Every nodeId a tree names, with its debugName.
 fn node_ids(x: &Node, out: &mut HashMap<u32, String>) {
     match x {

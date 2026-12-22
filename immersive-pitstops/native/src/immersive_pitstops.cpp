@@ -63,6 +63,7 @@
 #define NEXUS_CARD_FONT "sedz_ip_card"
 #define NEXUS_CARD_LOG "[immersive-pitstops]"
 #include "nexus_card.hpp"
+#include "ver.h" // VER_STR, from swofty.json at each build (tools/version_h.ps1)
 
 #include <swofty/events.hpp>
 #include <swofty/services.hpp>
@@ -2926,7 +2927,7 @@ const ip_link::State g_link_state{sizeof(ip_link::State), &link_car, &link_ferra
 SWOFTY_ON_LOAD
 {
     nexus_card::init(); // the alert card's paint and fonts (nexus_card.hpp)
-    swofty::log("[immersive-pitstops] loaded 1.1.17: pit box hold %s, at most %d s; the chances are on the Immersive Pitstops "
+    swofty::log("[immersive-pitstops] loaded " VER_STR ": pit box hold %s, at most %d s; the chances are on the Immersive Pitstops "
                 "page; log %s", bool(hold_box) ? "on" : "off", int(max_hold), bool(pit_log) ? "on" : "off");
     find_status_request();
     hold::find();
@@ -3161,4 +3162,39 @@ SWOFTY_ON_LOAD
                                                                                                            : "NOT FOUND");
 }
 
-SWOFTY_ADDON()
+// 1.1.18: SWOFTY_ADDON()'s init, except that the two wrong tyres hooks are left out when their function isn't found on
+// this build (the EA app copy: Car_Tyre_ChangeToNextCompound has no confirmed address there), so only wrong tyres stay
+// off. Without the tyre change find_models() finds nothing either, and no wrong set is ever rolled. Every other hook is
+// registered as before: the launcher waits for the ones whose code still reads encrypted, and drops the addon when one
+// is missing.
+extern "C" __declspec(dllexport) const uint32_t SwoftyAddonApi = SWOFTY_API_VERSION;
+extern "C" __declspec(dllexport) int SwoftyAddonInit(const SwoftyApi *a)
+{
+    namespace sd = ::swofty::detail;
+    if (!a || a->version < 2 || !a->resolve || !a->register_mixins) {
+        if (a && a->log)
+            a->log("mixin addon: needs the swofty_core mixin API (v2), loader offers v%u", a->version);
+        return 0;
+    }
+    ::swofty::api = a;
+    bool ok = true;
+    for (sd::want *w = sd::wants; w; w = w->next)
+        ok &= (*w->slot = a->resolve(w->id)) != 0;
+    if (!ok)
+        return 0;
+    std::vector<SwoftyMixin> list;
+    for (sd::node *n = sd::mixins; n; n = n->next) {
+        const std::string_view target = n->m.target ? n->m.target : "";
+        if ((target == "Car_Tyre_ChangeToNextCompound" || target == "Car_Tyre_SetWearFactor") &&
+            !a->resolve(n->m.target)) {
+            a->log("[immersive-pitstops] %s isn't found on this build: left out; wrong tyres stay off or are only "
+                   "fitted in the box, everything else works", n->m.target);
+            continue;
+        }
+        list.push_back(n->m);
+    }
+    if (!a->register_mixins(list.data(), list.size()))
+        return 0;
+    sd::init_settings(a);
+    return 1;
+}

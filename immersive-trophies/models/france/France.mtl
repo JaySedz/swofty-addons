@@ -1,0 +1,14 @@
+newmtl France_Trophy
+Ka 0.000000 0.000000 0.000000
+Kd 1.000000 1.000000 1.000000
+Ks 1.000000 1.000000 1.000000
+Ns 320
+d 1
+illum 2
+Pm 0.96
+Pr 0.17
+map_Kd France_Albedo.png
+norm France_Normal_GL.png
+map_Pm France_Metallic.png
+map_Pr France_Roughness.png
+map_Bump -bm 1.0 France_Normal_GL.png

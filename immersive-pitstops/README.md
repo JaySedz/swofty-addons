@@ -8,14 +8,15 @@ for the whole session. This addon makes pit stops something that can go right or
   and then for up to a minute; sometimes the team gives up and the car's race is over;
 - now and then a wheel isn't on properly: box next lap to have it fixed, or it comes off;
 - call your stop with **Box This Lap** in the MFD radio menu, or the crew are still in the garage when you get there;
-- crossing the pit exit line costs a time penalty from the first offence.
+- crossing the pit exit line costs a time penalty from the first offence;
+- time penalties are served at the next pit stop, as in real F1.
 
 The game's own small crew mistakes happen as in the stock game. Races in My Team, Driver Career and Grand Prix, for
 you and the AI teams (the call and the loose wheel's "box this lap" are yours).
 
 It changes game database values and the crew's "wheel on" mistake animations, and has a small native plugin
-(`native/src/immersive_pitstops.cpp`, source included). No network access, no files written, no processes
-started.
+(`native/src/immersive_pitstops.cpp`, source included). The plugin has no network access, writes no files and starts no
+processes. The Immersive Pitstops page's helper saves your choices (see "The Immersive Pitstops page").
 
 Uses work from Terminal Damage by nyannoying:
 [https://github.com/nyannoying1337/f1-25-terminal-damage](https://github.com/nyannoying1337/f1-25-terminal-damage)
@@ -125,6 +126,24 @@ race, 10 s in a long one. It's the game's own rule,
 game's own second-offence level); the game issues and serves it. Practice and qualifying stay warnings. Applies to every
 car.
 
+**Serve Time Penalties** (on by default; the page's Extra Features tab; races, you and the AI). The stock game adds time
+penalties to your race time at the end. Here they're served at the car's next pit stop: the crew wait out the penalty, then
+do the stop. What isn't served by the end of the race is still added to the race time.
+- The crew play the game's own penalty version of the stop (its 5 s or 10 s stop-go sequence); past 10 s they are held
+  mid-wait for the rest. On a stop-go penalty the time penalty is served on top of it.
+- When the crew finish, the served seconds come off the car's penalty total, through the launcher's
+  `sessions::set_time_penalty` (or, on a launcher without it, the plugin's own write to the same value), and off the car's
+  time penalty records in the game's penalty log, which the results add up. You get a "PENALTY SERVED" alert.
+- The penalty log's place comes from the addon's own offsets into the game's memory (mapped on Steam 1.0.145), starting
+  at the rule manager that the launcher binding `Sess_Issue_TimePenalty` passes. Each read is checked first, but a game
+  update can break it: turn the option off if penalties are counted wrongly after one.
+- No stuck wheel nut on a stop that serves a penalty. If the box hold can't run, totals over about 7 s are left to the end
+  of the race.
+
+**Alerts.** The addon's messages are the game's own HUD notifications. While Nexus Hub or Swofty's F1 Broadcast Overlay is
+loaded, which hide those, they show as a card of the addon's own instead ("Immersive Pitstops Alerts" in the game's HUD
+editor, `hud/alerts.json`), drawn with the overlay's own font files if it has them; none ship here.
+
 **Driver Display.** With Driver Display also installed, this addon shares its pit events with it (a stuck wheel nut
 and the time in the box, a loose wheel, a wheel that came off, a retirement and why), through a launcher service
 (`native/src/ip_link.hpp`); Driver Display shows them. It only reads them: nothing changes in either addon when the
@@ -168,6 +187,7 @@ runs they apply within a couple of seconds.
 - **Extra Features**: Extra team features, on top of the team tab's values
   - **Ferrari Mode** (Off, Light or Full; Off by default): Ferrari only, player and AI. In Light mode your crew is never ready for you, so your stops are a bit slower. Full mode increases the chance of a stuck or loose wheel to 50%. Adds Ferrari specific popups to Driver Display if installed.
   - **Papaya Rules** (Off by default): McLaren only, player and AI. Both McLarens get identical pit stops.
+  - **Serve Time Penalties** (On by default): All cars, player and AI. Time penalties are served at the next pit stop (see above).
 - **MyTeam**: your MyTeam career team's crew values, the same as a team's. More MyTeam features are planned.
 
 The page keeps its settings in `config.json` in the addon's launcher data folder and hands it to the game when you
@@ -183,11 +203,12 @@ All teams from them if you pressed Play with 1.0.42, else from the defaults. Fer
   static program that needs nothing installed). Its page is byte-for-byte the same as on Windows; untested on a
   Linux PC so far.
 - Tested on the Steam copy. The EA app copy (1.0.145) should work but hasn't been tested. It's the same game version, so
-  the pit lane and crew values the plugin reads are the same, and the launcher has every binding it uses for that
-  build. Its code is protected, so the plugin follows jump stubs when it reads the retirement and crew call-out
-  messages from the game's code, and logs when it does.
+  the pit lane and crew values the plugin reads are the same, and the launcher lists every game function it hooks for that
+  build except the tyre change (wrong tyres), which it searches for. Its code is protected, so the plugin follows jump
+  stubs when it reads the retirement and crew call-out messages from the game's code, and logs when it does.
 - Every part checks before it acts and falls back to the stock game instead of writing anything it can't confirm:
-  - a launcher binding missing on the build: that part stays off (logged once at load);
+  - the tyre change not found on the build: only wrong tyres stay off (logged at load). If one of the other game
+    functions is missing, the launcher turns the whole plugin off and pit stops are the stock game's;
   - the box hold needs the launcher to report your car's garage, to confirm the pit lane record; without it the hold
     stays off, the game's own pit lane timing applies, and the plugin's stuck wheel nuts are off too (a long one would
     be cut short mid-animation);
@@ -195,8 +216,8 @@ All teams from them if you pressed Play with 1.0.42, else from the defaults. Fer
     the retirement message, stuck wheel nuts never end a race;
   - the wheel tear-off and the stuck nut length cut check their values first (the wheel stays on and the car is
     retired; the stuck nut plays in full);
-  - without the launcher's engineer speech events (the EA app copy, on the current launcher) every stop counts as
-    called, as in the stock game.
+  - without the launcher's engineer speech events (it has them for Steam and EA app 1.0.145) every stop counts as called,
+    as in the stock game.
   Each failure is logged once, not every frame.
 
 ## Building

@@ -1,17 +1,41 @@
 {
   "schema_version": 1,
   "id": "sedz.immersive-trophies",
-  "name": "Immersive Trophies",
-  "version": "1.0.26",
+  "name": "Immersive Podiums",
+  "version": "1.0.34",
   "author": "Sedz",
-  "description": "Gives each Grand Prix its own podium trophy, based on their real life versions. They replace the game's generic trophies automatically.",
+  "description": "Gives each Grand Prix its own podium trophy, based on real life versions and original designs. They replace the game's generic trophies automatically. A different team member collects the constructors' trophy each time, in the winning team's kit.",
   "license": "Sedz Addon License 1.0 (all rights reserved)",
   "icon": "icon.png",
   "repository": "https://github.com/JaySedz/swofty-addons/tree/main/immersive-trophies",
   "category": "career",
+  "kind": [
+    "erp",
+    "native"
+  ],
   "compat": {
     "game": "f1_25",
-    "launcher": ">=1.5.8"
+    "launcher": ">=1.10.41",
+    "platforms": [
+      "steam",
+      "ea"
+    ]
+  },
+  "requires": [
+    {
+      "id": "swofty.core",
+      "version": ">=0.1.0"
+    }
+  ],
+  "operations": {
+    "erp": [
+      "erp/ops.json"
+    ],
+    "native": [
+      {
+        "dll": "native/podium_team_member.dll"
+      }
+    ]
   },
   "launcher": {
     "program": {

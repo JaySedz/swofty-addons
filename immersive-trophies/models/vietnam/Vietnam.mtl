@@ -1,0 +1,14 @@
+newmtl Vietnam_Trophy
+Ka 0.000000 0.000000 0.000000
+Kd 1.000000 1.000000 1.000000
+Ks 1.000000 1.000000 1.000000
+Ns 320
+d 1
+illum 2
+Pm 0.96
+Pr 0.17
+map_Kd Vietnam_Albedo.png
+norm Vietnam_Normal_GL.png
+map_Pm Vietnam_Metallic.png
+map_Pr Vietnam_Roughness.png
+map_Bump -bm 1.0 Vietnam_Normal_GL.png

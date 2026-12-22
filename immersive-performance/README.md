@@ -1,6 +1,6 @@
 # Immersive Performance
 
-By Sedz. A Swofty addon for F1 25 (Steam, Swofty Launcher 1.10.41 or later). Version 1.0.34.
+By Sedz. A Swofty addon for F1 25 (Steam and EA app, Swofty Launcher 1.10.41 or later). Version 1.0.35. Tested on the Steam copy; not tested on the EA app copy yet.
 
 In the stock game the backmarkers stay backmarkers for your whole career and the top teams stay on top. With Immersive Performance every career season is different, and the order changes during a season too.
 
@@ -135,7 +135,7 @@ The 2025 cars keep their own rules; only the regulation-reset timeline applies t
 
 Every line in `swofty/loader.log` starts with `[immersive-performance]`:
 
-1. `loaded 1.0.34` and `Team HQ event on; career R&D library found`.
+1. `loaded 1.0.35` and `Team HQ event on; career R&D library found`.
 2. `career ... loaded`, then at Team HQ `N team rows read from the game database`.
 3. One line per team: `R&D williams: engine 0->12/31 aero 0->9/24 ... | +40 -0, 0 refused`. The numbers are upgrades before -> target / in the tree. In My Team the AI teams' facilities unlock only part of each tree, so the share is of the unlocked part: `aero 3->6/8(of 25)` means 8 of the 25 upgrades are unlocked.
 4. `R&D set for the season's start: N upgrade(s) moved across 11 teams` and the season table with each team's pace now. From the second season, a team's start shows `(last year 0.95, roll 0.16)`.

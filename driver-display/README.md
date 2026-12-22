@@ -9,7 +9,7 @@ calls to Windows' `sendto`. **It passes the game's own packets through unchanged
 sends and receives nothing of its own, so SimHub and other telemetry apps keep receiving everything. The source
 is linked in the addon's repository field. See "Reading the game's UDP packets" below.
 
-**Status: 2.3.19.** Tested on the Steam copy of the game. The EA app copy gets live
+**Status: 2.3.24.** Tested on the Steam copy of the game. The EA app copy gets live
 race data from launcher 1.10.40 and the telemetry feed from 1.10.41, the data the dash was missing there, and the
 one game function the dash hooks (the wheel LEDs) is bound on the EA build too; it hasn't been tested on EA yet
 (reports welcome: the log's "[driver-display] udp tap" and "rev lights" lines say what it found). Turn off Wheel Dash (`ross.wheel-dash`) and Wheel OSD (`ashton.wheel-osd`) while using it:
@@ -26,7 +26,7 @@ WebKitGTK 4.1, e.g. `libwebkit2gtk-4.1-0`, and glibc 2.34 or newer). Tested in W
 
 ## The Driver Display page (2.0.6)
 
-Driver Display has its own page in the launcher's sidebar, with three tabs. The addon settings list is gone; everything
+Driver Display has its own page in the launcher's sidebar, with four tabs. The addon settings list is gone; everything
 is on the page.
 
 - **Screen**: the wheel screen every car shows, from a dropdown with a picture of each screen's race page (Driver
@@ -72,12 +72,30 @@ is on the page.
   Battery % on the bar keeps just yours. Only the editor page changed: no program in the addon is new.
   **2.3.19:** the option now reads "Show battery % (white, in the middle of the bar)". It said the % turned dark from 60 %,
   which the built screen doesn't do. Only the editor page changed.
+  **2.3.20:** for the crash at the end of a session (`F1_25.exe+0x133db6e2`): the game keeps a node's child count in one
+  byte, and the wheel screens had 303 to 1,184 nodes at the top level, so it cleaned up only part of them. The nodes now
+  sit in groups of at most 64, on the built-in screens and on Dash Editor screens (at most 88 at the top level of the
+  built-in ones). The look is meant to be the same. The screens' layout files and the two launcher helpers
+  (`bin/driver-display-helper.exe` and `bin/driver-display-helper`) changed; the plugin DLL and the Dash Editor didn't.
+  **2.3.21:** under a safety car / VSC, a delta that changes colour is now green above the safety car delta (+) and red
+  when too fast (-). The colours were the wrong way round, on the McLaren screen and on Dash Editor screens with the
+  "Delta (text)" or "Delta box" in its own colours. Only the plugin DLL changed.
+  **2.3.22:** fixes 2.3.20 / 2.3.21, where every page and pop-up drew at once (the wheel was stuck on TURBO FULL): the
+  screens' switches named the grouped nodes with their group in front, which the game reads as another layout file. They
+  now use the node's own name, as the game's layouts do. The screens' templates and the two launcher helpers changed.
+  **2.3.23:** marked for the EA app copy as well as Steam. The UDP telemetry wrap is safer in copies of the game whose
+  function pointers sit in the same memory pages as running code (see "Reading the game's UDP packets"). Only the plugin
+  DLL changed.
+  **2.3.24:** the log's `[driver-display] loaded` line gives the right version (it still said 2.3.21); it now comes from
+  `swofty.json` at each build. This readme is up to date with the Settings tab and the screens again. Only the plugin DLL
+  changed.
 - **Settings**: page button, delta reference, shift lights, side lights, tyre wear colours, Ferrari wheel screen fix,
   debug log, and (2.3.1) Popups: a switch for every pop-up and alert (start lights, flags, safety car, pit limiter,
   penalties, warnings, setting changes, final lap, chequered flag, DNF, pit stop problems, Spool Up's turbo screens
   (at the next launch), engineer radio tags, undercut, catch / hold, fastest lap, retirements, contact, backmarkers,
   pit window, rain, damage, tyre wear, punctures, yellow sectors) and (2.3.2) ERS mode changes, off by default. A change also reaches a game that's
   running within 2 seconds (the Ferrari fix applies at the next launch).
+- **Setup Instructions** (2.2.4): how to turn on the game's UDP telemetry and bind the page button, with pictures.
 
 What the page's helper (`bin/driver-display-helper.exe`, source in `helper/`) does:
 
@@ -191,7 +209,10 @@ repair) is the MFD's own data and nothing outside it can read it, so the page ca
   without it nothing here runs): your stuck wheel nut as an amber full screen with the time in the box, a loose wheel
   across the bottom row in red (LOOSE WHEEL  BOX NOW) until the pit lane, WHEEL OFF and RETIRED full
   screens in red, and AI cars' stuck nuts and loose wheels on the bottom row. Read only: it reads what Immersive Pitstops shares through the launcher's services.
-- **Team pages** (1.3.0): Ferrari, McLaren, Mercedes, Red Bull, Aston Martin (1.3.1), Williams (1.3.4), Audi / the 2025 Sauber (1.3.7), Haas (1.3.9), Alpine (1.3.10), Cadillac (1.4.2) and Racing Bulls (1.4.3), on both the 2025 and 2026 cars (1.3.2), show their own team's dash on every page
+- **Which screens ship now:** since 2.0.0 one screen, picked on the page's Screen tab, shows in every car: Ferrari,
+  McLaren, Red Bull, Classic, or your own from the Dash Editor. The team page notes below are from the versions named in
+  them, when each car showed its own team's pages; the other teams' pages aren't in the package.
+- **Team pages** (1.3.0, before 2.0.0): Ferrari, McLaren, Mercedes, Red Bull, Aston Martin (1.3.1), Williams (1.3.4), Audi / the 2025 Sauber (1.3.7), Haas (1.3.9), Alpine (1.3.10), Cadillac (1.4.2) and Racing Bulls (1.4.3), on both the 2025 and 2026 cars (1.3.2), show their own team's dash on every page
   (race, practice / qualifying, safety car / VSC, car, pit), in their team's style; other teams follow in later
   updates, and every other car keeps the standard pages. On the team pages the battery bar turns blue in the
   overtake zone, and the mode badge reads STRAIGHT (purple while active). The speed and its unit follow the game's own setting.
@@ -262,7 +283,7 @@ repair) is the MFD's own data and nothing outside it can read it, so the page ca
   code of the car behind (amber) when it pits from within the gap: pit to cover it. Then NOR OUT  P9  2.1s BEHIND
   as it leaves the pit lane. No overcut calls: whether staying out pays can't be judged from this data. The pit page
   shows the cars you'd rejoin between under REJOIN POSITION. Setting "Undercut alerts" turns them off.
-- **Engineer radio tags** (1.2.3, launcher 1.10.20 or later, Steam): the race engineer's important calls as a
+- **Engineer radio tags** (1.2.3; the launcher has the voice line events for Steam and EA app 1.0.145): the race engineer's important calls as a
   short tag across the bottom row while he talks: BOX THIS LAP, NEW STRATEGY  DAMAGE, MGU FAULT,
   FLOOR DAMAGE  BOX and so on (blue strategy, amber damage and faults, red a failure). The tag comes
   from the name of the game's voice line; what the dash already shows itself (punctures, flags, penalties, the
@@ -307,9 +328,8 @@ repair) is the MFD's own data and nothing outside it can read it, so the page ca
 - Lap time and delta hold still while the game pauses its lap packets (replays, flashbacks).
 - The page button is a "UDP Action" bound in the game's Controls menu, on any device (wheel, controller,
   keyboard); UDP Action 1 by default, changeable on the page's Settings tab.
-- Settings (1.5.8, by importance): My Team display, page button, delta reference, start
-  lights, engineer radio tags, undercut alerts, catch / hold lap times, tyre wear colour limits, Ferrari wheel
-  screen fix, debug log.
+- Every setting is on the Driver Display page's Settings tab (above). "Start lights", "Engineer radio tags", "Undercut
+  alerts" and "Catch / hold lap times" are under its Popups.
 - Tyre temperatures and the fuel margin come from the game's packets, else the game's own LCD values.
 - Brake bias, fuel mix, the differential, tyre wear and the game's last lap time come from the game's UDP
   telemetry packets ("-" while the game's UDP telemetry is off).
@@ -340,6 +360,10 @@ finds the game module's pointers to those two functions (by the functions' addre
 and swaps them for wrappers that decode the packet and then call what the pointer held before. The packet goes
 out unchanged, and any other tap (the launcher's) still runs. The addon opens no socket and sends nothing of its
 own.
+
+Only those pointers are written, never the game's code. If a pointer's memory page is read-only, it is made writable
+for that one write and then gets its old protection back. A page that also holds running code stays executable during the
+write (2.3.23), and a page that is already writable keeps its protection as it is.
 
 Decoding follows EA's F1 25 UDP specification: car status (fuel mix, brake bias, fuel margin, ERS mode), car
 damage (tyre wear, wings, floor), car setups (differential) and lap data (last lap time). The 2026 season pack

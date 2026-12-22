@@ -48,6 +48,7 @@
 #include "packet_values.hpp"
 #include "team_logos.hpp"
 #include "udp_tap.hpp"
+#include "ver.h" // VER_STR, from swofty.json at each build (tools/version_h.ps1)
 
 DD_SETTING(bool, verbose, false);
 DD_SETTING(int, wear_amber, 40);
@@ -1328,6 +1329,7 @@ double g_pen_left = 0.0, g_chq_left = 0.0;
 // flag); the cell's small amber pop-up of 0.4.6-0.4.36 was hard to read
 // under a safety car / VSC: below the game's SC delta (too fast), and the frame it went below (for SLOW DOWN)
 bool g_sc_slow = false, g_sc_slow_rise = false;
+bool g_sc_delta = false; // 2.3.21: the delta box shows the game's SC delta (+ is safe, - too fast)
 bool g_quali = false;  // page 0's practice / qualifying layout (moved up in 1.2.0)
 std::string g_lap_text = "-"; // the race page's LAP n/total, for the safety car screen (1.2.0)
 bool g_fcy = false;    // 1.2.40: a safety car / VSC is out (whatever the page), for the team pages' layout
@@ -1912,7 +1914,10 @@ void tp_page(const Reading &r, int soc)
     };
     const char fu = sign(leaf("fuel").last);
     const std::string &dv = leaf("fp_delta").last;
-    const char dl = dv.empty() ? 'n' : dv[0] == '-' && dv != "--.--" ? 'g' : dv[0] == '+' ? 'r' : 'n';
+    // 2.3.21: under a safety car / VSC the race's delta is the SC delta, whose signs mean the opposite of a lap delta's:
+    // + above it (green), - too fast (red)
+    const bool sc_signs = g_sc_delta && !g_quali;
+    const char dl = dv.empty() || dv == "--.--" ? 'n' : dv[0] == '-' ? (sc_signs ? 'r' : 'g') : dv[0] == '+' ? (sc_signs ? 'g' : 'r') : 'n';
     int last = -1;
     for (int i = 0; i < 3; i++)
         if (udp_tap::g.sector_ms[i] > 0)
@@ -4037,6 +4042,7 @@ void on_frame(double dt, void *)
     // under a safety car / VSC the box shows the game's SC delta (lap data safetyCarDelta: positive is above it,
     // green; negative too fast, red), back to the lap delta when it clears (1.0.4)
     bool sc_delta = (r.sc == 1 || r.sc == 2) && udp_laps && !udp_tap::g.from_launcher;
+    g_sc_delta = sc_delta;
     put("delta_label", sc_delta ? (r.sc == 2 ? "VSC DELTA" : "SC DELTA") : prev_ref ? "PREV LAP" : "BEST LAP"); // (the font has no delta sign: 0.4.0 drew a box)
     bool have_delta = udp_laps ? (prev_ref ? g_game.have_prev : g_game.have) : g_laps.have_delta;
     double delta = udp_laps ? (prev_ref ? g_game.delta_prev : g_game.delta) : g_laps.delta;
@@ -4367,7 +4373,7 @@ void tap_frame(double dt, void *)
 
 SWOFTY_ON_LOAD
 {
-    swofty::log("[driver-display] loaded 2.3.17: hud %s, live %s, telemetry %s", swofty::hud::available() ? "available" : "not available",
+    swofty::log("[driver-display] loaded " VER_STR ": hud %s, live %s, telemetry %s", swofty::hud::available() ? "available" : "not available",
                 swofty::live::available() ? "available" : "not available (yet)",
                 swofty::telemetry::available() ? "available" : "not available (yet)");
     swofty::events::on_frame(on_frame);

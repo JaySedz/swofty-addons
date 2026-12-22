@@ -1,0 +1,971 @@
+{
+ "schema_version": 1,
+ "ops": [
+  {
+   "op": "replace-resource",
+   "erp": "2025_asset_groups/animation_package/scenes/careerhub/lead_engineer/2024-f2-artgp.erp",
+   "resource": "eaid://animation_package/scenes/careerhub/lead_engineer/2024_f2-lead_engineer.scene",
+   "fragment": 0,
+   "source": "erp/2024_f2-lead_engineer.scene.0"
+  },
+  {
+   "op": "replace-resource",
+   "erp": "2025_asset_groups/animation_package/scenes/careerhub/lead_engineer/2024-f2-artgp.erp",
+   "resource": "eaid://animation_package/scenes/careerhub/lead_engineer/2024_f2-lead_engineer.scene",
+   "fragment": 1,
+   "source": "erp/2024_f2-lead_engineer.scene.1"
+  },
+  {
+   "op": "replace-resource",
+   "erp": "2025_asset_groups/animation_package/scenes/careerhub/lead_engineer/2024-f2-camposracing.erp",
+   "resource": "eaid://animation_package/scenes/careerhub/lead_engineer/2024_f2-lead_engineer.scene",
+   "fragment": 0,
+   "source": "erp/2024_f2-lead_engineer.scene.0"
+  },
+  {
+   "op": "replace-resource",
+   "erp": "2025_asset_groups/animation_package/scenes/careerhub/lead_engineer/2024-f2-camposracing.erp",
+   "resource": "eaid://animation_package/scenes/careerhub/lead_engineer/2024_f2-lead_engineer.scene",
+   "fragment": 1,
+   "source": "erp/2024_f2-lead_engineer.scene.1"
+  },
+  {
+   "op": "replace-resource",
+   "erp": "2025_asset_groups/animation_package/scenes/careerhub/lead_engineer/2024-f2-dams.erp",
+   "resource": "eaid://animation_package/scenes/careerhub/lead_engineer/2024_f2-lead_engineer.scene",
+   "fragment": 0,
+   "source": "erp/2024_f2-lead_engineer.scene.0"
+  },
+  {
+   "op": "replace-resource",
+   "erp": "2025_asset_groups/animation_package/scenes/careerhub/lead_engineer/2024-f2-dams.erp",
+   "resource": "eaid://animation_package/scenes/careerhub/lead_engineer/2024_f2-lead_engineer.scene",
+   "fragment": 1,
+   "source": "erp/2024_f2-lead_engineer.scene.1"
+  },
+  {
+   "op": "replace-resource",
+   "erp": "2025_asset_groups/animation_package/scenes/careerhub/lead_engineer/2024-f2-hitech.erp",
+   "resource": "eaid://animation_package/scenes/careerhub/lead_engineer/2024_f2-lead_engineer.scene",
+   "fragment": 0,
+   "source": "erp/2024_f2-lead_engineer.scene.0"
+  },
+  {
+   "op": "replace-resource",
+   "erp": "2025_asset_groups/animation_package/scenes/careerhub/lead_engineer/2024-f2-hitech.erp",
+   "resource": "eaid://animation_package/scenes/careerhub/lead_engineer/2024_f2-lead_engineer.scene",
+   "fragment": 1,
+   "source": "erp/2024_f2-lead_engineer.scene.1"
+  },
+  {
+   "op": "replace-resource",
+   "erp": "2025_asset_groups/animation_package/scenes/careerhub/lead_engineer/2024-f2-invictaracing.erp",
+   "resource": "eaid://animation_package/scenes/careerhub/lead_engineer/2024_f2-lead_engineer.scene",
+   "fragment": 0,
+   "source": "erp/2024_f2-lead_engineer.scene.0"
+  },
+  {
+   "op": "replace-resource",
+   "erp": "2025_asset_groups/animation_package/scenes/careerhub/lead_engineer/2024-f2-invictaracing.erp",
+   "resource": "eaid://animation_package/scenes/careerhub/lead_engineer/2024_f2-lead_engineer.scene",
+   "fragment": 1,
+   "source": "erp/2024_f2-lead_engineer.scene.1"
+  },
+  {
+   "op": "replace-resource",
+   "erp": "2025_asset_groups/animation_package/scenes/careerhub/lead_engineer/2024-f2-mpmotorsport.erp",
+   "resource": "eaid://animation_package/scenes/careerhub/lead_engineer/2024_f2-lead_engineer.scene",
+   "fragment": 0,
+   "source": "erp/2024_f2-lead_engineer.scene.0"
+  },
+  {
+   "op": "replace-resource",
+   "erp": "2025_asset_groups/animation_package/scenes/careerhub/lead_engineer/2024-f2-mpmotorsport.erp",
+   "resource": "eaid://animation_package/scenes/careerhub/lead_engineer/2024_f2-lead_engineer.scene",
+   "fragment": 1,
+   "source": "erp/2024_f2-lead_engineer.scene.1"
+  },
+  {
+   "op": "replace-resource",
+   "erp": "2025_asset_groups/animation_package/scenes/careerhub/lead_engineer/2024-f2-phmracing.erp",
+   "resource": "eaid://animation_package/scenes/careerhub/lead_engineer/2024_f2-lead_engineer.scene",
+   "fragment": 0,
+   "source": "erp/2024_f2-lead_engineer.scene.0"
+  },
+  {
+   "op": "replace-resource",
+   "erp": "2025_asset_groups/animation_package/scenes/careerhub/lead_engineer/2024-f2-phmracing.erp",
+   "resource": "eaid://animation_package/scenes/careerhub/lead_engineer/2024_f2-lead_engineer.scene",
+   "fragment": 1,
+   "source": "erp/2024_f2-lead_engineer.scene.1"
+  },
+  {
+   "op": "replace-resource",
+   "erp": "2025_asset_groups/animation_package/scenes/careerhub/lead_engineer/2024-f2-premaracing.erp",
+   "resource": "eaid://animation_package/scenes/careerhub/lead_engineer/2024_f2-lead_engineer.scene",
+   "fragment": 0,
+   "source": "erp/2024_f2-lead_engineer.scene.0"
+  },
+  {
+   "op": "replace-resource",
+   "erp": "2025_asset_groups/animation_package/scenes/careerhub/lead_engineer/2024-f2-premaracing.erp",
+   "resource": "eaid://animation_package/scenes/careerhub/lead_engineer/2024_f2-lead_engineer.scene",
+   "fragment": 1,
+   "source": "erp/2024_f2-lead_engineer.scene.1"
+  },
+  {
+   "op": "replace-resource",
+   "erp": "2025_asset_groups/animation_package/scenes/careerhub/lead_engineer/2024-f2-rodinmotorsport.erp",
+   "resource": "eaid://animation_package/scenes/careerhub/lead_engineer/2024_f2-lead_engineer.scene",
+   "fragment": 0,
+   "source": "erp/2024_f2-lead_engineer.scene.0"
+  },
+  {
+   "op": "replace-resource",
+   "erp": "2025_asset_groups/animation_package/scenes/careerhub/lead_engineer/2024-f2-rodinmotorsport.erp",
+   "resource": "eaid://animation_package/scenes/careerhub/lead_engineer/2024_f2-lead_engineer.scene",
+   "fragment": 1,
+   "source": "erp/2024_f2-lead_engineer.scene.1"
+  },
+  {
+   "op": "replace-resource",
+   "erp": "2025_asset_groups/animation_package/scenes/careerhub/lead_engineer/2024-f2-trident.erp",
+   "resource": "eaid://animation_package/scenes/careerhub/lead_engineer/2024_f2-lead_engineer.scene",
+   "fragment": 0,
+   "source": "erp/2024_f2-lead_engineer.scene.0"
+  },
+  {
+   "op": "replace-resource",
+   "erp": "2025_asset_groups/animation_package/scenes/careerhub/lead_engineer/2024-f2-trident.erp",
+   "resource": "eaid://animation_package/scenes/careerhub/lead_engineer/2024_f2-lead_engineer.scene",
+   "fragment": 1,
+   "source": "erp/2024_f2-lead_engineer.scene.1"
+  },
+  {
+   "op": "replace-resource",
+   "erp": "2025_asset_groups/animation_package/scenes/careerhub/lead_engineer/2024-f2-vanamersfoort.erp",
+   "resource": "eaid://animation_package/scenes/careerhub/lead_engineer/2024_f2-lead_engineer.scene",
+   "fragment": 0,
+   "source": "erp/2024_f2-lead_engineer.scene.0"
+  },
+  {
+   "op": "replace-resource",
+   "erp": "2025_asset_groups/animation_package/scenes/careerhub/lead_engineer/2024-f2-vanamersfoort.erp",
+   "resource": "eaid://animation_package/scenes/careerhub/lead_engineer/2024_f2-lead_engineer.scene",
+   "fragment": 1,
+   "source": "erp/2024_f2-lead_engineer.scene.1"
+  },
+  {
+   "op": "replace-resource",
+   "erp": "2025_asset_groups/animation_package/scenes/careerhub/lead_engineer/2024-ferrari.erp",
+   "resource": "eaid://animation_package/scenes/careerhub/lead_engineer/2024-lead_engineer.scene",
+   "fragment": 0,
+   "source": "erp/2024-lead_engineer.scene.0"
+  },
+  {
+   "op": "replace-resource",
+   "erp": "2025_asset_groups/animation_package/scenes/careerhub/lead_engineer/2024-ferrari.erp",
+   "resource": "eaid://animation_package/scenes/careerhub/lead_engineer/2024-lead_engineer.scene",
+   "fragment": 1,
+   "source": "erp/2024-lead_engineer.scene.1"
+  },
+  {
+   "op": "replace-resource",
+   "erp": "2025_asset_groups/animation_package/scenes/careerhub/lead_engineer/2024-forceindia.erp",
+   "resource": "eaid://animation_package/scenes/careerhub/lead_engineer/2024-lead_engineer.scene",
+   "fragment": 0,
+   "source": "erp/2024-lead_engineer.scene.0"
+  },
+  {
+   "op": "replace-resource",
+   "erp": "2025_asset_groups/animation_package/scenes/careerhub/lead_engineer/2024-forceindia.erp",
+   "resource": "eaid://animation_package/scenes/careerhub/lead_engineer/2024-lead_engineer.scene",
+   "fragment": 1,
+   "source": "erp/2024-lead_engineer.scene.1"
+  },
+  {
+   "op": "replace-resource",
+   "erp": "2025_asset_groups/animation_package/scenes/careerhub/lead_engineer/2024-haas.erp",
+   "resource": "eaid://animation_package/scenes/careerhub/lead_engineer/2024-lead_engineer.scene",
+   "fragment": 0,
+   "source": "erp/2024-lead_engineer.scene.0"
+  },
+  {
+   "op": "replace-resource",
+   "erp": "2025_asset_groups/animation_package/scenes/careerhub/lead_engineer/2024-haas.erp",
+   "resource": "eaid://animation_package/scenes/careerhub/lead_engineer/2024-lead_engineer.scene",
+   "fragment": 1,
+   "source": "erp/2024-lead_engineer.scene.1"
+  },
+  {
+   "op": "replace-resource",
+   "erp": "2025_asset_groups/animation_package/scenes/careerhub/lead_engineer/2024-konnersport.erp",
+   "resource": "eaid://animation_package/scenes/careerhub/lead_engineer/2024-lead_engineer.scene",
+   "fragment": 0,
+   "source": "erp/2024-lead_engineer.scene.0"
+  },
+  {
+   "op": "replace-resource",
+   "erp": "2025_asset_groups/animation_package/scenes/careerhub/lead_engineer/2024-konnersport.erp",
+   "resource": "eaid://animation_package/scenes/careerhub/lead_engineer/2024-lead_engineer.scene",
+   "fragment": 1,
+   "source": "erp/2024-lead_engineer.scene.1"
+  },
+  {
+   "op": "replace-resource",
+   "erp": "2025_asset_groups/animation_package/scenes/careerhub/lead_engineer/2024-mclaren.erp",
+   "resource": "eaid://animation_package/scenes/careerhub/lead_engineer/2024-lead_engineer.scene",
+   "fragment": 0,
+   "source": "erp/2024-lead_engineer.scene.0"
+  },
+  {
+   "op": "replace-resource",
+   "erp": "2025_asset_groups/animation_package/scenes/careerhub/lead_engineer/2024-mclaren.erp",
+   "resource": "eaid://animation_package/scenes/careerhub/lead_engineer/2024-lead_engineer.scene",
+   "fragment": 1,
+   "source": "erp/2024-lead_engineer.scene.1"
+  },
+  {
+   "op": "replace-resource",
+   "erp": "2025_asset_groups/animation_package/scenes/careerhub/lead_engineer/2024-mercedes.erp",
+   "resource": "eaid://animation_package/scenes/careerhub/lead_engineer/2024-lead_engineer.scene",
+   "fragment": 0,
+   "source": "erp/2024-lead_engineer.scene.0"
+  },
+  {
+   "op": "replace-resource",
+   "erp": "2025_asset_groups/animation_package/scenes/careerhub/lead_engineer/2024-mercedes.erp",
+   "resource": "eaid://animation_package/scenes/careerhub/lead_engineer/2024-lead_engineer.scene",
+   "fragment": 1,
+   "source": "erp/2024-lead_engineer.scene.1"
+  },
+  {
+   "op": "replace-resource",
+   "erp": "2025_asset_groups/animation_package/scenes/careerhub/lead_engineer/2024-redbull.erp",
+   "resource": "eaid://animation_package/scenes/careerhub/lead_engineer/2024-lead_engineer.scene",
+   "fragment": 0,
+   "source": "erp/2024-lead_engineer.scene.0"
+  },
+  {
+   "op": "replace-resource",
+   "erp": "2025_asset_groups/animation_package/scenes/careerhub/lead_engineer/2024-redbull.erp",
+   "resource": "eaid://animation_package/scenes/careerhub/lead_engineer/2024-lead_engineer.scene",
+   "fragment": 1,
+   "source": "erp/2024-lead_engineer.scene.1"
+  },
+  {
+   "op": "replace-resource",
+   "erp": "2025_asset_groups/animation_package/scenes/careerhub/lead_engineer/2024-renault.erp",
+   "resource": "eaid://animation_package/scenes/careerhub/lead_engineer/2024-lead_engineer.scene",
+   "fragment": 0,
+   "source": "erp/2024-lead_engineer.scene.0"
+  },
+  {
+   "op": "replace-resource",
+   "erp": "2025_asset_groups/animation_package/scenes/careerhub/lead_engineer/2024-renault.erp",
+   "resource": "eaid://animation_package/scenes/careerhub/lead_engineer/2024-lead_engineer.scene",
+   "fragment": 1,
+   "source": "erp/2024-lead_engineer.scene.1"
+  },
+  {
+   "op": "replace-resource",
+   "erp": "2025_asset_groups/animation_package/scenes/careerhub/lead_engineer/2024-sauber.erp",
+   "resource": "eaid://animation_package/scenes/careerhub/lead_engineer/2024-lead_engineer.scene",
+   "fragment": 0,
+   "source": "erp/2024-lead_engineer.scene.0"
+  },
+  {
+   "op": "replace-resource",
+   "erp": "2025_asset_groups/animation_package/scenes/careerhub/lead_engineer/2024-sauber.erp",
+   "resource": "eaid://animation_package/scenes/careerhub/lead_engineer/2024-lead_engineer.scene",
+   "fragment": 1,
+   "source": "erp/2024-lead_engineer.scene.1"
+  },
+  {
+   "op": "replace-resource",
+   "erp": "2025_asset_groups/animation_package/scenes/careerhub/lead_engineer/2024-tororosso.erp",
+   "resource": "eaid://animation_package/scenes/careerhub/lead_engineer/2024-lead_engineer.scene",
+   "fragment": 0,
+   "source": "erp/2024-lead_engineer.scene.0"
+  },
+  {
+   "op": "replace-resource",
+   "erp": "2025_asset_groups/animation_package/scenes/careerhub/lead_engineer/2024-tororosso.erp",
+   "resource": "eaid://animation_package/scenes/careerhub/lead_engineer/2024-lead_engineer.scene",
+   "fragment": 1,
+   "source": "erp/2024-lead_engineer.scene.1"
+  },
+  {
+   "op": "replace-resource",
+   "erp": "2025_asset_groups/animation_package/scenes/careerhub/lead_engineer/2024-williams.erp",
+   "resource": "eaid://animation_package/scenes/careerhub/lead_engineer/2024-lead_engineer.scene",
+   "fragment": 0,
+   "source": "erp/2024-lead_engineer.scene.0"
+  },
+  {
+   "op": "replace-resource",
+   "erp": "2025_asset_groups/animation_package/scenes/careerhub/lead_engineer/2024-williams.erp",
+   "resource": "eaid://animation_package/scenes/careerhub/lead_engineer/2024-lead_engineer.scene",
+   "fragment": 1,
+   "source": "erp/2024-lead_engineer.scene.1"
+  },
+  {
+   "op": "replace-resource",
+   "erp": "2025_asset_groups/animation_package/scenes/careerhub/lead_engineer/2024-zenith.erp",
+   "resource": "eaid://animation_package/scenes/careerhub/lead_engineer/2024-lead_engineer.scene",
+   "fragment": 0,
+   "source": "erp/2024-lead_engineer.scene.0"
+  },
+  {
+   "op": "replace-resource",
+   "erp": "2025_asset_groups/animation_package/scenes/careerhub/lead_engineer/2024-zenith.erp",
+   "resource": "eaid://animation_package/scenes/careerhub/lead_engineer/2024-lead_engineer.scene",
+   "fragment": 1,
+   "source": "erp/2024-lead_engineer.scene.1"
+  },
+  {
+   "op": "replace-resource",
+   "erp": "2025_asset_groups/animation_package/scenes/careerhub/lead_engineer/2025-f2-aixracing.erp",
+   "resource": "eaid://animation_package/scenes/careerhub/lead_engineer/2025_f2-lead_engineer.scene",
+   "fragment": 0,
+   "source": "erp/2025_f2-lead_engineer.scene.0"
+  },
+  {
+   "op": "replace-resource",
+   "erp": "2025_asset_groups/animation_package/scenes/careerhub/lead_engineer/2025-f2-aixracing.erp",
+   "resource": "eaid://animation_package/scenes/careerhub/lead_engineer/2025_f2-lead_engineer.scene",
+   "fragment": 1,
+   "source": "erp/2025_f2-lead_engineer.scene.1"
+  },
+  {
+   "op": "replace-resource",
+   "erp": "2025_asset_groups/animation_package/scenes/careerhub/lead_engineer/2025-f2-artgrandprix.erp",
+   "resource": "eaid://animation_package/scenes/careerhub/lead_engineer/2025_f2-lead_engineer.scene",
+   "fragment": 0,
+   "source": "erp/2025_f2-lead_engineer.scene.0"
+  },
+  {
+   "op": "replace-resource",
+   "erp": "2025_asset_groups/animation_package/scenes/careerhub/lead_engineer/2025-f2-artgrandprix.erp",
+   "resource": "eaid://animation_package/scenes/careerhub/lead_engineer/2025_f2-lead_engineer.scene",
+   "fragment": 1,
+   "source": "erp/2025_f2-lead_engineer.scene.1"
+  },
+  {
+   "op": "replace-resource",
+   "erp": "2025_asset_groups/animation_package/scenes/careerhub/lead_engineer/2025-f2-camposracing.erp",
+   "resource": "eaid://animation_package/scenes/careerhub/lead_engineer/2025_f2-lead_engineer.scene",
+   "fragment": 0,
+   "source": "erp/2025_f2-lead_engineer.scene.0"
+  },
+  {
+   "op": "replace-resource",
+   "erp": "2025_asset_groups/animation_package/scenes/careerhub/lead_engineer/2025-f2-camposracing.erp",
+   "resource": "eaid://animation_package/scenes/careerhub/lead_engineer/2025_f2-lead_engineer.scene",
+   "fragment": 1,
+   "source": "erp/2025_f2-lead_engineer.scene.1"
+  },
+  {
+   "op": "replace-resource",
+   "erp": "2025_asset_groups/animation_package/scenes/careerhub/lead_engineer/2025-f2-dams.erp",
+   "resource": "eaid://animation_package/scenes/careerhub/lead_engineer/2025_f2-lead_engineer.scene",
+   "fragment": 0,
+   "source": "erp/2025_f2-lead_engineer.scene.0"
+  },
+  {
+   "op": "replace-resource",
+   "erp": "2025_asset_groups/animation_package/scenes/careerhub/lead_engineer/2025-f2-dams.erp",
+   "resource": "eaid://animation_package/scenes/careerhub/lead_engineer/2025_f2-lead_engineer.scene",
+   "fragment": 1,
+   "source": "erp/2025_f2-lead_engineer.scene.1"
+  },
+  {
+   "op": "replace-resource",
+   "erp": "2025_asset_groups/animation_package/scenes/careerhub/lead_engineer/2025-f2-hitech.erp",
+   "resource": "eaid://animation_package/scenes/careerhub/lead_engineer/2025_f2-lead_engineer.scene",
+   "fragment": 0,
+   "source": "erp/2025_f2-lead_engineer.scene.0"
+  },
+  {
+   "op": "replace-resource",
+   "erp": "2025_asset_groups/animation_package/scenes/careerhub/lead_engineer/2025-f2-hitech.erp",
+   "resource": "eaid://animation_package/scenes/careerhub/lead_engineer/2025_f2-lead_engineer.scene",
+   "fragment": 1,
+   "source": "erp/2025_f2-lead_engineer.scene.1"
+  },
+  {
+   "op": "replace-resource",
+   "erp": "2025_asset_groups/animation_package/scenes/careerhub/lead_engineer/2025-f2-invictaracing.erp",
+   "resource": "eaid://animation_package/scenes/careerhub/lead_engineer/2025_f2-lead_engineer.scene",
+   "fragment": 0,
+   "source": "erp/2025_f2-lead_engineer.scene.0"
+  },
+  {
+   "op": "replace-resource",
+   "erp": "2025_asset_groups/animation_package/scenes/careerhub/lead_engineer/2025-f2-invictaracing.erp",
+   "resource": "eaid://animation_package/scenes/careerhub/lead_engineer/2025_f2-lead_engineer.scene",
+   "fragment": 1,
+   "source": "erp/2025_f2-lead_engineer.scene.1"
+  },
+  {
+   "op": "replace-resource",
+   "erp": "2025_asset_groups/animation_package/scenes/careerhub/lead_engineer/2025-f2-mpmotorsport.erp",
+   "resource": "eaid://animation_package/scenes/careerhub/lead_engineer/2025_f2-lead_engineer.scene",
+   "fragment": 0,
+   "source": "erp/2025_f2-lead_engineer.scene.0"
+  },
+  {
+   "op": "replace-resource",
+   "erp": "2025_asset_groups/animation_package/scenes/careerhub/lead_engineer/2025-f2-mpmotorsport.erp",
+   "resource": "eaid://animation_package/scenes/careerhub/lead_engineer/2025_f2-lead_engineer.scene",
+   "fragment": 1,
+   "source": "erp/2025_f2-lead_engineer.scene.1"
+  },
+  {
+   "op": "replace-resource",
+   "erp": "2025_asset_groups/animation_package/scenes/careerhub/lead_engineer/2025-f2-prema.erp",
+   "resource": "eaid://animation_package/scenes/careerhub/lead_engineer/2025_f2-lead_engineer.scene",
+   "fragment": 0,
+   "source": "erp/2025_f2-lead_engineer.scene.0"
+  },
+  {
+   "op": "replace-resource",
+   "erp": "2025_asset_groups/animation_package/scenes/careerhub/lead_engineer/2025-f2-prema.erp",
+   "resource": "eaid://animation_package/scenes/careerhub/lead_engineer/2025_f2-lead_engineer.scene",
+   "fragment": 1,
+   "source": "erp/2025_f2-lead_engineer.scene.1"
+  },
+  {
+   "op": "replace-resource",
+   "erp": "2025_asset_groups/animation_package/scenes/careerhub/lead_engineer/2025-f2-rodin.erp",
+   "resource": "eaid://animation_package/scenes/careerhub/lead_engineer/2025_f2-lead_engineer.scene",
+   "fragment": 0,
+   "source": "erp/2025_f2-lead_engineer.scene.0"
+  },
+  {
+   "op": "replace-resource",
+   "erp": "2025_asset_groups/animation_package/scenes/careerhub/lead_engineer/2025-f2-rodin.erp",
+   "resource": "eaid://animation_package/scenes/careerhub/lead_engineer/2025_f2-lead_engineer.scene",
+   "fragment": 1,
+   "source": "erp/2025_f2-lead_engineer.scene.1"
+  },
+  {
+   "op": "replace-resource",
+   "erp": "2025_asset_groups/animation_package/scenes/careerhub/lead_engineer/2025-f2-tridentmotorsport.erp",
+   "resource": "eaid://animation_package/scenes/careerhub/lead_engineer/2025_f2-lead_engineer.scene",
+   "fragment": 0,
+   "source": "erp/2025_f2-lead_engineer.scene.0"
+  },
+  {
+   "op": "replace-resource",
+   "erp": "2025_asset_groups/animation_package/scenes/careerhub/lead_engineer/2025-f2-tridentmotorsport.erp",
+   "resource": "eaid://animation_package/scenes/careerhub/lead_engineer/2025_f2-lead_engineer.scene",
+   "fragment": 1,
+   "source": "erp/2025_f2-lead_engineer.scene.1"
+  },
+  {
+   "op": "replace-resource",
+   "erp": "2025_asset_groups/animation_package/scenes/careerhub/lead_engineer/2025-f2-vanamersfoort.erp",
+   "resource": "eaid://animation_package/scenes/careerhub/lead_engineer/2025_f2-lead_engineer.scene",
+   "fragment": 0,
+   "source": "erp/2025_f2-lead_engineer.scene.0"
+  },
+  {
+   "op": "replace-resource",
+   "erp": "2025_asset_groups/animation_package/scenes/careerhub/lead_engineer/2025-f2-vanamersfoort.erp",
+   "resource": "eaid://animation_package/scenes/careerhub/lead_engineer/2025_f2-lead_engineer.scene",
+   "fragment": 1,
+   "source": "erp/2025_f2-lead_engineer.scene.1"
+  },
+  {
+   "op": "replace-resource",
+   "erp": "2025_asset_groups/animation_package/scenes/careerhub/lead_engineer/2025-ferrari.erp",
+   "resource": "eaid://animation_package/scenes/careerhub/lead_engineer/2025-lead_engineer.scene",
+   "fragment": 0,
+   "source": "erp/2025-lead_engineer.scene.0"
+  },
+  {
+   "op": "replace-resource",
+   "erp": "2025_asset_groups/animation_package/scenes/careerhub/lead_engineer/2025-ferrari.erp",
+   "resource": "eaid://animation_package/scenes/careerhub/lead_engineer/2025-lead_engineer.scene",
+   "fragment": 1,
+   "source": "erp/2025-lead_engineer.scene.1"
+  },
+  {
+   "op": "replace-resource",
+   "erp": "2025_asset_groups/animation_package/scenes/careerhub/lead_engineer/2025-forceindia.erp",
+   "resource": "eaid://animation_package/scenes/careerhub/lead_engineer/2025-lead_engineer.scene",
+   "fragment": 0,
+   "source": "erp/2025-lead_engineer.scene.0"
+  },
+  {
+   "op": "replace-resource",
+   "erp": "2025_asset_groups/animation_package/scenes/careerhub/lead_engineer/2025-forceindia.erp",
+   "resource": "eaid://animation_package/scenes/careerhub/lead_engineer/2025-lead_engineer.scene",
+   "fragment": 1,
+   "source": "erp/2025-lead_engineer.scene.1"
+  },
+  {
+   "op": "replace-resource",
+   "erp": "2025_asset_groups/animation_package/scenes/careerhub/lead_engineer/2025-haas.erp",
+   "resource": "eaid://animation_package/scenes/careerhub/lead_engineer/2025-lead_engineer.scene",
+   "fragment": 0,
+   "source": "erp/2025-lead_engineer.scene.0"
+  },
+  {
+   "op": "replace-resource",
+   "erp": "2025_asset_groups/animation_package/scenes/careerhub/lead_engineer/2025-haas.erp",
+   "resource": "eaid://animation_package/scenes/careerhub/lead_engineer/2025-lead_engineer.scene",
+   "fragment": 1,
+   "source": "erp/2025-lead_engineer.scene.1"
+  },
+  {
+   "op": "replace-resource",
+   "erp": "2025_asset_groups/animation_package/scenes/careerhub/lead_engineer/2025-konnersport.erp",
+   "resource": "eaid://animation_package/scenes/careerhub/lead_engineer/2025-lead_engineer.scene",
+   "fragment": 0,
+   "source": "erp/2025-lead_engineer.scene.0"
+  },
+  {
+   "op": "replace-resource",
+   "erp": "2025_asset_groups/animation_package/scenes/careerhub/lead_engineer/2025-konnersport.erp",
+   "resource": "eaid://animation_package/scenes/careerhub/lead_engineer/2025-lead_engineer.scene",
+   "fragment": 1,
+   "source": "erp/2025-lead_engineer.scene.1"
+  },
+  {
+   "op": "replace-resource",
+   "erp": "2025_asset_groups/animation_package/scenes/careerhub/lead_engineer/2025-mclaren.erp",
+   "resource": "eaid://animation_package/scenes/careerhub/lead_engineer/2025-lead_engineer.scene",
+   "fragment": 0,
+   "source": "erp/2025-lead_engineer.scene.0"
+  },
+  {
+   "op": "replace-resource",
+   "erp": "2025_asset_groups/animation_package/scenes/careerhub/lead_engineer/2025-mclaren.erp",
+   "resource": "eaid://animation_package/scenes/careerhub/lead_engineer/2025-lead_engineer.scene",
+   "fragment": 1,
+   "source": "erp/2025-lead_engineer.scene.1"
+  },
+  {
+   "op": "replace-resource",
+   "erp": "2025_asset_groups/animation_package/scenes/careerhub/lead_engineer/2025-mercedes.erp",
+   "resource": "eaid://animation_package/scenes/careerhub/lead_engineer/2025-lead_engineer.scene",
+   "fragment": 0,
+   "source": "erp/2025-lead_engineer.scene.0"
+  },
+  {
+   "op": "replace-resource",
+   "erp": "2025_asset_groups/animation_package/scenes/careerhub/lead_engineer/2025-mercedes.erp",
+   "resource": "eaid://animation_package/scenes/careerhub/lead_engineer/2025-lead_engineer.scene",
+   "fragment": 1,
+   "source": "erp/2025-lead_engineer.scene.1"
+  },
+  {
+   "op": "replace-resource",
+   "erp": "2025_asset_groups/animation_package/scenes/careerhub/lead_engineer/2025-redbull.erp",
+   "resource": "eaid://animation_package/scenes/careerhub/lead_engineer/2025-lead_engineer.scene",
+   "fragment": 0,
+   "source": "erp/2025-lead_engineer.scene.0"
+  },
+  {
+   "op": "replace-resource",
+   "erp": "2025_asset_groups/animation_package/scenes/careerhub/lead_engineer/2025-redbull.erp",
+   "resource": "eaid://animation_package/scenes/careerhub/lead_engineer/2025-lead_engineer.scene",
+   "fragment": 1,
+   "source": "erp/2025-lead_engineer.scene.1"
+  },
+  {
+   "op": "replace-resource",
+   "erp": "2025_asset_groups/animation_package/scenes/careerhub/lead_engineer/2025-renault.erp",
+   "resource": "eaid://animation_package/scenes/careerhub/lead_engineer/2025-lead_engineer.scene",
+   "fragment": 0,
+   "source": "erp/2025-lead_engineer.scene.0"
+  },
+  {
+   "op": "replace-resource",
+   "erp": "2025_asset_groups/animation_package/scenes/careerhub/lead_engineer/2025-renault.erp",
+   "resource": "eaid://animation_package/scenes/careerhub/lead_engineer/2025-lead_engineer.scene",
+   "fragment": 1,
+   "source": "erp/2025-lead_engineer.scene.1"
+  },
+  {
+   "op": "replace-resource",
+   "erp": "2025_asset_groups/animation_package/scenes/careerhub/lead_engineer/2025-sauber.erp",
+   "resource": "eaid://animation_package/scenes/careerhub/lead_engineer/2025-lead_engineer.scene",
+   "fragment": 0,
+   "source": "erp/2025-lead_engineer.scene.0"
+  },
+  {
+   "op": "replace-resource",
+   "erp": "2025_asset_groups/animation_package/scenes/careerhub/lead_engineer/2025-sauber.erp",
+   "resource": "eaid://animation_package/scenes/careerhub/lead_engineer/2025-lead_engineer.scene",
+   "fragment": 1,
+   "source": "erp/2025-lead_engineer.scene.1"
+  },
+  {
+   "op": "replace-resource",
+   "erp": "2025_asset_groups/animation_package/scenes/careerhub/lead_engineer/2025-tororosso.erp",
+   "resource": "eaid://animation_package/scenes/careerhub/lead_engineer/2025-lead_engineer.scene",
+   "fragment": 0,
+   "source": "erp/2025-lead_engineer.scene.0"
+  },
+  {
+   "op": "replace-resource",
+   "erp": "2025_asset_groups/animation_package/scenes/careerhub/lead_engineer/2025-tororosso.erp",
+   "resource": "eaid://animation_package/scenes/careerhub/lead_engineer/2025-lead_engineer.scene",
+   "fragment": 1,
+   "source": "erp/2025-lead_engineer.scene.1"
+  },
+  {
+   "op": "replace-resource",
+   "erp": "2025_asset_groups/animation_package/scenes/careerhub/lead_engineer/2025-williams.erp",
+   "resource": "eaid://animation_package/scenes/careerhub/lead_engineer/2025-lead_engineer.scene",
+   "fragment": 0,
+   "source": "erp/2025-lead_engineer.scene.0"
+  },
+  {
+   "op": "replace-resource",
+   "erp": "2025_asset_groups/animation_package/scenes/careerhub/lead_engineer/2025-williams.erp",
+   "resource": "eaid://animation_package/scenes/careerhub/lead_engineer/2025-lead_engineer.scene",
+   "fragment": 1,
+   "source": "erp/2025-lead_engineer.scene.1"
+  },
+  {
+   "op": "replace-resource",
+   "erp": "2025_asset_groups/animation_package/scenes/careerhub/lead_engineer/2025-zenith.erp",
+   "resource": "eaid://animation_package/scenes/careerhub/lead_engineer/2025-lead_engineer.scene",
+   "fragment": 0,
+   "source": "erp/2025-lead_engineer.scene.0"
+  },
+  {
+   "op": "replace-resource",
+   "erp": "2025_asset_groups/animation_package/scenes/careerhub/lead_engineer/2025-zenith.erp",
+   "resource": "eaid://animation_package/scenes/careerhub/lead_engineer/2025-lead_engineer.scene",
+   "fragment": 1,
+   "source": "erp/2025-lead_engineer.scene.1"
+  },
+  {
+   "op": "replace-resource",
+   "erp": "2025_asset_groups/animation_package/scenes/careerhub/lead_engineer/2026-cadillac.erp",
+   "resource": "eaid://animation_package/scenes/careerhub/lead_engineer/2026-lead_engineer.scene",
+   "fragment": 0,
+   "source": "erp/2026-lead_engineer.scene.0"
+  },
+  {
+   "op": "replace-resource",
+   "erp": "2025_asset_groups/animation_package/scenes/careerhub/lead_engineer/2026-cadillac.erp",
+   "resource": "eaid://animation_package/scenes/careerhub/lead_engineer/2026-lead_engineer.scene",
+   "fragment": 1,
+   "source": "erp/2026-lead_engineer.scene.1"
+  },
+  {
+   "op": "replace-resource",
+   "erp": "2025_asset_groups/animation_package/scenes/careerhub/lead_engineer/2026-f2-aixracing.erp",
+   "resource": "eaid://animation_package/scenes/careerhub/lead_engineer/2026_f2-lead_engineer.scene",
+   "fragment": 0,
+   "source": "erp/2026_f2-lead_engineer.scene.0"
+  },
+  {
+   "op": "replace-resource",
+   "erp": "2025_asset_groups/animation_package/scenes/careerhub/lead_engineer/2026-f2-aixracing.erp",
+   "resource": "eaid://animation_package/scenes/careerhub/lead_engineer/2026_f2-lead_engineer.scene",
+   "fragment": 1,
+   "source": "erp/2026_f2-lead_engineer.scene.1"
+  },
+  {
+   "op": "replace-resource",
+   "erp": "2025_asset_groups/animation_package/scenes/careerhub/lead_engineer/2026-f2-artgrandprix.erp",
+   "resource": "eaid://animation_package/scenes/careerhub/lead_engineer/2026_f2-lead_engineer.scene",
+   "fragment": 0,
+   "source": "erp/2026_f2-lead_engineer.scene.0"
+  },
+  {
+   "op": "replace-resource",
+   "erp": "2025_asset_groups/animation_package/scenes/careerhub/lead_engineer/2026-f2-artgrandprix.erp",
+   "resource": "eaid://animation_package/scenes/careerhub/lead_engineer/2026_f2-lead_engineer.scene",
+   "fragment": 1,
+   "source": "erp/2026_f2-lead_engineer.scene.1"
+  },
+  {
+   "op": "replace-resource",
+   "erp": "2025_asset_groups/animation_package/scenes/careerhub/lead_engineer/2026-f2-camposracing.erp",
+   "resource": "eaid://animation_package/scenes/careerhub/lead_engineer/2026_f2-lead_engineer.scene",
+   "fragment": 0,
+   "source": "erp/2026_f2-lead_engineer.scene.0"
+  },
+  {
+   "op": "replace-resource",
+   "erp": "2025_asset_groups/animation_package/scenes/careerhub/lead_engineer/2026-f2-camposracing.erp",
+   "resource": "eaid://animation_package/scenes/careerhub/lead_engineer/2026_f2-lead_engineer.scene",
+   "fragment": 1,
+   "source": "erp/2026_f2-lead_engineer.scene.1"
+  },
+  {
+   "op": "replace-resource",
+   "erp": "2025_asset_groups/animation_package/scenes/careerhub/lead_engineer/2026-f2-dams.erp",
+   "resource": "eaid://animation_package/scenes/careerhub/lead_engineer/2026_f2-lead_engineer.scene",
+   "fragment": 0,
+   "source": "erp/2026_f2-lead_engineer.scene.0"
+  },
+  {
+   "op": "replace-resource",
+   "erp": "2025_asset_groups/animation_package/scenes/careerhub/lead_engineer/2026-f2-dams.erp",
+   "resource": "eaid://animation_package/scenes/careerhub/lead_engineer/2026_f2-lead_engineer.scene",
+   "fragment": 1,
+   "source": "erp/2026_f2-lead_engineer.scene.1"
+  },
+  {
+   "op": "replace-resource",
+   "erp": "2025_asset_groups/animation_package/scenes/careerhub/lead_engineer/2026-f2-hitech.erp",
+   "resource": "eaid://animation_package/scenes/careerhub/lead_engineer/2026_f2-lead_engineer.scene",
+   "fragment": 0,
+   "source": "erp/2026_f2-lead_engineer.scene.0"
+  },
+  {
+   "op": "replace-resource",
+   "erp": "2025_asset_groups/animation_package/scenes/careerhub/lead_engineer/2026-f2-hitech.erp",
+   "resource": "eaid://animation_package/scenes/careerhub/lead_engineer/2026_f2-lead_engineer.scene",
+   "fragment": 1,
+   "source": "erp/2026_f2-lead_engineer.scene.1"
+  },
+  {
+   "op": "replace-resource",
+   "erp": "2025_asset_groups/animation_package/scenes/careerhub/lead_engineer/2026-f2-invictaracing.erp",
+   "resource": "eaid://animation_package/scenes/careerhub/lead_engineer/2026_f2-lead_engineer.scene",
+   "fragment": 0,
+   "source": "erp/2026_f2-lead_engineer.scene.0"
+  },
+  {
+   "op": "replace-resource",
+   "erp": "2025_asset_groups/animation_package/scenes/careerhub/lead_engineer/2026-f2-invictaracing.erp",
+   "resource": "eaid://animation_package/scenes/careerhub/lead_engineer/2026_f2-lead_engineer.scene",
+   "fragment": 1,
+   "source": "erp/2026_f2-lead_engineer.scene.1"
+  },
+  {
+   "op": "replace-resource",
+   "erp": "2025_asset_groups/animation_package/scenes/careerhub/lead_engineer/2026-f2-mpmotorsport.erp",
+   "resource": "eaid://animation_package/scenes/careerhub/lead_engineer/2026_f2-lead_engineer.scene",
+   "fragment": 0,
+   "source": "erp/2026_f2-lead_engineer.scene.0"
+  },
+  {
+   "op": "replace-resource",
+   "erp": "2025_asset_groups/animation_package/scenes/careerhub/lead_engineer/2026-f2-mpmotorsport.erp",
+   "resource": "eaid://animation_package/scenes/careerhub/lead_engineer/2026_f2-lead_engineer.scene",
+   "fragment": 1,
+   "source": "erp/2026_f2-lead_engineer.scene.1"
+  },
+  {
+   "op": "replace-resource",
+   "erp": "2025_asset_groups/animation_package/scenes/careerhub/lead_engineer/2026-f2-prema.erp",
+   "resource": "eaid://animation_package/scenes/careerhub/lead_engineer/2026_f2-lead_engineer.scene",
+   "fragment": 0,
+   "source": "erp/2026_f2-lead_engineer.scene.0"
+  },
+  {
+   "op": "replace-resource",
+   "erp": "2025_asset_groups/animation_package/scenes/careerhub/lead_engineer/2026-f2-prema.erp",
+   "resource": "eaid://animation_package/scenes/careerhub/lead_engineer/2026_f2-lead_engineer.scene",
+   "fragment": 1,
+   "source": "erp/2026_f2-lead_engineer.scene.1"
+  },
+  {
+   "op": "replace-resource",
+   "erp": "2025_asset_groups/animation_package/scenes/careerhub/lead_engineer/2026-f2-rodin.erp",
+   "resource": "eaid://animation_package/scenes/careerhub/lead_engineer/2026_f2-lead_engineer.scene",
+   "fragment": 0,
+   "source": "erp/2026_f2-lead_engineer.scene.0"
+  },
+  {
+   "op": "replace-resource",
+   "erp": "2025_asset_groups/animation_package/scenes/careerhub/lead_engineer/2026-f2-rodin.erp",
+   "resource": "eaid://animation_package/scenes/careerhub/lead_engineer/2026_f2-lead_engineer.scene",
+   "fragment": 1,
+   "source": "erp/2026_f2-lead_engineer.scene.1"
+  },
+  {
+   "op": "replace-resource",
+   "erp": "2025_asset_groups/animation_package/scenes/careerhub/lead_engineer/2026-f2-tridentmotorsport.erp",
+   "resource": "eaid://animation_package/scenes/careerhub/lead_engineer/2026_f2-lead_engineer.scene",
+   "fragment": 0,
+   "source": "erp/2026_f2-lead_engineer.scene.0"
+  },
+  {
+   "op": "replace-resource",
+   "erp": "2025_asset_groups/animation_package/scenes/careerhub/lead_engineer/2026-f2-tridentmotorsport.erp",
+   "resource": "eaid://animation_package/scenes/careerhub/lead_engineer/2026_f2-lead_engineer.scene",
+   "fragment": 1,
+   "source": "erp/2026_f2-lead_engineer.scene.1"
+  },
+  {
+   "op": "replace-resource",
+   "erp": "2025_asset_groups/animation_package/scenes/careerhub/lead_engineer/2026-f2-vanamersfoort.erp",
+   "resource": "eaid://animation_package/scenes/careerhub/lead_engineer/2026_f2-lead_engineer.scene",
+   "fragment": 0,
+   "source": "erp/2026_f2-lead_engineer.scene.0"
+  },
+  {
+   "op": "replace-resource",
+   "erp": "2025_asset_groups/animation_package/scenes/careerhub/lead_engineer/2026-f2-vanamersfoort.erp",
+   "resource": "eaid://animation_package/scenes/careerhub/lead_engineer/2026_f2-lead_engineer.scene",
+   "fragment": 1,
+   "source": "erp/2026_f2-lead_engineer.scene.1"
+  },
+  {
+   "op": "replace-resource",
+   "erp": "2025_asset_groups/animation_package/scenes/careerhub/lead_engineer/2026-ferrari.erp",
+   "resource": "eaid://animation_package/scenes/careerhub/lead_engineer/2026-lead_engineer.scene",
+   "fragment": 0,
+   "source": "erp/2026-lead_engineer.scene.0"
+  },
+  {
+   "op": "replace-resource",
+   "erp": "2025_asset_groups/animation_package/scenes/careerhub/lead_engineer/2026-ferrari.erp",
+   "resource": "eaid://animation_package/scenes/careerhub/lead_engineer/2026-lead_engineer.scene",
+   "fragment": 1,
+   "source": "erp/2026-lead_engineer.scene.1"
+  },
+  {
+   "op": "replace-resource",
+   "erp": "2025_asset_groups/animation_package/scenes/careerhub/lead_engineer/2026-forceindia.erp",
+   "resource": "eaid://animation_package/scenes/careerhub/lead_engineer/2026-lead_engineer.scene",
+   "fragment": 0,
+   "source": "erp/2026-lead_engineer.scene.0"
+  },
+  {
+   "op": "replace-resource",
+   "erp": "2025_asset_groups/animation_package/scenes/careerhub/lead_engineer/2026-forceindia.erp",
+   "resource": "eaid://animation_package/scenes/careerhub/lead_engineer/2026-lead_engineer.scene",
+   "fragment": 1,
+   "source": "erp/2026-lead_engineer.scene.1"
+  },
+  {
+   "op": "replace-resource",
+   "erp": "2025_asset_groups/animation_package/scenes/careerhub/lead_engineer/2026-haas.erp",
+   "resource": "eaid://animation_package/scenes/careerhub/lead_engineer/2026-lead_engineer.scene",
+   "fragment": 0,
+   "source": "erp/2026-lead_engineer.scene.0"
+  },
+  {
+   "op": "replace-resource",
+   "erp": "2025_asset_groups/animation_package/scenes/careerhub/lead_engineer/2026-haas.erp",
+   "resource": "eaid://animation_package/scenes/careerhub/lead_engineer/2026-lead_engineer.scene",
+   "fragment": 1,
+   "source": "erp/2026-lead_engineer.scene.1"
+  },
+  {
+   "op": "replace-resource",
+   "erp": "2025_asset_groups/animation_package/scenes/careerhub/lead_engineer/2026-mclaren.erp",
+   "resource": "eaid://animation_package/scenes/careerhub/lead_engineer/2026-lead_engineer.scene",
+   "fragment": 0,
+   "source": "erp/2026-lead_engineer.scene.0"
+  },
+  {
+   "op": "replace-resource",
+   "erp": "2025_asset_groups/animation_package/scenes/careerhub/lead_engineer/2026-mclaren.erp",
+   "resource": "eaid://animation_package/scenes/careerhub/lead_engineer/2026-lead_engineer.scene",
+   "fragment": 1,
+   "source": "erp/2026-lead_engineer.scene.1"
+  },
+  {
+   "op": "replace-resource",
+   "erp": "2025_asset_groups/animation_package/scenes/careerhub/lead_engineer/2026-mercedes.erp",
+   "resource": "eaid://animation_package/scenes/careerhub/lead_engineer/2026-lead_engineer.scene",
+   "fragment": 0,
+   "source": "erp/2026-lead_engineer.scene.0"
+  },
+  {
+   "op": "replace-resource",
+   "erp": "2025_asset_groups/animation_package/scenes/careerhub/lead_engineer/2026-mercedes.erp",
+   "resource": "eaid://animation_package/scenes/careerhub/lead_engineer/2026-lead_engineer.scene",
+   "fragment": 1,
+   "source": "erp/2026-lead_engineer.scene.1"
+  },
+  {
+   "op": "replace-resource",
+   "erp": "2025_asset_groups/animation_package/scenes/careerhub/lead_engineer/2026-redbull.erp",
+   "resource": "eaid://animation_package/scenes/careerhub/lead_engineer/2026-lead_engineer.scene",
+   "fragment": 0,
+   "source": "erp/2026-lead_engineer.scene.0"
+  },
+  {
+   "op": "replace-resource",
+   "erp": "2025_asset_groups/animation_package/scenes/careerhub/lead_engineer/2026-redbull.erp",
+   "resource": "eaid://animation_package/scenes/careerhub/lead_engineer/2026-lead_engineer.scene",
+   "fragment": 1,
+   "source": "erp/2026-lead_engineer.scene.1"
+  },
+  {
+   "op": "replace-resource",
+   "erp": "2025_asset_groups/animation_package/scenes/careerhub/lead_engineer/2026-renault.erp",
+   "resource": "eaid://animation_package/scenes/careerhub/lead_engineer/2026-lead_engineer.scene",
+   "fragment": 0,
+   "source": "erp/2026-lead_engineer.scene.0"
+  },
+  {
+   "op": "replace-resource",
+   "erp": "2025_asset_groups/animation_package/scenes/careerhub/lead_engineer/2026-renault.erp",
+   "resource": "eaid://animation_package/scenes/careerhub/lead_engineer/2026-lead_engineer.scene",
+   "fragment": 1,
+   "source": "erp/2026-lead_engineer.scene.1"
+  },
+  {
+   "op": "replace-resource",
+   "erp": "2025_asset_groups/animation_package/scenes/careerhub/lead_engineer/2026-sauber.erp",
+   "resource": "eaid://animation_package/scenes/careerhub/lead_engineer/2026-lead_engineer.scene",
+   "fragment": 0,
+   "source": "erp/2026-lead_engineer.scene.0"
+  },
+  {
+   "op": "replace-resource",
+   "erp": "2025_asset_groups/animation_package/scenes/careerhub/lead_engineer/2026-sauber.erp",
+   "resource": "eaid://animation_package/scenes/careerhub/lead_engineer/2026-lead_engineer.scene",
+   "fragment": 1,
+   "source": "erp/2026-lead_engineer.scene.1"
+  },
+  {
+   "op": "replace-resource",
+   "erp": "2025_asset_groups/animation_package/scenes/careerhub/lead_engineer/2026-tororosso.erp",
+   "resource": "eaid://animation_package/scenes/careerhub/lead_engineer/2026-lead_engineer.scene",
+   "fragment": 0,
+   "source": "erp/2026-lead_engineer.scene.0"
+  },
+  {
+   "op": "replace-resource",
+   "erp": "2025_asset_groups/animation_package/scenes/careerhub/lead_engineer/2026-tororosso.erp",
+   "resource": "eaid://animation_package/scenes/careerhub/lead_engineer/2026-lead_engineer.scene",
+   "fragment": 1,
+   "source": "erp/2026-lead_engineer.scene.1"
+  },
+  {
+   "op": "replace-resource",
+   "erp": "2025_asset_groups/animation_package/scenes/careerhub/lead_engineer/2026-williams.erp",
+   "resource": "eaid://animation_package/scenes/careerhub/lead_engineer/2026-lead_engineer.scene",
+   "fragment": 0,
+   "source": "erp/2026-lead_engineer.scene.0"
+  },
+  {
+   "op": "replace-resource",
+   "erp": "2025_asset_groups/animation_package/scenes/careerhub/lead_engineer/2026-williams.erp",
+   "resource": "eaid://animation_package/scenes/careerhub/lead_engineer/2026-lead_engineer.scene",
+   "fragment": 1,
+   "source": "erp/2026-lead_engineer.scene.1"
+  },
+  {
+   "op": "replace-resource",
+   "erp": "2025_asset_groups/animation_package/scenes/careerhub/lead_engineer/noyear-custom-myteam.erp",
+   "resource": "eaid://animation_package/scenes/careerhub/lead_engineer/2024-lead_engineer.scene",
+   "fragment": 0,
+   "source": "erp/2024-lead_engineer.scene.0"
+  },
+  {
+   "op": "replace-resource",
+   "erp": "2025_asset_groups/animation_package/scenes/careerhub/lead_engineer/noyear-custom-myteam.erp",
+   "resource": "eaid://animation_package/scenes/careerhub/lead_engineer/2024-lead_engineer.scene",
+   "fragment": 1,
+   "source": "erp/2024-lead_engineer.scene.1"
+  }
+ ]
+}

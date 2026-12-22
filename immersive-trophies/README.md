@@ -1,7 +1,9 @@
-# Immersive Trophies
+# Immersive Podiums
 
-Gives each Grand Prix its own podium trophy: the race winner lifts a model of the real trophy, not one of the game's
-generic ones. Immersive Trophies is a trophy engine: it adds trophies to the game as podium trophy types of their own
+Formerly Immersive Trophies. The addon id is still `sedz.immersive-trophies`.
+
+Gives each Grand Prix its own podium trophy, based on real life versions and original designs, instead of one of the
+game's generic ones. Immersive Podiums is a trophy engine: it adds trophies to the game as podium trophy types of their own
 and gives each one to its track. Every other track, Monaco included, keeps the game's trophy.
 
 ## Trophies
@@ -13,7 +15,7 @@ and gives each one to its track. Every other track, Monaco included, keeps the g
 | Japan | Suzuka (`suzuka`) |
 | Bahrain | Bahrain International Circuit (`bahrain`, `bahrain24`, `bahrain_pad`) |
 | Saudi Arabia | Jeddah (`jeddah`) |
-| Miami | Miami International Autodrome (`miami`, `miami24`) |
+| Miami | Miami International Autodrome (`miami`) |
 | Emilia Romagna | Imola (`imola`, `imola24`) |
 | Canada | Montreal (`montreal`) |
 | Madrid | Madring (`madrid`) |
@@ -21,6 +23,7 @@ and gives each one to its track. Every other track, Monaco included, keeps the g
 | Britain | Silverstone (`silverstone`, `silverstone_reverse`, `silverstone_int`) |
 | Austria | Red Bull Ring (`austria`, `austria_reverse`) |
 | Belgium | Spa-Francorchamps (`spa_francorchamps`) |
+| France | Paul Ricard (`paul_ricard`) |
 | Hungary | Hungaroring (`hungaroring`) |
 | Netherlands | Zandvoort (`zandvoort`, `zandvoort_reverse`) |
 | Italy | Monza (`monza`) |
@@ -31,6 +34,9 @@ and gives each one to its track. Every other track, Monaco included, keeps the g
 | Bathurst | Mount Panorama (`bathrst`, with the Mount Panorama, Bathurst track mod) |
 | Portugal | Portimao (`portimao` and `portimao26`, with either Portimao track mod) |
 | Turkey | Istanbul Park (`istanbul_park`, with the Istanbul Park track mod) |
+| Malaysia | Sepang (`sepang`, with the Sepang track mod) |
+| India | Buddh International Circuit (`delhi`, with the Delhi track mod) |
+| Vietnam | Hanoi (`hanoi26`, with the Hanoi track mod by pajko) |
 | Singapore | Marina Bay (`singapore`) |
 | United States | Circuit of the Americas (`texas`) |
 | Mexico City | Autodromo Hermanos Rodriguez (`mexico`) |
@@ -39,19 +45,39 @@ and gives each one to its track. Every other track, Monaco included, keeps the g
 | Qatar | Lusail (`losail`) |
 | Abu Dhabi | Yas Marina (`abu_dhabi`) |
 
-More are added over time; each new one goes on this list.
+More are added over time; each new one goes on this list. A track mod that isn't on it, such as one that ships a podium
+trophy of its own (PGO International, Mugello and Kyalami do), is left as its maker built it.
 
 - **Track makers** can ship a trophy inside their own track addon (an `immersive-trophies` folder). With Immersive
-  Trophies installed, their track gets it automatically; without it, the track keeps a stock trophy. Nobody has to
+  Podiums installed, their track gets it automatically; without it, the track keeps a stock trophy. Nobody has to
   wait for this addon to be updated.
+
+## Constructors' trophy
+
+A different team member collects the constructors' trophy at each podium, in the winning team's kit, instead of the
+same person every time. The same person stays for the whole ceremony. There are 39 faces, and the last 10 used don't
+come back. On the grid and in the garage the engineer keeps the game's face.
+
+The game sends the winning team's lead engineer to the podium. `tools\build_faces.py` adds a scene for each face to the
+lead engineer files (`erp\`), and a small plugin (`native\src\podium_team_member.cpp`, built by `build_native.bat`)
+picks one when a podium starts. It uses three of the launcher's named bindings
+(`Game_CutSceneScript_SpawnLeadEngineer`, `Game_Scene_FindByName`, `Game_GridLeadEngineer_Initialise`), has no network
+access and starts no programs. Its lines in `swofty/loader.log` start with `[immersive-podiums]`.
+
+## Trophy engine
 
 No own offsets, nothing in the game's code: the engine adds resources to the podium archives and sets each paired
 track's `trophyType` in the database.
 
 ## For players
 
-Install Immersive Trophies, turn it on and press Play. Each trophy goes to its track automatically; there is nothing
+Install Immersive Podiums, turn it on and press Play. Each trophy goes to its track automatically; there is nothing
 to set up. Tracks without a trophy keep the game's.
+
+Needs launcher 1.10.41 or later. For the Steam and EA app copies of the game: tested on Steam, not tested on the EA app
+copy yet. The trophies are game files and database values, the same on both. If the launcher can't find one of the plugin's
+three game functions, it leaves the plugin out: the constructors' trophy goes to the game's usual person and the trophies
+stay.
 
 ## For track makers: ship your track's trophy
 
@@ -76,6 +102,10 @@ to set up. Tracks without a trophy keep the game's.
      of the podium animation is the same for all). Pick the one closest to yours where the hand holds it, or `"none"`
      for no hand pose (as Monaco's). Your trophy is scaled to that trophy's height unless you give `"height"` in
      metres.
+   - `offset` (optional), `[right, front]` in metres, moves the trophy sideways in the hand, seen from its front. Every
+     grip closes on the model's centre line; Malaysia's twin towers use it so the winner holds one tower.
+     `"offset_winner_only": true` leaves the other three trophies where they stand; it needs room for the model's
+     vertices twice (Australia, Austria).
    - `donor` (optional) is the stock trophy whose model layout yours takes. Leave it out: the default,
      `trophy_closed_a`, holds the most vertices (see [Limits](#limits)).
    - `tracks` are the track codes it goes to automatically.
@@ -90,7 +120,7 @@ to set up. Tracks without a trophy keep the game's.
    The tools are in this addon's GitHub repository (`tools\`). They need Python 3 with numpy and Pillow, and read
    the game's stock podium archive (set `F1_25` if the game isn't
    in `E:\Steam\steamapps\common\F1 25`).
-4. Recommend Immersive Trophies in your addon's `registry.json` (beside `swofty.json`; launcher 1.6 or later), so the
+4. Recommend Immersive Podiums in your addon's `registry.json` (beside `swofty.json`; launcher 1.6 or later), so the
    Addon Browser offers it at install and it never stops Play:
 
    ```json
@@ -98,7 +128,7 @@ to set up. Tracks without a trophy keep the game's.
    ```
 
 The pack holds your trophy's model and textures as game resources, and names any game materials it reuses (copied
-from the player's own game files at build, never shipped). Players without Immersive Trophies never load it.
+from the player's own game files at build, never shipped). Players without Immersive Podiums never load it.
 
 ## How it works
 
@@ -278,6 +308,6 @@ See [TESTING.md](TESTING.md) for the in-game checks.
 Sedz Addon License 1.0 (see [LICENSE](LICENSE)): personal use through the Swofty launcher; no copying,
 re-uploading or reuse of the addon, its tools or its trophies elsewhere without written permission. Section 9 lets
 track makers use the tools to build packs of their own trophies and ship them in their own addons. The trophies
-that come with Immersive Trophies may be used in other games or projects if you ask the author first and credit
+that come with Immersive Podiums may be used in other games or projects if you ask the author first and credit
 them. Versions released earlier under the MIT License stay
 under it.

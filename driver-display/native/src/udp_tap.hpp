@@ -439,8 +439,18 @@ inline void note_slot(Result &r, HMODULE mod, const char *label, void **slot, co
 
 inline bool write_slot(void **slot, void *value)
 {
+    // 2.3.23: the slots can sit in pages that also hold running code (protected game copies): such a page stays
+    // executable while the slot is written, and one that is writable already keeps its protection.
+    constexpr DWORD kExec = PAGE_EXECUTE | PAGE_EXECUTE_READ | PAGE_EXECUTE_READWRITE | PAGE_EXECUTE_WRITECOPY;
+    MEMORY_BASIC_INFORMATION mbi{};
+    if (!VirtualQuery(slot, &mbi, sizeof mbi) || mbi.State != MEM_COMMIT)
+        return false;
+    if (mbi.Protect == PAGE_READWRITE || mbi.Protect == PAGE_EXECUTE_READWRITE) {
+        InterlockedExchangePointer(slot, value);
+        return true;
+    }
     DWORD old = 0;
-    if (!VirtualProtect(slot, sizeof(void *), PAGE_READWRITE, &old))
+    if (!VirtualProtect(slot, sizeof(void *), mbi.Protect & kExec ? PAGE_EXECUTE_READWRITE : PAGE_READWRITE, &old))
         return false;
     InterlockedExchangePointer(slot, value);
     DWORD tmp = 0;
