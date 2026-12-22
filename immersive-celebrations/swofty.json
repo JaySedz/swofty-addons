@@ -2,9 +2,9 @@
   "schema_version": 1,
   "id": "sedz.immersive-celebrations",
   "name": "Immersive Celebrations",
-  "version": "1.0.0",
+  "version": "1.0.12",
   "author": "Sedz",
-  "description": "More crew on the pit wall when a team wins a race: 54 instead of 4, leaning through the fence gaps, along the bottom of the fence and up on top of it.",
+  "description": "More crew on the pit wall when a team wins a race: 36 instead of 4, leaning through the fence gaps and along the bottom of the fence. At tracks with pit wall steps, the celebration now stands on the walkway instead of a step's height above it.",
   "license": "Sedz Addon License 1.0 (all rights reserved)",
   "icon": "icon.png",
   "repository": "https://github.com/JaySedz/swofty-addons/tree/main/immersive-celebrations",
@@ -16,16 +16,6 @@
     "game": "f1_25",
     "launcher": ">=1.9.34"
   },
-  "options": [
-    {
-      "id": "climbers",
-      "type": "toggle",
-      "label": "Crew climbing the fence",
-      "default": true,
-      "binds": "db",
-      "description": "The groups standing up on top of the fence. Off keeps every crew member at ground level (36 crew instead of 54)."
-    }
-  ],
   "operations": {
     "erp": [
       "erp/ops.json"

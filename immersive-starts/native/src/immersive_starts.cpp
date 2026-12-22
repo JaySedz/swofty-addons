@@ -342,6 +342,16 @@ std::atomic<bool> g_hold_garage[kCars];
 // 0.1.24: your car, boxed to retire on the formation lap: once in its box (4) it isn't let out again (5 crew done,
 // 6/7/14 leaving, 0/1 on track are refused), and it is retired at lights out.
 std::atomic<bool> g_box_hold[kCars];
+// 1.0.8: Pit Lane Starts (rmdesigns.pit-lane-start). It picks its pit lane starters after our roll and doesn't share
+// them, so a starter is known when it is sent to its garage or out of it before lights out by someone else (it does
+// that as the start lights begin). From then on the car gets nothing from us: its stall or slow getaway is dropped,
+// a did not start not yet happened is dropped, and your own box-to-retire ends (the problem was checked and fixed:
+// you start from the pit lane). An AI car we keep in its garage (did not start) is never counted: its garage exit
+// is still refused, which Pit Lane Starts reads as "another add-on keeps it there" and takes it out of its queue.
+std::atomic<bool> g_pls[kCars];
+std::atomic<bool> g_limp_pls{false}; // your car became a pit lane starter: the flow thread ends its problem
+std::atomic<bool> g_rolled_seen{false};
+void pit_lane_starter(uint32_t car, uint32_t status);
 // 0.1.25: your car + 1 while the team's box call is on (the formation lap), else 0
 std::atomic<uint32_t> g_box_call{0};
 // 0.1.26: the pit lane doesn't take over a car it let in on the formation lap (0.1.25 test: you drove the empty pit
@@ -360,6 +370,9 @@ void set_status(void *self, uint8_t car, uint32_t status)
                         g_pit[car].load(), status);
         return;
     }
+    if (car < kCars && !t_own_move && status >= kInGarage && status <= 14 && g_phase.load() == pre &&
+        g_rolled_seen.load() && g_car[car].present && !g_pls[car].load()) // 1.0.8: a pit lane start
+        pit_lane_starter(car, status);
     if (car < kCars && g_box_hold[car].load() && g_pit[car].load() == 4 && status != 4 && !t_own_move) {
         uint32_t bit = 1u << (status & 31);
         if (!(g_refused_logged[car].fetch_or(bit) & bit))
@@ -806,9 +819,11 @@ void reset()
         g_crew_logged.store(false);
         g_pace_logged.store(false);
         g_retired_held[i].store(false);
+        g_pls[i].store(false);
         g_refused_logged[i].store(0);
     }
     g_rolled = false;
+    g_rolled_seen.store(false);
     g_form_t = -1;
     g_grid_t = 0;
     g_form_over = false;
@@ -852,6 +867,7 @@ void set_hold(uint32_t car, int kind)
 void roll_all()
 {
     g_rolled = true;
+    g_rolled_seen.store(true);
     auto me = swofty::live::player();
     for (uint32_t i = 0; i < kCars; ++i) {
         auto c = swofty::live::car(i);
@@ -1017,6 +1033,15 @@ void limp_reset()
 
 void limp_step()
 {
+    if (g_limp_pls.exchange(false) && g_limp >= 0) { // 1.0.8: checked and fixed, a pit lane start instead
+        uint32_t car = uint32_t(g_limp);
+        limp_reset();
+        g_car[car].dns = false;
+        swofty::log("[immersive-starts] your car: a pit lane start (Pit Lane Starts): the problem is fixed, no "
+                    "retirement");
+        nexus_card::toast("Problem Fixed", "The car will start from the pit lane.", 6.0f);
+        return;
+    }
     if (g_limp < 0)
         return;
     uint32_t car = uint32_t(g_limp);
@@ -1122,8 +1147,31 @@ void limp_step()
     }
 }
 
+// 1.0.8: called on the game thread from the status wrap
+void pit_lane_starter(uint32_t car, uint32_t status)
+{
+    g_pls[car].store(true);
+    bool had = g_hold_ms[car].exchange(0) != 0;
+    g_hold_kind[car].store(none);
+    g_car[car].hold = none;
+    if (!g_car[car].dns_done)
+        g_car[car].dns = false;
+    bool mine = g_limp == int(car);
+    if (mine) { // your car: let the pit lane take it (box hold, box call and crew hold end now)
+        g_box_hold[car].store(false);
+        g_box_call.store(0);
+        g_pit_in_req.store(0);
+        g_limp_pls.store(true);
+    }
+    swofty::log("[immersive-starts] car %u: sent to pit status %u before the start by another add-on: a pit lane "
+                "start, left out of Immersive Starts%s%s", car, status, had ? " (its start hold dropped)" : "",
+                mine ? " (your problem ends)" : "");
+}
+
 void retire_dns(uint32_t car, const char *where)
 {
+    if (g_pls[car].load()) // 1.0.8: a pit lane starter
+        return;
     CarState &s = g_car[car];
     if (!s.dns || s.dns_done)
         return;
@@ -1179,6 +1227,16 @@ void on_lights(const swofty::race_control::events::StartLights &e)
             if (!g_retired_held[i].load() || (st && *st == swofty::race_control::Status::running))
                 g_retire_req[i].store(true);
             tell_dns(i); // 0.1.12: formation lap off (or not seen to end): the message comes at lights out
+        }
+        for (uint32_t i = 0; i < kCars; ++i) { // 1.0.8: a car in the pit lane or its garage doesn't stall
+            uint32_t pit = g_pit[i].load();
+            if (!g_hold_ms[i].load() || (!g_pls[i].load() && !(pit >= 2 && pit <= 14)))
+                continue;
+            g_hold_ms[i].store(0);
+            g_car[i].hold = none;
+            swofty::log("[immersive-starts] car %u: in the pit lane at lights out (pit status %u): no %s", i, pit,
+                        g_hold_kind[i].load() == stall ? "stall" : "slow getaway");
+            g_hold_kind[i].store(none);
         }
         int me = -1;
         if (auto p = swofty::live::player(); p && p->vehicle < kCars)
@@ -1343,7 +1401,7 @@ void frame(double dt, void *)
 SWOFTY_ON_LOAD
 {
     nexus_card::init(); // the alert card's paint and fonts (nexus_card.hpp)
-    swofty::log("[immersive-starts] loaded 1.0.7: DNS %.1f %%, stall %.1f %%, slow getaway %.1f %%, your car %s; "
+    swofty::log("[immersive-starts] loaded 1.0.8: DNS %.1f %%, stall %.1f %%, slow getaway %.1f %%, your car %s; "
                 "log %s", double(float(dns_chance)), double(float(stall_chance)), double(float(slow_chance)),
                 bool(player_issues) ? "included" : "left out", bool(start_log) ? "on" : "off");
     find_status_request();

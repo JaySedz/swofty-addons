@@ -1,5 +1,5 @@
 {
-  "_comment": "The engine's own trophies, built into pack/ by package.bat (tools/build_pack.py). A track addon writes the same file for its own trophies and builds them into <its addon>/immersive-trophies/. id: the trophy type, \"trophy_\" and a-z, 0-9 or _, unique. name: shown in the launcher. donor: the stock trophy whose model layout it takes (default trophy_closed_a, which holds the most vertices) and, with height \"donor\", its height. grip: the stock trophy whose winner's hand pose it gets (default: the donor; \"none\" for no hand pose, as Monaco's). reference/README.md has the stock sizes. source: an OBJ, or \"<game archive>.erp:<model name part>\". height: metres, or \"grip\" (default): the height of the grip trophy, which its hand pose was made for. materials (OBJ only): usemtl name -> a game material path, or your own textures {\"colour\", \"normal\", \"normal_style\": \"opengl\"|\"directx\", \"surface\": \"metal\"|\"plain\"|[r,g,b]|PNG, or instead of surface \"metallic\", \"roughness\", \"ao\": a greyscale PNG or 0-1 each, \"glow\": a level or {\"level\", \"colour\": [r,g,b], \"self_illumination\"} to make it light up in the colour map's colours}; a usemtl whose MTL has map_Kd gets its own material without an entry. tracks: the track codes it goes to unless the player picks another trophy for them. preview: optional picture for the launcher. copy_from: game archives whose materials the OBJ's game materials name. second_source (OBJ only): the 2nd and 3rd place trophy, its own OBJ at the same scale as source (second_materials as materials). A map <name>_2nd.png / <name>_3rd.png beside any of a material's maps (colour, normal, metallic, roughness, ao) gives that place its own version of it. constructor: \"2nd\" or \"3rd\" gives the constructors' trophy that place's trophy instead of the winner's. reflections (experimental): true, or per material, turns on cubemap and screen-space reflections and lowers the specular anti-aliasing.",
+  "_comment": "The engine's own trophies, built into pack/ by package.bat (tools/build_pack.py). A track addon writes the same file for its own trophies and builds them into <its addon>/immersive-trophies/. id: the trophy type, \"trophy_\" and a-z, 0-9 or _, unique. name: shown in the launcher. donor: the stock trophy whose model layout it takes (default trophy_closed_a, which holds the most vertices) and, with height \"donor\", its height. grip: the stock trophy whose winner's hand pose it gets (default: the donor; \"none\" for no hand pose, as Monaco's). reference/README.md has the stock sizes. source: an OBJ, or \"<game archive>.erp:<model name part>\". height: metres, or \"grip\" (default): the height of the grip trophy, which its hand pose was made for. materials (OBJ only): usemtl name -> a game material path, or your own textures {\"colour\", \"normal\", \"normal_style\": \"opengl\"|\"directx\", \"surface\": \"metal\"|\"plain\"|[r,g,b]|PNG, or instead of surface \"metallic\", \"roughness\", \"ao\": a greyscale PNG or 0-1 each, \"glow\": a level or {\"level\", \"colour\": [r,g,b], \"self_illumination\"} to make it light up in the colour map's colours}; a usemtl whose MTL has map_Kd gets its own material without an entry. tracks: the track codes it goes to unless the player picks another trophy for them. preview: optional picture for the launcher. copy_from: game archives whose materials the OBJ's game materials name. second_source (OBJ only): the 2nd and 3rd place trophy, its own OBJ at the same scale as source (second_materials as materials). A map <name>_2nd.png / <name>_3rd.png beside any of a material's maps (colour, normal, metallic, roughness, ao) gives that place its own version of it. second_height: the second_source trophy's own height in metres (default: scaled as the winner's). constructor: \"2nd\" or \"3rd\" gives the constructors' trophy that place's trophy instead of the winner's; \"podium\" gives it the second_source trophy with its maps without a place suffix. reflections (experimental): true, or per material, turns on cubemap and screen-space reflections and lowers the specular anti-aliasing.",
   "trophies": [
     {
       "id": "trophy_austria",
@@ -80,6 +80,123 @@
       }
     },
     {
+      "id": "trophy_belgium",
+      "name": "Belgian GP",
+      "donor": "trophy_closed_a",
+      "grip": "trophy_open_e",
+      "source": "models/belgium/Belgium.obj",
+      "height": 0.42,
+      "tracks": [
+        "spa_francorchamps"
+      ],
+      "second_source": "models/belgium/Belgium_Podium.obj",
+      "second_height": 0.347,
+      "constructor": "podium",
+      "reflections": {
+        "roughness": 0.5
+      }
+    },
+    {
+      "id": "trophy_imola",
+      "name": "Emilia Romagna GP",
+      "donor": "trophy_closed_a",
+      "grip": "trophy_modern_b",
+      "source": "models/imola/Imola.obj",
+      "height": 0.551,
+      "tracks": [
+        "imola",
+        "imola24"
+      ],
+      "reflections": {
+        "roughness": 0.5
+      }
+    },
+    {
+      "id": "trophy_russia",
+      "name": "Russian GP",
+      "donor": "trophy_closed_a",
+      "grip": "trophy_modern_b",
+      "source": "models/russia/Russia.obj",
+      "height": 0.551,
+      "tracks": [
+        "sochi"
+      ],
+      "reflections": {
+        "roughness": 0.5
+      }
+    },
+    {
+      "id": "trophy_hockenheim",
+      "name": "German GP (Hockenheim)",
+      "donor": "trophy_closed_a",
+      "grip": "trophy_open_a",
+      "source": "models/hockenheim/Hockenheim.obj",
+      "height": "grip",
+      "tracks": [
+        "hockenheim"
+      ],
+      "reflections": {
+        "roughness": 0.5
+      }
+    },
+    {
+      "id": "trophy_nurburgring",
+      "name": "Eifel GP (Nurburgring)",
+      "donor": "trophy_closed_a",
+      "grip": "trophy_open_a",
+      "source": "models/nurburgring/Nurburgring.obj",
+      "height": 0.42,
+      "tracks": [
+        "nurburgring"
+      ],
+      "reflections": {
+        "roughness": 0.5
+      }
+    },
+    {
+      "id": "trophy_bathurst",
+      "name": "Bathurst (Mount Panorama)",
+      "donor": "trophy_closed_a",
+      "grip": "trophy_modern_b",
+      "source": "models/bathurst/Bathurst.obj",
+      "height": 0.551,
+      "tracks": [
+        "bathrst"
+      ],
+      "reflections": {
+        "roughness": 0.5
+      }
+    },
+    {
+      "id": "trophy_portugal",
+      "name": "Portuguese GP",
+      "donor": "trophy_closed_a",
+      "grip": "trophy_open_a",
+      "source": "models/portugal/Portugal.obj",
+      "height": "grip",
+      "tracks": [
+        "portimao",
+        "portimao26"
+      ],
+      "reflections": {
+        "roughness": 0.5
+      }
+    },
+    {
+      "id": "trophy_turkey",
+      "name": "Turkish GP",
+      "donor": "trophy_closed_a",
+      "grip": "trophy_open_e",
+      "source": "models/turkey/Turkey.obj",
+      "height": 0.42,
+      "tracks": [
+        "istanbul_park"
+      ],
+      "reflections": {
+        "roughness": 0.5
+      }
+    },
+    {
       "id": "trophy_hungary",
       "name": "Hungarian GP",
       "donor": "trophy_closed_a",
@@ -97,9 +214,9 @@
       "id": "trophy_japan",
       "name": "Japanese GP",
       "donor": "trophy_closed_a",
-      "grip": "trophy_modern_b",
+      "grip": "trophy_open_e",
       "source": "models/japan/Japan.obj",
-      "height": "grip",
+      "height": 0.469,
       "tracks": [
         "suzuka"
       ],
@@ -125,9 +242,9 @@
       "id": "trophy_china",
       "name": "Chinese GP",
       "donor": "trophy_closed_a",
-      "grip": "trophy_modern_b",
+      "grip": "trophy_open_e",
       "source": "models/china/China.obj",
-      "height": "grip",
+      "height": 0.469,
       "tracks": [
         "shanghai"
       ],
@@ -250,9 +367,9 @@
       "id": "trophy_miami",
       "name": "Miami GP",
       "donor": "trophy_closed_a",
-      "grip": "trophy_modern_a",
+      "grip": "trophy_open_e",
       "source": "models/miami/Miami.obj",
-      "height": 0.45,
+      "height": 0.42,
       "tracks": [
         "miami",
         "miami24"

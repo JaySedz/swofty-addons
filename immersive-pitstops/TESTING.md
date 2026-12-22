@@ -1,5 +1,36 @@
 # Immersive Pitstops 1.1.8: what to test
 
+## 1.1.17
+
+The Terminal Damage garage push is off again (1.1.16 test: no push, odd physics from the torn-off wheel). A stuck nut
+retirement of your car is the game's own again, as before 1.1.15. The log shows "loaded 1.1.17" and, on a retirement,
+`the team gives up on the stuck wheel nut (...): retired` with no Terminal Damage lines from IP. Crew readiness and
+penalty serving as 1.1.16 (confirmed working in the 1.1.16 test).
+
+## 1.1.16
+
+Crew readiness is back to the three choices (1.1.15's ready chance is dropped). Pit log on; the log shows "loaded
+1.1.16". The Terminal Damage push and launcher penalty tests from 1.1.15 below still apply.
+
+- **You:** Ready when called = the crew are ready if you call Box This Lap, held in the garage if you don't. Always
+  ready = never held. Never ready = held at every stop (`stop held (the team's crew are never ready)`).
+- **AI, Ready when called** (default): about 1 stop in 5 logs `car N: the crew weren't ready (ready when called, 20 %
+  not ready): a 5 s wait at the car first (...5SP)`. The crew play the stop-go wait, then do the stop. The car's
+  race time gets nothing added (no `penalty served` line for it).
+- **AI, Never ready:** every AI stop of that team logs the same line. **Always ready:** never.
+
+## 1.1.15 (packaged, not released)
+
+- **Terminal Damage garage push (your car).** With Terminal Damage 0.77.1 on, set your team's Stuck nut and
+  Retirement to 100 %. At your stop the stuck wheel comes off, then: `the wheel is taken off for Terminal Damage's push
+  into the garage`, `Terminal Damage rates the car broken`, and Terminal Damage's own `[td-probe] garage: ...` lines
+  (crew pushing, car in the garage). If the push doesn't come, after 18 s: `Terminal Damage didn't start its push` and
+  the game's retirement. Say what you saw (the wheel, the crew, the push).
+- **Penalty serving through the launcher.** The penalty total is now read and written with the launcher's
+  sessions calls (launcher 1.12.10+). Serving a penalty should log the launcher's `[sessions] time penalty of car N:
+  0.000 s, was N s`, then IP's `penalty served; total A -> 0.0 s; penalty log A -> 0 s`. The results screen should
+  still show no served penalty.
+
 ## 1.1.14
 
 The 1.1.13 test lines at the flag and at the session's end are removed (penalty serving confirmed in game). No other changes.

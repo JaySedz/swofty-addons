@@ -57,6 +57,7 @@
 #include <algorithm>
 #include <atomic>
 #include <cctype>
+#include <chrono>
 #include <cmath>
 #include <cstdint>
 #include <cstdio>
@@ -105,7 +106,7 @@ constexpr bool test_mercedes_worst = false;   // 1.0.1: testing switch removed f
 namespace {
 
 constexpr const char *kAddon = "sedz.immersive-performance";
-constexpr const char *kVersion = "1.0.32";
+constexpr const char *kVersion = "1.0.34";
 // a team at 0 on its curve has this share of each department's tree, at 1 the max: Realistic 15 .. 55 % (the stock cars'
 // own differences stay), Wild 5 .. 70 %
 constexpr double kMinShareR = 0.15, kMaxShareR = 0.55, kMinShareW = 0.05, kMaxShareW = 0.70;
@@ -599,9 +600,36 @@ Amp amp(Swing s)
 }
 
 // ---- real-world regulations 2027-2030 (1.1.0) ---------------------------------------------------------------------
-// g_mu held. The calendar year of a career season: the year career.season.start reported for it, else the career's
-// first year (from its key, f1_career_<year>, or season 0's reported year) plus the index. 0 when unknown.
+// g_mu held. A stock career: its key starts f1_career_<year> with nothing else in the name.
+bool stock_career()
+{
+    if (g_career.compare(0, 10, "f1_career_") != 0 || g_career.size() < 14)
+        return false;
+    for (size_t i = 10; i < 14; ++i)
+        if (!std::isdigit(static_cast<unsigned char>(g_career[i])))
+            return false;
+    return g_career.size() == 14 || g_career[14] == '.' || g_career[14] == ':';
+}
+
+int counted_year(int idx);
+
+// g_mu held. The calendar year of a career season. 1.0.34: a stock career whose own season dates are ahead of the
+// count (an addon skipped 2026: season index 0 already runs in 2027) goes by those dates; the launcher dates a stock
+// career by its index alone. Never earlier than the count. A career an addon owns keeps the year its owner reports.
 int season_year(int idx)
+{
+    int y = counted_year(idx);
+    if (idx < 0 || g_career.empty())
+        return y;
+    int base = int(std::as_const(g_data)["date_base"].as_int(0)); // the year season index 0 stands for, by the dates
+    if (base && (y == 0 || stock_career()))
+        y = std::max(y, base + idx);
+    return y;
+}
+
+// g_mu held. The year career.season.start reported for a season, else the career's first year (from its key,
+// f1_career_<year>, or season 0's reported year) plus the index. 0 when unknown.
+int counted_year(int idx)
 {
     if (idx < 0 || g_career.empty())
         return 0;
@@ -1109,7 +1137,9 @@ struct Moved {
 // new upgrades; the game's own AI R&D taken back above it), from a regulation change's announcement to its reset.
 // car >= 0 (1.0.12, your My Team cars with Automatic R&D): that car's own tree; a part already researched for the other
 // car (pending development) only needs its build.
-Moved steer_team(int64_t team, const double target[kDepts + 1], bool exact, std::string &line, int *cap, int car = -1)
+// add_only (1.0.33): only add up to the targets, never take back (your team's start share).
+Moved steer_team(int64_t team, const double target[kDepts + 1], bool exact, std::string &line, int *cap, int car = -1,
+                 bool add_only = false)
 {
     Moved m;
     std::vector<Row> rows[kDepts + 1];
@@ -1169,7 +1199,7 @@ Moved steer_team(int64_t team, const double target[kDepts + 1], bool exact, std:
                     ++m.added;
                     any = true;
                 }
-            } else if (have > want + (exact || held ? 0 : 2)) {
+            } else if (!add_only && have > want + (exact || held ? 0 : 2)) {
                 // newest last: cancel or reset from the end of the tree
                 for (auto it = rows[d].rbegin(); it != rows[d].rend() && have > want; ++it) {
                     if (!committed(it->state))
@@ -2541,6 +2571,7 @@ void steer_all()
     for (const auto &t : *teams) {
         int64_t key = t["team"].as_int(0), stat = t["team_stat"].as_int(-1);
         bool player = t["player"].as_bool(false);
+        bool start_only = false; // 1.0.33: your team's once-a-season start share
         auto n = g_team_names.find(stat);
         std::string team = player && my_team ? "myteam" : n != g_team_names.end() ? n->second : "";
         if (team.empty()) {
@@ -2561,9 +2592,14 @@ void steer_all()
                 g_need_all.store(true);
             }
             if (!auto_rnd) {
-                if (perf_log)
-                    swofty::log("[immersive-performance] R&D %-12s (yours): left to you", team.c_str());
-                continue; // the player's team: only regulation changes touch its R&D
+                // 1.0.33: once a season your team gets its curve's share like the AI teams (added, never taken back),
+                // so a top team doesn't start the season as a backmarker; after that its R&D is yours
+                if (g_data["seasons"][season_key]["you_start"].as_bool(false)) {
+                    if (perf_log)
+                        swofty::log("[immersive-performance] R&D %-12s (yours): left to you", team.c_str());
+                    continue; // the player's team: only regulation changes touch its R&D
+                }
+                start_only = true;
             }
             // 1.0.12 Automatic R&D: your team follows its own development curve like the AI teams
         }
@@ -2601,14 +2637,21 @@ void steer_all()
             // your two cars have their own trees: the same target on each
             for (int car = 0; car < 2; ++car) {
                 std::string l;
-                Moved mc = steer_team(key, target, first_visit, l, reg_held ? cap : nullptr, car);
+                Moved mc = steer_team(key, target, first_visit && !start_only, l, reg_held ? cap : nullptr, car,
+                                      start_only);
                 line += (car ? " | car 1:" : " car 0:") + l;
                 m.added += mc.added;
                 m.removed += mc.removed;
                 m.refused += mc.refused;
             }
         } else
-            m = steer_team(key, target, first_visit, line, reg_held ? cap : nullptr);
+            m = steer_team(key, target, first_visit && !start_only, line, reg_held ? cap : nullptr, -1, start_only);
+        if (start_only) {
+            std::lock_guard<std::mutex> lk(g_mu);
+            g_data["seasons"][season_key]["you_start"] = true;
+            g_dirty = true;
+            line += " (this season's start share, added once; from now on your R&D is yours)";
+        }
         if (record) {
             std::lock_guard<std::mutex> lk(g_mu);
             auto a = json::Value::array();
@@ -2709,6 +2752,85 @@ void steer_all()
 
 double g_poll = 0;
 std::string g_last_setting;
+
+// 1.0.34, flow thread. The career's own season dates: CareerTimeComponent (through the launcher's component call) holds
+// a vector of {start, end} pairs, unix seconds, one per season, at +0x290 (begin +0x298, end +0x2a0; the launcher's own
+// headers). Read only and guarded; anything that doesn't look like season dates is ignored and the year is counted as
+// before. date_base = the year season index 0 stands for: the latest (year of a season's middle day - its index) over
+// the seasons up to the current one.
+std::string g_dates_for; // "<career>#<season>" the dates were read (or given up) for
+int g_dates_tries = 0;
+
+void read_season_dates(bool again)
+{
+    std::string key;
+    int season;
+    {
+        std::lock_guard<std::mutex> lk(g_mu);
+        if (g_career.empty() || g_season < 0)
+            return;
+        season = g_season;
+        key = g_career + "#" + std::to_string(season);
+    }
+    static std::string trying;
+    if (trying != key) {
+        trying = key;
+        g_dates_tries = 0;
+    }
+    if (g_dates_for == key && !again)
+        return;
+    auto give_up = [&](const char *why) {
+        if (++g_dates_tries < 30)
+            return; // the components can come up after the career does
+        if (g_dates_for != key)
+            swofty::log("[immersive-performance] season dates: %s; the year is counted from the career's first", why);
+        g_dates_for = key;
+    };
+    uintptr_t comp = reinterpret_cast<uintptr_t>(swofty::career::component("CareerTimeComponent"));
+    if (!comp)
+        return give_up("no CareerTimeComponent");
+    uintptr_t b = 0, e = 0;
+    if (!swofty::mem::read(comp + 0x298, b) || !swofty::mem::read(comp + 0x2a0, e) || !b || e <= b || (e - b) % 16 ||
+        (e - b) / 16 > 64 || (e - b) / 16 <= size_t(season))
+        return give_up("not readable");
+    int base = 0;
+    std::string list;
+    for (int k = 0; k <= season; ++k) {
+        int64_t d[2] = {0, 0};
+        if (!swofty::mem::read(b + size_t(k) * 16, d[0]) || !swofty::mem::read(b + size_t(k) * 16 + 8, d[1]))
+            return give_up("not readable");
+        int64_t days = (d[1] - d[0]) / 86400;
+        if (d[0] < 0 || d[0] > 7258118400 || d[1] <= d[0] || days < 30 || days > 500)
+            return give_up("not season dates");
+        // the year of the middle day (1970 + days, proleptic Gregorian)
+        std::chrono::year_month_day ymd{std::chrono::sys_days{std::chrono::days{(d[0] + d[1]) / 2 / 86400}}};
+        int y = int(ymd.year());
+        base = std::max(base, y - k);
+        list += (list.empty() ? "" : ", ") + std::to_string(k + 1) + " = " + std::to_string(y);
+    }
+    bool first = g_dates_for != key;
+    g_dates_for = key;
+    bool changed = false;
+    int counted, year;
+    {
+        std::lock_guard<std::mutex> lk(g_mu);
+        if (g_career.empty() || g_season != season)
+            return;
+        int was = season_year(season);
+        if (g_data["date_base"].as_int(0) != base) {
+            g_data["date_base"] = int64_t(base);
+            g_dirty = true;
+        }
+        counted = counted_year(season);
+        year = season_year(season);
+        changed = year != was;
+    }
+    if (first || changed)
+        swofty::log("[immersive-performance] season dates in the career: season %s; counted %d -> year %d%s", list.c_str(),
+                    counted, year, year != counted ? " (the career's own dates are ahead: a skipped season)" : "");
+    if (changed)
+        g_need_all.store(true); // the cars get this year's rules
+}
 
 void poll_career()
 {
@@ -2883,6 +3005,7 @@ void frame(double dt, void *)
         double step = g_poll;
         g_poll = 0;
         poll_career();
+        read_season_dates(false);
         {
             int m;
             {
@@ -3094,6 +3217,7 @@ SWOFTY_ON_LOAD
             if (!ev || ev->a != 1)
                 return; // 1: the Team HQ was entered
             poll_career();
+            read_season_dates(true); // before the season's regulations are rolled
             steer_all();
         });
     swofty::log("[immersive-performance] Team HQ event %s; career R&D library %s; game database reads %s",

@@ -131,6 +131,12 @@ struct NameHash {
 double g_step = 0.0;
 // the player's car was handed to the human (session.player.control): the end of the race intro / cutscenes
 std::atomic<bool> g_to_human{false};
+// 2.3.16: no HUD writes from the game's session.end until the next session.start. Five crash reports with 2.3.15
+// failed in the game's UI teardown 5-20 s after session.end (writing at F1_25.exe+0x133db6e2 while it flushes the
+// elements waiting to be removed), and the dash went on writing the wheel screen through the whole unload (the data
+// source falling back to telemetry). Every session.end is followed by a session.start, restarts and flashback-free
+// session changes included (seen in the logs), so the dash comes back with the next session.
+std::atomic<bool> g_session_over{false};
 std::atomic<int64_t> g_player_vehicle{-1}; // the player's vehicle id (live state), for the control event
 int g_page = 0; // the dash page shown: 0 race, 1 car
 bool g_pop_on = false; // a pop-up box covers the info panel
@@ -2098,13 +2104,26 @@ void tp_page(const Reading &r, int soc)
                     std::snprintf(t, sizeof t, "tp%c_pd_%c", pages[k], pds[c]);
                     pdl[k][c] = &leaf(t);
                 }
-        char pst = 'n';
-        if (auto me = swofty::live::player(); me && swofty::live::has(*me, SWOFTY_LIVE_HAVE_PEDALS))
-            pst = me->brake > 0.05f ? 'b' : me->throttle > 0.05f ? 't' : 'n';
+        // 2.3.17: a pedal counts as pressed from 5 % and released under 2 % (it flipped at 5 % both ways, many times a
+        // second with a foot resting near it), and the colour shown is switched on before the others go off (going
+        // to neither, or throttle to brake, the old one went off first: a tick between the two writes left the box
+        // empty, a flicker)
+        static char pst = 'n';
+        char now = 'n';
+        if (auto me = swofty::live::player(); me && swofty::live::has(*me, SWOFTY_LIVE_HAVE_PEDALS)) {
+            const float bk = me->brake, th = me->throttle;
+            const bool b_on = bk > (pst == 'b' ? 0.02f : 0.05f), t_on = th > (pst == 't' ? 0.02f : 0.05f);
+            now = b_on ? 'b' : t_on ? 't' : 'n';
+        }
+        pst = now;
         for (int k = 0; k < 7; k++) {
             const bool here = on && pages[k] == st;
+            for (int c = 0; c < 3; c++) // the one shown first
+                if (here && pst == pds[c])
+                    put_flag_one(*pdl[k][c], true);
             for (int c = 0; c < 3; c++)
-                put_flag_one(*pdl[k][c], here && pst == pds[c]);
+                if (!(here && pst == pds[c]))
+                    put_flag_one(*pdl[k][c], false);
         }
     }
     // the fuel in the tank against its capacity (else the most seen this session)
@@ -2666,7 +2685,9 @@ void race_extras(const Reading &r)
 
     // 1.1.4, any session, across the bottom row in amber: damage (from the game's damage packet) and tyre wear
     // front / rear wing: as it rises 10 points or more past the last alert (a repair lowers the mark)
-    if (udp_tap::fresh(G.damage_tick) && !G.from_launcher) {
+    // 2.3.17: the damage packet's own tick (the 2.3.12 live fill cleared from_launcher, so a stale damage value
+    // counted as fresh whenever the launcher's telemetry missed a tick)
+    if (udp_tap::fresh(G.udp_damage_tick)) {
         static int fw_said = 0, rw_said = 0;
         int fl = G.dmg_fwl, fr = G.dmg_fwr, fw = fl > fr ? fl : fr, rw = G.dmg_rw;
         if (fw >= 10 && fw >= fw_said + 10) {
@@ -3457,7 +3478,10 @@ const char *session_name(int type)
 void car_page(const Reading &r)
 {
     char k[24];
-    bool dmg = udp_tap::fresh(udp_tap::g.damage_tick) && !udp_tap::g.from_launcher; // the launcher has no part damage
+    // the launcher has no part damage: only the game's damage packet (2.3.17: its own tick; from 2.3.12 the live fill
+    // cleared from_launcher, and the car page flickered between the parts' last packet colours and grey, showing old
+    // damage after a flashback, for players without the game's UDP)
+    bool dmg = udp_tap::fresh(udp_tap::g.udp_damage_tick);
     auto colour = [&](const char *key, bool known, int band) { // band 0 green, 1 amber, 2 red
         static const char tags[] = {'g', 'a', 'r'};
         for (int i = 0; i < 3; i++) {
@@ -3488,7 +3512,7 @@ void car_page(const Reading &r)
     // packet isn't known: it showed amber with nothing wrong). Green under 130 C, amber from 130, red from 150
     // (1.0.14, the user's limits)
     {
-        bool tel = udp_tap::fresh(udp_tap::g.tel_tick) && !udp_tap::g.from_launcher;
+        bool tel = udp_tap::fresh(udp_tap::g.udp_tel_tick); // 2.3.17: the game's packets only, as the damage
         int et = udp_tap::g.engine_temp;
         bool known = tel && et > 0;
         int eb = et >= 150 ? 2 : et >= 130 ? 1 : 0;
@@ -3641,7 +3665,7 @@ void pit_page(const Reading &r)
     }
     put("tyre_age", r.tyre_age >= 0 ? std::to_string(r.tyre_age) + (r.tyre_age == 1 ? " LAP" : " LAPS") : std::string("-"));
     // front wing damage: the game's damage packet (the launcher's telemetry has no part damage)
-    bool dmg = udp_tap::fresh(G.damage_tick) && !G.from_launcher;
+    bool dmg = udp_tap::fresh(G.udp_damage_tick); // 2.3.17: the damage packet's own tick, as the car page
     int fl = G.dmg_fwl, fr = G.dmg_fwr, worst = fl > fr ? fl : fr;
     char wing = !dmg ? 'g' : worst >= 50 ? 'r' : worst >= 20 ? 'a' : 'g'; // unknown: "-" in green (1.0.17)
     if (!dmg) std::snprintf(t, sizeof t, "-");
@@ -3769,6 +3793,10 @@ void on_frame(double dt, void *)
 {
     tap_frame(dt, nullptr); // 1.4.4: one frame callback (the tap's retries were a second)
     dd_cfg::poll(dt); // 2.0.6: the page's config.json, every 2 s
+    if (g_session_over.load()) { // 2.3.16: between session.end and the next session.start, nothing is written
+        since = 0.0;
+        return;
+    }
     since += dt;
     if (since < 0.05) // 20 Hz
         return;
@@ -4339,10 +4367,22 @@ void tap_frame(double dt, void *)
 
 SWOFTY_ON_LOAD
 {
-    swofty::log("[driver-display] loaded 2.3.14: hud %s, live %s, telemetry %s", swofty::hud::available() ? "available" : "not available",
+    swofty::log("[driver-display] loaded 2.3.17: hud %s, live %s, telemetry %s", swofty::hud::available() ? "available" : "not available",
                 swofty::live::available() ? "available" : "not available (yet)",
                 swofty::telemetry::available() ? "available" : "not available (yet)");
     swofty::events::on_frame(on_frame);
+    { // 2.3.16: the wheel screen is left alone from session.end until the next session.start (see g_session_over)
+        auto e1 = swofty::events::subscribe(SWOFTY_EVENT_SESSION_END, [](const SwoftyEvent *, void *) {
+            if (!g_session_over.exchange(true))
+                swofty::log("[driver-display] session ended: no wheel screen writes until the next session starts");
+        });
+        auto e2 = swofty::events::subscribe(SWOFTY_EVENT_SESSION_START, [](const SwoftyEvent *, void *) {
+            if (g_session_over.exchange(false))
+                swofty::log("[driver-display] session started: wheel screen writes back on");
+        });
+        swofty::log("[driver-display] session end / start events: %s / %s", e1 == swofty::events::Result::ok ? "on" : "not available",
+                    e2 == swofty::events::Result::ok ? "on" : "not available");
+    }
     // who drives the player's car: logged (to learn when the game hands it over), and a switch to the human marks
     // the end of the race intro for the boot screen. A notify-only handler: it never changes the switch.
     auto r = swofty::events::on<swofty::sessions::events::PlayerControl>().after(

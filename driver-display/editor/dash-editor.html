@@ -937,7 +937,7 @@ function draw() {
             else { const sw = (w - gap * (n - 1)) / n; el('rect', { x: x + i * (sw + gap), y, width: sw, height: h, fill }, g); }
           }
         }
-        if (e.showPct) { const s = '72%'; gameText(g, s, x, y, w, h, Math.min(h * 0.55, 60), 'centre', '#101014'); }
+        if (e.showPct) { const s = '72%'; gameText(g, s, x, y, w, h, Math.min(h * 0.55, 60), 'centre', '#ffffff'); } // 2.3.18: white, as the wheel draws it
       }
       continue;
     }
@@ -1049,7 +1049,7 @@ function issuesFor(e) {
 function checks() {
   const used = new Set(state.els.flatMap(e => e.pages));
   let colour = BASE_COLOUR, parts = BASE_PARTS;
-  for (const e of state.els) { colour += colourCost(e); parts += partsCost(e); }
+  for (const e of [...state.els, ...pctEls()]) { colour += colourCost(e); parts += partsCost(e); } // 2.3.18: "Show %" too
   const list = [];
   const names = k => FLAT[k].name;
   for (const e of state.els) for (const i of issuesFor(e)) list.push({ ...i, id: e.id, text: `${names(e.key)}${e.corner ? ' ' + e.corner.toUpperCase() : ''}: ${i.text}` });
@@ -1238,7 +1238,7 @@ function props() {
       }
       const cb = document.createElement('input'); cb.type = 'checkbox'; cb.id = 'p_pct'; cb.checked = !!e.showPct;
       cb.addEventListener('change', () => { pushHist(); e.showPct = cb.checked; render(); });
-      const l = document.createElement('label'); l.className = 'row'; l.append(cb, ' Show the battery % on the bar (dark from 60 %, white below)'); st.appendChild(l);
+      const l = document.createElement('label'); l.className = 'row'; l.append(cb, ' Show battery % (white, in the middle of the bar)'); st.appendChild(l);
     }
   }
   // pages
@@ -1382,6 +1382,21 @@ document.addEventListener('keydown', ev => {
 function undo() { if (!hist.length) { toast('Nothing to undo'); return; } state.els = JSON.parse(hist.pop()); state.sel = null; render(); }
 
 // ---------------------------------------------------------------- export / import / share across pages
+// 2.3.18: a battery bar's "Show %" was drawn only in the editor (the screen build has no such option): the saved
+// layout gets a white Battery % over each such bar (marked fromPct, dropped again on load), except on pages where a
+// Battery % of the user's own already sits on the bar
+function pctEls() {
+  const out = [];
+  for (const b of state.els) {
+    if (b.key !== 'battery' || !b.showPct) continue;
+    const pages = b.pages.filter(p => !state.els.some(o => o.key === 'soc' && o.pages.includes(p) &&
+      o.x + o.w / 2 >= b.x && o.x + o.w / 2 <= b.x + b.w && o.y + o.h / 2 >= b.y && o.y + o.h / 2 <= b.y + b.h));
+    if (!pages.length) continue;
+    const cap = Math.min(b.h * 0.55, 60);
+    out.push({ key: 'soc', x: b.x, y: b.y + (b.h - cap) / 2, w: b.w, h: cap, pages, align: 'centre', colour: '#ffffff', fromPct: true });
+  }
+  return out;
+}
 function exportJson() {
   return JSON.stringify({
     format: 'dd-layout-1', canvas: [1280, 720],
@@ -1392,7 +1407,7 @@ function exportJson() {
 function importJson(txt) {
   const j = JSON.parse(txt);
   if (j.format !== 'dd-layout-1' || !Array.isArray(j.elements)) throw new Error('This isn\'t a Driver Display layout file (format dd-layout-1).');
-  const els = j.elements.filter(o => FLAT[o.element]).map(o => { const e = { ...o, id: nid(), key: o.element }; delete e.element; e.pages = (e.pages || ['r']).filter(p => PAGES.some(x => x.id === p)); if (!e.pages.length) e.pages = ['r']; return e; });
+  const els = j.elements.filter(o => FLAT[o.element] && !o.fromPct).map(o => { const e = { ...o, id: nid(), key: o.element }; delete e.element; e.pages = (e.pages || ['r']).filter(p => PAGES.some(x => x.id === p)); if (!e.pages.length) e.pages = ['r']; return e; });
   pushHist(); state.els = els; state.sel = null; render();
   return els.length;
 }
@@ -1745,7 +1760,11 @@ document.getElementById('btnShApply').addEventListener('click', async () => {
 // open }. Save sends the layout and a picture of its race page to the app, which writes them into Driver Display's
 // screens folder; the launcher page lists them in its Screen dropdown.
 const APP = window.DD_APP || null;
-function layoutText() { const j = JSON.parse(exportJson()); j.name = current.name; return JSON.stringify(j, null, 1); }
+function layoutText() {
+  const j = JSON.parse(exportJson()); j.name = current.name;
+  j.elements.push(...pctEls().map(e => { const o = { ...e }; o.element = o.key; delete o.key; return o; })); // 2.3.18
+  return JSON.stringify(j, null, 1);
+}
 function dirty() { return !!APP && exportJson() !== savedText; }
 function setTitle() { document.title = `${current.name || 'New screen'}${dirty() ? ' *' : ''} · Dash Editor`; }
 // the race page as the game shows it (no outlines, alerts or pop-ups), 1280 x 720

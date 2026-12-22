@@ -425,6 +425,8 @@ Values values_of(const J::Value &t, Values v = Values{})
     std::string_view c = t["crew"].as_string("");
     if (c == "called" || c == "always" || c == "never")
         v.crew = std::string(c);
+    else if (t["ready"].is_number()) // 1.1.15's ready chance (dropped in 1.1.16)
+        v.crew = t["ready"].as_double() <= 0 ? "never" : t["ready"].as_double() >= 100 ? "always" : "called";
     std::string_view tm = t["times"].as_string("");
     if (tm == "default" || tm == "fast" || tm == "slow")
         v.times = std::string(tm);
@@ -460,7 +462,7 @@ J::Value value_fields(const Values &v)
         {"step", 0.1}, {"unit", "%"}, {"help", "A different compound, always one for the current weather."}})}}));
     fields.push_back(J::Value::object({{"select", J::Value::object({
         {"id", "crew"}, {"label", "Crew readiness"}, {"value", v.crew},
-        {"help", "When you don't call your stop with Box This Lap. The AI always calls its stops."},
+        {"help", "You: ready when called = ready only if you call Box This Lap, never ready = held at every stop. AI: ready when called = 20% of stops the crew wait 5 s at the car, never ready = every stop."},
         {"options", J::Value::array({option("called", "Ready when called"), option("always", "Always ready"),
                                      option("never", "Never ready")})}})}}));
     fields.push_back(J::Value::object({{"select", J::Value::object({

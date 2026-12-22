@@ -16,6 +16,7 @@ struct Values {
     // state while the game's UDP output is off: live_fill in driver_display.cpp), wear_tick for the tyre wear alone
     // (the live state has the wear but no part damage), and sc_ok while sc_delta holds a real value
     std::atomic<uint64_t> udp_status_tick{0}, udp_damage_tick{0}, udp_setup_tick{0}, udp_lap_tick{0}, udp_session_tick{0};
+    std::atomic<uint64_t> udp_tel_tick{0}; // 2.3.17: car telemetry from the game's own packets only (engine temperature)
     std::atomic<uint64_t> wear_tick{0};
     std::atomic<bool> sc_ok{false};
     std::atomic<int> mix{-1}, bbal{-1}, diff{-1}, ers_mode{-1};

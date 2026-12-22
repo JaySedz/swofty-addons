@@ -72,8 +72,8 @@ found from the launcher bindings `Game_Game_RetireLocalPlayer` and `g_Game_Messa
 pattern on older launchers). Short stuck nuts (under about 13 s) finish under the limit and never end a race.
 
 A push of your retired car into the garage by Terminal Damage's crew is in the plugin but switched off
-(`kTdHandOff`): on the current game build Terminal Damage's push doesn't start. It waits for a Terminal Damage
-update.
+(`kTdHandOff`): in the 1.1.16 test the push didn't come and the torn-off wheel behaved oddly, so your car uses the
+game's own retirement.
 
 **Wrong tyres.** Now and then the crew fit a different compound from the one you picked (**Wrong tyres chance**),
 always one for the current weather, and you're told once you leave the box. The AI teams get it too, with no alert.
@@ -105,10 +105,18 @@ ready: they stay in the garage until you have stopped in your box, then run out 
   sequence as the session loads, in garage order) or by your or your team-mate's last stop.
 - If the call-out can't be found, the crew come out but stand still in the box instead.
 
-**Crew readiness** on the Immersive Pitstops page (Always ready) turns this off for a team: its crew are then always ready, as
-in the stock game; Never ready keeps them in the garage even when you call. A loose
-wheel you were told to box for counts as called; a car Terminal Damage has broken never waits. AI stops
-are unchanged. Without the launcher's speech events every stop counts as called.
+**Crew readiness** on the Immersive Pitstops page, per team:
+
+- **Ready when called** (default). You: the crew are ready if you call your stop, otherwise they're held as above.
+  AI: the AI always calls its stops, but at 20 % of them the crew still aren't ready.
+- **Always ready.** You and the AI: the crew are always ready, as in the stock game.
+- **Never ready.** You: the crew are held at every stop, called or not (as Ferrari Mode). AI: the crew aren't ready
+  at any stop.
+
+An AI crew not ready play the game's 5 s stop-go wait at the car before they start work, as for a 5 s penalty
+(nothing is added to the race time). Not on a stop that already serves a penalty. A loose wheel you were told to box
+for counts as called; a car Terminal Damage has broken never waits. Without the launcher's speech events every stop of
+yours counts as called.
 
 **Pit exit line.** Crossing the white line at the pit exit in a race costs a time penalty from the first offence,
 with the engineer's radio call (the stock game warns first). The game sets the length by race distance: 3 s in a short
@@ -147,8 +155,7 @@ runs they apply within a couple of seconds.
   - **Retirement chance**: 25 % by default. Chance a stuck wheel nut ends the car's race.
   - **Loose wheel chance**: 0.3 % by default, 0-10 in 0.1 steps. Your car will be told to box this lap. AI cars lose the wheel on its out lap.
   - **Wrong tyres chance**: 0.3 % by default, 0-10 in 0.1 steps.
-  - **Crew readiness**: Ready when called (default: an uncalled stop finds the crew in the garage), Always ready or
-    Never ready. Your stops only: the AI always calls its stops.
+  - **Crew readiness**: Ready when called (default), Always ready or Never ready, for you and the AI (see above).
   - **Stop times**: Default, Fast or Slow (see above).
   The first row, **All teams**, sets every team's values. Click a team and turn on **Own values** to give its crew its
   own; turning it off goes back to All teams. Values apply to the team's cars, yours and the AI's: it's the crew doing

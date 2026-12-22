@@ -12,6 +12,12 @@ and for you if you turn on **Affects Player Car**.
 The chances are per car and race, in the addon's settings, 0.2 % each by default (with 22 cars, about one car
 that doesn't start per season). No penalties: they are left to a penalty addon.
 
+## 1.0.8
+
+- Works with **Pit Lane Starts**: a car that starts from the pit lane gets nothing from Immersive Starts. It won't
+  stall or get away slowly in the pit lane queue, and if your own car had a problem on the formation lap and you
+  boxed, the team fixes it and you start from the pit lane instead of retiring.
+
 ## 1.0.2
 
 - Tested on the EA app copy: every game function it uses is found there, and stalls and slow getaways work in game.

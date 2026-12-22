@@ -17,10 +17,13 @@
 #                     "tracks": ["hockenheim"],            track codes it goes to unless the player picks another
 #                     "rotate": 180,                        optional: degrees about the vertical axis
 #                     "constructor": "2nd",                 optional: the constructors' trophy is the 2nd (or 3rd)
-#                                                          place one instead of the winner's
+#                                                          place one instead of the winner's; "podium": the
+#                                                          second_source model with its maps without a suffix
 #                     "second_source": "models/x_podium.obj",  optional: the 2nd and 3rd place trophy, an OBJ
 #                                                          modelled at the same scale as source (with
 #                                                          "second_materials" as "materials")
+#                     "second_height": 0.35,               optional: that model's height in metres; without it,
+#                                                          it is scaled as the winner's trophy is
 #                     A map <name>_2nd.png / <name>_3rd.png next to any of a material's maps (colour, normal,
 #                     metallic, roughness, ao, surface) gives that place its own version of that map; the maps
 #                     without one are the winner's textures, shared.
@@ -100,7 +103,8 @@ def by_place(g, variants, second=None, constructor='1st'):
     out.uv1 = np.concatenate([x.uv1 for x in pieces])
     out.col = None if all(x.col is None for x in pieces) else np.concatenate([col(x) for x in pieces])
     # the constructors' trophy is the winner's, unless "constructor" names 2nd or 3rd (one gold trophy, as Silverstone's)
-    eng = parts if constructor == '1st' else placed(constructor)
+    # "podium": the second model with its own maps, no place suffix (Spa: a gold one, its 2nd place one silver)
+    eng = parts if constructor == '1st' else parts2 if constructor == 'podium' else placed(constructor)
     out.objects = [('trophy_1st', parts), ('trophy_ENG', eng), ('trophy_2nd', placed('2nd')),
                    ('trophy_3rd', placed('3rd'))]
     out.materials = mats
@@ -207,14 +211,22 @@ def main():
         h = t.get('height', 'grip')
         tall = g.pos[:, 1].max() - min(0.0, g.pos[:, 1].min())  # the winner's trophy sets the scale of both
         constructor = t.get('constructor', '1st')
-        if constructor not in ('1st',) + PLACES:
-            raise SystemExit(f'{tid}: "constructor" is 1st, 2nd or 3rd, not {constructor!r}')
-        if variants or second or constructor != '1st':
-            g = by_place(g, variants, second, constructor)
+        if constructor not in ('1st', 'podium') + PLACES:
+            raise SystemExit(f'{tid}: "constructor" is 1st, 2nd, 3rd or podium, not {constructor!r}')
+        if constructor == 'podium' and not second:
+            raise SystemExit(f'{tid}: "constructor": "podium" needs a "second_source"')
         if h in ('grip', 'donor'):  # the height of the trophy the winner's hand pose was made for
             ref = donor if grip in ('none', donor_name) else trophy.Model(podium, trophy.podium_idf(grip))
             h = float(ref.attr[(1, 0)][:, 1].max())
         scale = float(h) / tall if h else 1.0
+        if t.get('second_height'):  # the second model's own height in metres, instead of the winner's scale
+            if not second:
+                raise SystemExit(f'{tid}: "second_height" needs a "second_source"')
+            g2 = second[0]
+            tall2 = g2.pos[:, 1].max() - min(0.0, g2.pos[:, 1].min())
+            g2.pos = g2.pos * (float(t['second_height']) / scale / tall2)  # build_slot then scales it by scale
+        if variants or second or constructor != '1st':
+            g = by_place(g, variants, second, constructor)
         built, notes, mats = trophy.build_slot(donor, g, None, scale)
         model_ops = []
         for res, rtype, frs in newtype.renamed_model(podium, donor_name, built, tid):

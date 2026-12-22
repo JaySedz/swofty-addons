@@ -296,6 +296,7 @@ inline void decode(const uint8_t *d, size_t n)
         else if (format < 2026 && per >= 40)
             g.engine_temp = rd<uint16_t>(c + 38);
         g.tel_tick = now;
+        g.udp_tel_tick = now;
         break;
     }
     case 16: { // car telemetry 2 (2026 season pack): overtake available @4, active @5, 2026 rules @8 (Wheel Dash)

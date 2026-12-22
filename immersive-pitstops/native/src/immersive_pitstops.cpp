@@ -29,7 +29,8 @@
 //    out-lap. (0.2.8-0.2.10 lowered the live suspension damage fields instead: no wheel came off, as kerbs never
 //    count as hits and the car's suspension damage scales are 0.)
 //
-// 4. Terminal Damage (0.2.15, optional). When your own car's stuck-nut retirement roll landed and Terminal Damage is
+// 4. Terminal Damage (0.2.15, optional; off since 0.2.16, tried again in 1.1.15-1.1.16, off again in 1.1.17). When
+//    your own car's stuck-nut retirement roll landed and Terminal Damage is
 //    running, the stuck wheel (from the crew sequence's name) is torn off instead of the retirement message being
 //    sent; Terminal Damage rates the car broken (its public API, read only, reports it), and the car is put back in its
 //    box state, where Terminal Damage's crew push a broken car into the garage. If Terminal Damage isn't there or
@@ -226,6 +227,8 @@ Team team_of(const swofty::json::Value &v, const Team &base)
     std::string_view c = v["crew"].as_string("");
     if (c == "called" || c == "always" || c == "never")
         t.crew = c == "called" ? 1 : c == "always" ? 2 : 3;
+    else if (v["ready"].is_number()) // 1.1.15's ready chance (dropped in 1.1.16): 0 never, 100 always, else called
+        t.crew = v["ready"].as_double() <= 0 ? 3 : v["ready"].as_double() >= 100 ? 2 : 1;
     std::string_view tm = v["times"].as_string("");
     if (tm == "default" || tm == "fast" || tm == "slow")
         t.times = std::string(tm);
@@ -549,9 +552,31 @@ float wrong_pc(uint32_t car, bool)
     return fer(car, cfg::kWrong) ? cfg::ferrari_chance(cfg::kWrong) : cfg::team(car).wrong;
 }
 int retire_pc(uint32_t car) { return int(cfg::team(car).retire + 0.5f); }
-// crew readiness when your stop isn't called: 1 not ready (ready only when called), 2 always ready, 3 never ready
-// (not even when called)
+// crew readiness: 1 ready when called, 2 always ready, 3 never ready. Your car: an uncalled stop (1) or every stop (3)
+// finds the crew in the garage. Ferrari Mode's crew are never ready for you (your car only).
 int crew_mode(uint32_t car) { return fer(car, cfg::kCrew) ? 3 : cfg::team(car).crew; }
+
+// 1.1.16: the AI's crew readiness (the AI always calls its stops), rolled once per stop: ready when called = 20 %
+// not ready, always ready = never late, never ready = late at every stop. A crew not ready play the game's 5 s stop-go
+// wait at the car first (the 5SP version of the stop, as for a 5 s penalty; nothing is taken off any total).
+constexpr float kAiNotReadyPc = 20.0f;
+// 0 not rolled this stop, 1 ready, 2 not ready
+std::atomic<uint8_t> g_ready_roll[kCars];
+bool ai_crew_late(uint32_t car)
+{
+    if (car >= kCars)
+        return false;
+    uint8_t r = g_ready_roll[car].load();
+    if (r == 0) {
+        int mode = cfg::team(car).crew;
+        float late_pc = mode == 3 ? 100.0f : mode == 2 ? 0.0f : kAiNotReadyPc;
+        uint8_t v = late_pc >= 100.0f ? 2 : late_pc <= 0.0f ? 1 : float(rnd() % 10000) / 100.0f < late_pc ? 2 : 1;
+        uint8_t exp = 0;
+        r = g_ready_roll[car].compare_exchange_strong(exp, v) ? v : exp;
+    }
+    return r == 2;
+}
+
 std::string stop_times_of(uint32_t car) { return cfg::team(car).times; }
 
 // Alerts for your own stop (1.0.10): the HUD alert box isn't seen while your car is in the pit lane (2026-11-24: CREW
@@ -924,7 +949,9 @@ enum { td_none, td_waiting, td_handed, td_fallback };
 std::atomic<int> g_td[kCars];
 double g_td_t[kCars];
 std::atomic<uint32_t> g_td_seen[kCars];
-constexpr double kTdBroken = 6.0, kTdPush = 5.0;
+// 1.1.15: kTdPush 5 -> 18 s: Terminal Damage 0.77 waits up to 15 s for its crew to push a car in its box before it
+// retires the car there itself, so its own retirement comes before ours
+constexpr double kTdBroken = 6.0, kTdPush = 18.0;
 
 void (*orig_set_status)(void *, uint8_t, uint32_t) = nullptr;
 
@@ -939,14 +966,18 @@ const swofty::detail::mixin reg_status{"Game_Pitlane_SetVehicleStatus", SWOFTY_M
 
 namespace loose { void game_tick(); bool tear_off(uint32_t car, int corner); }
 
-constexpr bool kTdHandOff = false; // the Terminal Damage garage push hand-off (0.2.15), see retire()
+constexpr bool kTdHandOff = false; // the Terminal Damage garage push hand-off (0.2.15), see retire(); off again in 1.1.17
 
 void retire(uint32_t car, Stop &st, const char *when)
 {
     // your car with Terminal Damage running: its crew push the car into the garage. Off since 0.2.16: on the
     // 2026-11-16 game build Terminal Damage 0.76.4's pit state and setController hooks find nothing, so the push never
     // starts (0.2.15 test: the torn-off wheel flailed on its tethers, then the game's retirement teleported the car).
-    // Turn back on once Terminal Damage is updated for that build.
+    // 1.1.15: back on. Terminal Damage 0.77.1 (2026-12-18) finds its pit state, setController and garage crew hooks on
+    // this build again (loader.log 2026-12-19) and loads the garage crew scenes in races. Your car only: Terminal
+    // Damage's API and push are the player's. 1.1.17: off again. The 1.1.16 test (loader.log 2026-12-19) had no push:
+    // Terminal Damage retired the car in its box, and the torn-off wheel gave odd physics. The game's own retirement
+    // (below) worked fine, so it is used for your car again.
     if (kTdHandOff && st.player && td_state() == TD_RUNNING && g_pit_system.load() && orig_set_status) {
         int corner = stuck_corner(car);
         iplink::retiring(car, ip_link::retire_stuck_nut);
@@ -1758,9 +1789,16 @@ uintptr_t entry_of(uint32_t car)
     return 0;
 }
 
-// The car's total in seconds, or -1 when it can't be read or doesn't match the launcher's live value.
+// The car's total in seconds, or -1 when it can't be read or doesn't match the launcher's live value. 1.1.15: the
+// launcher's sessions::time_penalty first (launcher 1.12.10+, the same entry field, kept up to date by Swofty); our
+// own read of the entry is the fallback for an older launcher.
 double total(uint32_t car, uintptr_t *entry = nullptr, bool check = true)
 {
+    if (auto t = swofty::sessions::time_penalty(swofty::cars::live::Car(car)); t && std::isfinite(*t) && *t >= 0.0) {
+        if (entry)
+            *entry = 1; // the launcher's: set_total writes through it too
+        return *t;
+    }
     uintptr_t p = entry_of(car);
     uint64_t a = 0, b = 0;
     if (!p || !swofty::mem::read(p + 0x38, a) || !swofty::mem::read(p + 0x40, b))
@@ -1778,8 +1816,12 @@ double total(uint32_t car, uintptr_t *entry = nullptr, bool check = true)
     return d;
 }
 
-bool set_total(uintptr_t p, double d)
+// 1.1.15: through the launcher's sessions::set_time_penalty when total() read it there (p == 1), else our own write.
+// Either way only the total: the penalty log records the results add up are cut by take_log below.
+bool set_total(uint32_t car, uintptr_t p, double d)
 {
+    if (p == 1)
+        return swofty::sessions::set_time_penalty(swofty::cars::live::Car(car), d) == swofty::sessions::Result::ok;
     uint64_t a = 0, bits;
     std::memcpy(&bits, &d, sizeof bits);
     if (!swofty::mem::read(p + 0x38, a) || !swofty::mem::readable(p + 0x40, 8))
@@ -1917,6 +1959,34 @@ bool begin(int car, std::string &n, void *&a2, bool hold_can)
     return true;
 }
 
+// 1.1.16: an AI car whose crew aren't ready (ai_crew_late): its StartJob is swapped for the 5SP version, the game's
+// 5 s stop-go wait, as for a 5 s penalty. Nothing is served or taken off. Races only, never your car.
+bool ai_wait(int car, std::string &n, void *&a2)
+{
+    if (car < 0 || uint32_t(car) >= kCars || !call::race_session())
+        return false;
+    auto me = swofty::live::player();
+    if (!me || me->vehicle == uint32_t(car))
+        return false;
+    std::string lower = n;
+    for (char &c : lower)
+        c = char(std::tolower(static_cast<unsigned char>(c)));
+    if (lower.rfind("f1startjob", 0) != 0 || (lower.size() > 2 && lower.compare(lower.size() - 2, 2, "sp") == 0))
+        return false;
+    std::string raw;
+    if (!swofty::mem::c_string(reinterpret_cast<uintptr_t>(a2), raw, 160) || raw != n)
+        return false; // only a name passed directly can be swapped
+    if (!ai_crew_late(uint32_t(car)))
+        return false;
+    g_name[car] = n + "5SP";
+    a2 = const_cast<char *>(g_name[car].c_str());
+    swofty::log("[immersive-pitstops] car %d: the crew weren't ready (%s): a 5 s wait at the car first (%s)", car,
+                cfg::team(uint32_t(car)).crew == 3 ? "never ready" : "ready when called, 20 % not ready",
+                g_name[car].c_str());
+    n = g_name[car];
+    return true;
+}
+
 // The crew finished: take the served seconds off the car's total.
 void finish(uint32_t car)
 {
@@ -1931,7 +2001,7 @@ void finish(uint32_t car)
         return;
     }
     double left = std::max(0.0, d - double(s));
-    bool ok = set_total(p, left);
+    bool ok = set_total(car, p, left);
     double before = log_seconds(car), taken = ok ? take_log(car, s) : 0;
     swofty::log("[immersive-pitstops] car %u: %.0f s penalty served; total %.1f -> %.1f s%s; penalty log %.0f -> %.0f s",
                 car, s, d, left, ok ? "" : " (write failed)", before, before - taken);
@@ -2076,7 +2146,9 @@ uint64_t play_seq(void *inst, void *a2, void *a3, void *a4)
         bool hold_can = car >= 0 && hold_ok();
         // 1.1.12: a time penalty to serve: the penalty version of this stop, and no stuck wheel nut on it
         bool pen = penalty::begin(car, n, a2, hold_can);
-        if (pen)
+        // 1.1.16: an AI crew not ready: the 5 s stop-go wait at the car first (no stuck wheel nut on this stop)
+        bool late = !pen && penalty::ai_wait(car, n, a2);
+        if (pen || late)
             stuck_pc = 0;
         if (car >= 0 && stuck_pc > 0 && !hold_can) {
             static std::atomic<bool> s_told{false};
@@ -2206,7 +2278,8 @@ uint64_t play_seq(void *inst, void *a2, void *a3, void *a4)
                 crew::g_inst_of[car].store(uintptr_t(inst));
             }
             crew::g_extra[car].store(std::fmax(crew::g_extra[car].load(), freeze + 2.6f * (1.0f / rate - 1.0f) +
-                                                                              (pen ? penalty::g_served[car].load() : 0.0f)));
+                                                                              (pen ? penalty::g_served[car].load() : 0.0f) +
+                                                                              (late ? 5.0f : 0.0f)));
             if (bool(pit_log) || freeze > 0)
                 swofty::log("[immersive-pitstops] car %d's crew start (%s): speed x%.2f%s", car, n.c_str(), rate,
                             freeze > 0 ? ", held still first (not called)" : "");
@@ -2853,7 +2926,7 @@ const ip_link::State g_link_state{sizeof(ip_link::State), &link_car, &link_ferra
 SWOFTY_ON_LOAD
 {
     nexus_card::init(); // the alert card's paint and fonts (nexus_card.hpp)
-    swofty::log("[immersive-pitstops] loaded 1.1.14: pit box hold %s, at most %d s; the chances are on the Immersive Pitstops "
+    swofty::log("[immersive-pitstops] loaded 1.1.17: pit box hold %s, at most %d s; the chances are on the Immersive Pitstops "
                 "page; log %s", bool(hold_box) ? "on" : "off", int(max_hold), bool(pit_log) ? "on" : "off");
     find_status_request();
     hold::find();
@@ -2881,6 +2954,8 @@ SWOFTY_ON_LOAD
             }
             if (e.status == 3)
                 crew::g_box3_at[e.car].store(GetTickCount64());
+            if (e.status < 2)
+                g_ready_roll[e.car].store(0); // 1.1.15: the next stop rolls its crew readiness again
             if (e.status == 2) {
                 penalty::clear(e.car); // 1.1.12: a new stop
                 crew::g_extra[e.car].store(0.0f);
@@ -2986,6 +3061,7 @@ SWOFTY_ON_LOAD
             g_wants_retire[i].store(false);
             g_retire_now[i].store(false);
             penalty::clear(i); // 1.1.12
+            g_ready_roll[i].store(0); // 1.1.15
             g_td[i].store(td_none);
             g_td_seen[i].store(0);
             iplink::reset(i);

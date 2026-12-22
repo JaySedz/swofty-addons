@@ -1,6 +1,6 @@
 # Immersive Performance
 
-By Sedz. A Swofty addon for F1 25 (Steam, Swofty Launcher 1.10.41 or later). Version 1.0.32.
+By Sedz. A Swofty addon for F1 25 (Steam, Swofty Launcher 1.10.41 or later). Version 1.0.34.
 
 In the stock game the backmarkers stay backmarkers for your whole career and the top teams stay on top. With Immersive Performance every career season is different, and the order changes during a season too.
 
@@ -44,7 +44,7 @@ The curves move each team's own R&D upgrades, so the game's R&D screens, the tea
 
 - **At a season's first visit to Team HQ** every team's R&D is set to its starting pace: each department (aero, chassis, powertrain, durability) gets a share of its upgrade tree, from 5 % for a team at the bottom of its curve to 70 % at the top. Upgrades a team has beyond that are taken back.
 - **At every later visit** each team is moved towards where its curve is at the current round: a developing team gets new upgrades, and a team that has peaked stops gaining while the others catch up. The game's own AI R&D still runs; a team more than two upgrades past its curve has the newest ones taken back.
-- **Your own team is left to you by default**, in Driver Career and My Team: the addon doesn't give your team upgrades or take them away, with three exceptions: a regulation change resets your parts the same as everyone else's, a faulty part is taken back after its race weekend (see Faulty upgrades), and with **Automatic R&D** on your team follows its own curve (below). Your AI team-mate keeps the stock grip.
+- **Your own team is left to you by default**, in Driver Career and My Team: the addon doesn't take your team's upgrades away or steer its R&D, with these exceptions: **once a season** (at the season's first Team HQ visit, or the first visit after you install or update the addon) your team is given its curve's share of each tree like the AI teams, so a top team like Ferrari starts level with the other top teams instead of as a backmarker (upgrades are only added, never taken back, and Resource Points aren't spent); a regulation change resets your parts the same as everyone else's, a faulty part is taken back after its race weekend (see Faulty upgrades), and with **Automatic R&D** on your team follows its own curve (below). Your AI team-mate keeps the stock grip.
 - **Automatic R&D** (off by default) puts your team on a development curve too: it rolls one like the AI teams (your My Team team as an independent), and your upgrades are added and taken away for you at each Team HQ visit, with no Resource Points spent. In My Team both of your cars get the same share. Your AI team-mate's grip then follows the curve too. Turning it on mid-season moves your team straight to its curve, which can take upgrades away.
 - **Engine upgrades shared with an engine supplier's other teams** are left alone, so one team's roll doesn't change its customers.
 - **Wild: the stock cars are evened out.** The game's cars aren't equal before any upgrades (Mercedes' is the strongest). In Wild, after each race weekend the addon compares every team's fastest AI lap in each session with the R&D level it gave that team, and learns a correction: a team faster than its level says gets fewer upgrades, a slower one more. The corrections are kept in `calibration.json` in the addon's storage folder for every career. Realistic leaves the stock cars as they are.
@@ -106,6 +106,8 @@ With **Real World Regulations** on (the default), a career follows the real F1 c
 
 A popup lists the new rules at the start of 2027, 2028, 2030, 2033 and 2035. The 2030 electrical figures are the FIA's confirmed ones (about 100 kW, plus 100 kW in overtake mode); the V8's own power isn't published yet, so its 550 kW is an estimate. From 2030 the battery is a short overtake boost, like the old KERS, rather than something to manage all lap: normal driving uses no electrical power at all (the engine does the work), Boost (the button, and the AI when it attacks or defends) deploys the full power, Overtake Mode (within a second of the car ahead at the detection point) keeps that power going to a higher speed and adds 0.5 MJ to deploy, harvest and store for the next lap, as in the real 2026 rule, qualifying laps deploy half of it, harvesting is cut to match, the battery shrinks from 4 MJ to about 1.5 MJ (1.2 MJ from 2035), about 7 seconds of Boost, and the energy you can deploy and harvest is limited to about 3 MJ a lap (2.5 MJ from 2035), roughly 15 seconds of Boost. So you get a few Boost bursts a lap, with the battery recharging under braking in between, enough to fight back against the AI on the straights. The extra engine power doesn't cost extra fuel or heat: the game burns fuel in proportion to engine power, so the addon scales the fuel burn back by the same factor (a race needs the same fuel load as in a stock 2026 car) and balances the engine's heat so temperatures stay about where they are in a stock 2026 car. The battery size and lap limit are the addon's estimates, not published FIA figures. The battery size and Overtake Mode have no launcher settings yet, so the addon reads and writes them itself, only on the game builds it knows (Steam and EA app 1.0.141 and 1.0.145) and with every value checked first. After a game update it leaves both at the game's values and says so in the log, while the power, harvest and lap limits (launcher settings) still apply. None of this is stored in your save. **After 2030 everything is a projection**, not real rules: the trend of 2026-2030 carried on (more engine power, less battery reliance, the overtake boost kept), in two small steps. The 2033 and 2035 popups say so.
 
+The rules go by the calendar year, not by how many seasons you have played. If another addon starts a 2026 career in a later season (for example straight in 2027), the career's own season dates give the year, so 2027 is raced with the 2027 rules. That first season has no R&D reset, since resets are decided the season before.
+
 The regulation resets follow the real timeline too (with Sometimes or Every season):
 
 - 2027 always brings an aerodynamics change, sometimes with other departments.
@@ -133,14 +135,14 @@ The 2025 cars keep their own rules; only the regulation-reset timeline applies t
 
 Every line in `swofty/loader.log` starts with `[immersive-performance]`:
 
-1. `loaded 1.0.28` and `Team HQ event on; career R&D library found`.
+1. `loaded 1.0.34` and `Team HQ event on; career R&D library found`.
 2. `career ... loaded`, then at Team HQ `N team rows read from the game database`.
 3. One line per team: `R&D williams: engine 0->12/31 aero 0->9/24 ... | +40 -0, 0 refused`. The numbers are upgrades before -> target / in the tree. In My Team the AI teams' facilities unlock only part of each tree, so the share is of the unlocked part: `aero 3->6/8(of 25)` means 8 of the 25 upgrades are unlocked.
 4. `R&D set for the season's start: N upgrade(s) moved across 11 teams` and the season table with each team's pace now. From the second season, a team's start shows `(last year 0.95, roll 0.16)`.
 5. Wild only, at Team HQ after a weekend: `stock-car corrections from N session(s): mercedes -0.28 ...`. Each team's R&D line ends with its `stock correction`.
 6. `the game's regulation system: 1 component(s) found ... switched OFF (was on)` (or `already off`) shortly after a career loads, on the Steam version.
 7. `regulations for season N: a change to the aerodynamics and chassis` (or `no change`), `regulation change announced for next season: ... (popup ok)` and `R&D marker: on the ... (full reset)` at the halfway visit, and `new regulations for season N: ... on every team, N upgrade(s) taken back` at the next season's start (each department marked `(full reset)` or `(partial reset)`). `regulation changes: the addon's, sometimes (rumour weekend 99 ...)` (98 = every season) shows the game's own changes are off; with Off it says `the game's own (setting Off)`.
-7. `R&D <your team> (yours): left to you` at each Team HQ visit.
+7. `R&D ferrari (yours): engine 2->7/17 ... (this season's start share, added once; ...)` at the season's first visit, then `R&D <your team> (yours): left to you` at each later visit.
 8. `last refusal:` says why the game refused an upgrade.
 
 ## Limits

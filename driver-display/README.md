@@ -9,7 +9,7 @@ calls to Windows' `sendto`. **It passes the game's own packets through unchanged
 sends and receives nothing of its own, so SimHub and other telemetry apps keep receiving everything. The source
 is linked in the addon's repository field. See "Reading the game's UDP packets" below.
 
-**Status: 2.3.15.** Tested on the Steam copy of the game. The EA app copy gets live
+**Status: 2.3.19.** Tested on the Steam copy of the game. The EA app copy gets live
 race data from launcher 1.10.40 and the telemetry feed from 1.10.41, the data the dash was missing there, and the
 one game function the dash hooks (the wheel LEDs) is bound on the EA build too; it hasn't been tested on EA yet
 (reports welcome: the log's "[driver-display] udp tap" and "rev lights" lines say what it found). Turn off Wheel Dash (`ross.wheel-dash`) and Wheel OSD (`ashton.wheel-osd`) while using it:
@@ -61,6 +61,17 @@ is on the page.
   screen's shared alert and pop-up texts twice: the Red Bull 2026 starter showed 74 and builds 59).
   **2.3.15:** the Dash Editor reads its page from `bin/dash-editor.html` (built-in copy as fallback), so later editor and
   starter changes ship without new executables. Only `dd-editor.exe` and `dd-editor` changed; the DLL and helpers are 2.3.14's.
+  **2.3.16:** the dash stops writing to the wheel screen from the end of a session until the next one starts, as the game
+  takes the session's screens down (crash reports with 2.3.15 failed there). Only `driver_display.dll` changed.
+  **2.3.17:** the car page no longer flickers or keeps old damage after a flashback without the game's UDP telemetry
+  (since 2.3.12 a stale damage value could count as fresh); part damage, its alerts, the pit page's wing damage and the
+  engine colour only use the game's own packets. The throttle / brake box no longer blinks empty when you come off a
+  pedal, and needs 5 % to switch on and under 2 % to switch off. Only `driver_display.dll` changed.
+  **2.3.18:** a battery bar's "Show %" option now draws the battery % on the wheel too. Before, only the Dash Editor showed it,
+  and the built screen had no %. The % is white, in the middle of the bar. A page where you already placed your own
+  Battery % on the bar keeps just yours. Only the editor page changed: no program in the addon is new.
+  **2.3.19:** the option now reads "Show battery % (white, in the middle of the bar)". It said the % turned dark from 60 %,
+  which the built screen doesn't do. Only the editor page changed.
 - **Settings**: page button, delta reference, shift lights, side lights, tyre wear colours, Ferrari wheel screen fix,
   debug log, and (2.3.1) Popups: a switch for every pop-up and alert (start lights, flags, safety car, pit limiter,
   penalties, warnings, setting changes, final lap, chequered flag, DNF, pit stop problems, Spool Up's turbo screens

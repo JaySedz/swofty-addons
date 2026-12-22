@@ -1,0 +1,40 @@
+{
+  "schema_version": 1,
+  "id": "sedz.podium-team-member",
+  "name": "Podium Team Member (test)",
+  "version": "0.1.0",
+  "author": "Sedz",
+  "description": "A different team member collects the constructors' trophy at each podium, in the winning team's kit, instead of the same person every time.",
+  "license": "Sedz Addon License 1.0 (all rights reserved)",
+  "icon": "icon.png",
+  "repository": "https://github.com/JaySedz/swofty-addons/tree/main/podium-team-member",
+  "category": "career",
+  "kind": [
+    "erp",
+    "native"
+  ],
+  "compat": {
+    "game": "f1_25",
+    "launcher": ">=1.10.41",
+    "platforms": [
+      "steam",
+      "ea"
+    ]
+  },
+  "requires": [
+    {
+      "id": "swofty.core",
+      "version": ">=0.1.0"
+    }
+  ],
+  "operations": {
+    "erp": [
+      "erp/ops.json"
+    ],
+    "native": [
+      {
+        "dll": "native/podium_team_member.dll"
+      }
+    ]
+  }
+}

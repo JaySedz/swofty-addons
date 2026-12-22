@@ -14,15 +14,23 @@ and gives each one to its track. Every other track, Monaco included, keeps the g
 | Bahrain | Bahrain International Circuit (`bahrain`, `bahrain24`, `bahrain_pad`) |
 | Saudi Arabia | Jeddah (`jeddah`) |
 | Miami | Miami International Autodrome (`miami`, `miami24`) |
+| Emilia Romagna | Imola (`imola`, `imola24`) |
 | Canada | Montreal (`montreal`) |
 | Madrid | Madring (`madrid`) |
 | Spain | Barcelona-Catalunya (`catalunya`) |
 | Britain | Silverstone (`silverstone`, `silverstone_reverse`, `silverstone_int`) |
 | Austria | Red Bull Ring (`austria`, `austria_reverse`) |
+| Belgium | Spa-Francorchamps (`spa_francorchamps`) |
 | Hungary | Hungaroring (`hungaroring`) |
 | Netherlands | Zandvoort (`zandvoort`, `zandvoort_reverse`) |
 | Italy | Monza (`monza`) |
 | Azerbaijan | Baku (`baku`) |
+| Russia | Sochi Autodrom (`sochi`, with the Sochi Autodrom track mod) |
+| Germany | Hockenheim (`hockenheim`, with the Hockenheim track mod) |
+| Eifel | Nurburgring (`nurburgring`, with the Nurburgring track mod) |
+| Bathurst | Mount Panorama (`bathrst`, with the Mount Panorama, Bathurst track mod) |
+| Portugal | Portimao (`portimao` and `portimao26`, with either Portimao track mod) |
+| Turkey | Istanbul Park (`istanbul_park`, with the Istanbul Park track mod) |
 | Singapore | Marina Bay (`singapore`) |
 | United States | Circuit of the Americas (`texas`) |
 | Mexico City | Autodromo Hermanos Rodriguez (`mexico`) |
@@ -235,6 +243,10 @@ By default all four are the same model with the same textures.
   material leaves it out (the Las Vegas LEDs, whose glow material has no reflection settings).
 - **Constructors' trophy:** it is the winner's by default. `"constructor": "2nd"` (or `"3rd"`) gives it that place's
   trophy instead, for a Grand Prix with one gold trophy (Britain: the gold RAC trophy is the winner's alone).
+  `"constructor": "podium"` gives it the `second_source` trophy with that model's maps without a `_2nd`/`_3rd`
+  suffix (Belgium: a gold podium trophy for the constructor, silver and bronze ones for 2nd and 3rd).
+- **Podium trophy size:** a `second_source` trophy is scaled as the winner's, unless `"second_height"` gives its
+  own height in metres (Belgium: a 0.42 m winner's trophy, 0.347 m podium trophies).
 
 ## Limits
 

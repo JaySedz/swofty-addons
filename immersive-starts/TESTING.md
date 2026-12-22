@@ -1,5 +1,14 @@
 # Testing Immersive Starts 1.0.0
 
+## 1.0.8
+
+Pit Lane Starts (rmdesigns.pit-lane-start). With **All AI cars stall** on and an AI pit lane starter (Grand Prix:
+AI Driver From the Pit Lane): when the start lights begin the log should say `car N: sent to pit status 9 before the
+start by another add-on: a pit lane start, left out of Immersive Starts (its start hold dropped)`, that car must not
+stall in the queue, and Pit Lane Starts' queue and green light work as before. Then **Your car doesn't start** +
+**Grand Prix: Your Car** = Pit Lane Start, formation lap on, box when told: as the start lights begin, `Problem Fixed`
+/ `The car will start from the pit lane.` shows and Pit Lane Starts takes your car to the queue; no retirement.
+
 ## 1.0.6
 
 One alert card for every overlay: a single HUD editor row ("Immersive Starts Alerts", hud/alerts.json, always composed) instead of a
