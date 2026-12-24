@@ -117,7 +117,8 @@ stay.
      for no hand pose (as the game's own Monaco trophy). Your trophy is scaled to that trophy's height unless you give `"height"` in
      metres.
    - `offset` (optional), `[right, front]` in metres, moves the trophy sideways in the hand, seen from its front. Every
-     grip closes on the model's centre line; Malaysia's twin towers use it so the winner holds one tower.
+     grip closes on the model's centre line; Malaysia's twin towers use it so the winner holds one tower. Monaco's podium
+     is the exception (see [Limits](#limits)): there the hand closes about 65 mm to the right of that line.
      `"offset_winner_only": true` leaves the other three trophies where they stand; it needs room for the model's
      vertices twice (Australia, Austria), unless the other three are a `second_source` trophy with
      `"constructor": "podium"` (Jerez).
@@ -166,7 +167,8 @@ At build, the launcher helper (`bin\immersive-trophies.exe`, source in `helper\`
    track addon you just turned on gets its trophy at the first Play;
 3. adds each paired trophy's resources to `cinematicspodium.erp` (its model and textures; game materials it reuses
    are copied from the game's archives), and Monaco's trophy to `cinematicspodiummonaco.erp` as well, the archive of
-   Monaco's podium;
+   Monaco's podium. The textures go in at 256 x 256; the larger sizes are loose files the game reads when it needs
+   them (see [Texture streaming](#texture-streaming));
 4. adds a scene and five winner's clips for each paired trophy, the clips copied from its grip trophy's, to the clean
    `podiums2019.scene` and sequences, and replaces them in all seven podium archives that carry the scene (and the two
    that carry the sequences), with TSMD size headers made from the edited files plus the stock headers' margin;
@@ -175,8 +177,8 @@ At build, the launcher helper (`bin\immersive-trophies.exe`, source in `helper\`
    modded track, from its addon's files (the base track a track package copies, and the data sets its own ops name),
    with `when` on its addon, so turning the track off drops them.
 
-Nothing is changed while no track is paired. The scene and sequences are edited from the launcher's clean copy of the
-game files at every Play.
+While no track is paired, no archive or database value is changed for the trophies. The scene and sequences are edited
+from the launcher's clean copy of the game files at every Play.
 
 ## Model format
 
@@ -226,6 +228,8 @@ python tools\trophy.py selftest
   [For track makers](#for-track-makers-ship-your-tracks-trophy)). `package.bat` builds this addon's own pack
   (`pack\`, from `trophies.json`) and the helper, and packs `dist\sedz.immersive-trophies.swoftyaddon`. It needs Rust
   (`winget install Rustlang.Rustup`) as well as Python.
+- **tools\stream_textures.py** moves a pack's larger textures out of the archive (see
+  [Texture streaming](#texture-streaming)).
 - **tools\newtype.py** names a trophy's model resources after its type; **tools\bxml.py** reads and writes the
   binary XML scene and sequences and their TSMD size headers (every stock scene and sequence in the podium archive
   round-trips byte for byte, headers included). The helper does the same edits in Rust (`helper\src\bxml.rs`), and
@@ -255,8 +259,8 @@ Each material slot (`usemtl` name) of an OBJ can use a game material or textures
 | `glow` | in the material | optional: makes the material light up in its colour map's colours (black stays dark), as LEDs or neon. A level, or `{"level", "colour": [r, g, b], "self_illumination"}`. The game's LED pit-lane clock uses level 100 with self-illumination 100, its garage screens 3000. Give the lit parts their own material and colour map, so the rest of the trophy stays unlit. A glowing material is a copy of the podium's lit flag screen (`core_podium_flag_1st_a_02`, shader `object_opaque`), because the trophy shader leaves the glow out. |
 
 Each custom material is a copy of the stock `trophy_closed_a` material (`trophy_closed_a_01_01`, shader
-`object_opaque_velocity`) with its three textures swapped for new ones. The textures go into the podium archive whole,
-every mip down to 4 x 4, as two-fragment textures like the podium's flags, so no loose `.mipmaps` file is written.
+`object_opaque_velocity`) with its three textures swapped for new ones. `build_pack.py` writes the textures whole,
+every mip down to 4 x 4, as two-fragment textures like the podium's flags, so a pack needs no loose `.mipmaps` file.
 New texture names keep the stock ones' length (`pt<hash>_<track>_<slot>...`), because the material stores each path
 with its length.
 
@@ -268,6 +272,21 @@ Blender doesn't keep the MTL's `# surface map:` line, so after a trip through Bl
 `trophies.json` names one.
 
 `python tools\texture.py` re-encodes the stock `trophy_closed_a` cup's three maps and checks the error (0.00, 0.02 and 0.01 levels).
+
+### Texture streaming
+
+The podium archive holds the trophies of every track, and the game loads all of it at each podium. With whole
+2048 x 2048 textures that was about 32 MB a trophy, 1.2 GB for this addon's 39. Since 1.0.42 its textures are streamed, as
+every stock trophy's are: the archive keeps 256 x 256 (19 MB in all) and names a `.mipmaps` file with the 512, 1024 and
+2048 sizes, which the game reads when it needs them. The textures themselves are the same, bit for bit.
+
+`tools\stream_textures.py <pack folder> <mipmaps folder>` does it to a built pack; `package.bat` runs it on the copy it
+ships. `erp\mipmaps.json` (`add-mipmaps`) puts the files in `environment_package\core_assets\objects\textures\trophy` for
+as long as the addon is on. The levels are LZ4 blocks like the game's, packed by `tools\lz4pack.rs` (Rust; a build tool,
+not shipped).
+
+A track maker's pack holds one trophy, so it can keep whole textures. To stream it as well, run the tool on the pack and
+add the same `add-mipmaps` op to the track addon.
 
 ### 2nd and 3rd place
 
@@ -308,12 +327,15 @@ By default all four are the same model with the same textures.
   | `trophy_open_a`, `trophy_open_b`, `trophy_open_e`, `trophy_modern_b`, `trophy_classic_a` | 3 | 21,845 |
   | `trophy_open_c`, `trophy_closed_b` | 4 | 16,383 |
 - Textures: power-of-two sizes up to 2048 (others are resized to the nearest). The game's own textures export at
-  256 x 256, the size kept inside the archives; their larger mips are in Oodle-packed `.2025.mipmaps` files this tool
-  can't read.
+  256 x 256, the size kept inside the archives; their larger mips are in `.2025.mipmaps` files, which `trophy.py export`
+  doesn't read.
 - The surface map's red and green channels are inferred (occlusion and gloss), not confirmed.
 - One LOD (the podium trophies have one).
 - Monaco's podium has an archive of its own (`cinematicspodiummonaco.erp`), so the trophy paired with `monaco` is
-  added to that one as well.
+  added to that one as well. It also has handover animations of its own, made for the game's Monaco trophy, without the
+  other podiums' hand poses: `grip` only sets a trophy's height there. The winner's left hand closes 0.18 to 0.25 m above
+  the bottom, about 65 mm to the right of the centre line (seen from the front), in all five handovers, and the second hand supports the
+  base from its left. This addon's Monaco trophy has its circuit reversed for that, like the game's own.
 - Build packs with the game closed: while it runs, the game folder holds the launcher's modded podium archives, and
   `build_pack.py` stops (`trophy.stock_check`).
 - A pack is built against the stock podium archive of one game build. A game update that changes the donor trophy's

@@ -16,6 +16,9 @@ copy /y README.md build\pkg\ >nul
 copy /y LICENSE build\pkg\ >nul
 copy /y icon.png build\pkg\ >nul
 xcopy /e /i /q /y pack build\pkg\pack >nul
+rem The shipped copy's textures are streamed: 256 x 256 in the podium archive, the larger sizes in mipmaps\ (erp\mipmaps.json).
+if not exist build\lz4pack.exe rustc -O tools\lz4pack.rs -o build\lz4pack.exe || exit /b 1
+python tools\stream_textures.py build\pkg\pack build\pkg\mipmaps || exit /b 1
 xcopy /e /i /q /y bin build\pkg\bin >nul
 rem The podium team member: made by tools\build_faces.py (erp\) and build_native.bat (the dll).
 xcopy /e /i /q /y erp build\pkg\erp >nul || exit /b 1

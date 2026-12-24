@@ -2,9 +2,9 @@
   "schema_version": 1,
   "id": "sedz.immersive-performance",
   "name": "Immersive Performance",
-  "version": "1.0.37",
+  "version": "1.0.41",
   "author": "Sedz",
-  "description": "Makes season performance less predictable: each team rolls a development curve at the start of the season, and the addon moves the AI teams' R&D upgrades to follow it. A team can win early races and then slow down later in the year. Your own team's R&D is left to you unless you turn on Automatic R&D, which moves your upgrades on a curve too. Faulty Upgrades (on by default) can make a newly built part slower for one race weekend, on your cars as well as the AI's. The addon runs its own regulation changes, with no part adapting: a partial reset takes back half of every team's upgrades in a department, yours included, and a full reset at the big milestones (2030 power unit, 2035 aero) takes them back to zero. For Driver Career and My Team.",
+  "description": "Makes season performance less predictable: each team rolls a development curve at the start of the season, and the addon moves the AI teams' R&D upgrades to follow it. A team can win early races and then slow down later in the year. Your own team's R&D is left to you unless you turn on Automatic R&D, which moves your upgrades on a curve too. Faulty Upgrades (on by default) can make a newly built part slower for one race weekend, on your cars as well as the AI's. Durability upgrades matter: a team with few of them wears out its engine parts faster, and late in the season every AI car runs over its parts allowance at least once and starts from the back, or from the pit lane with the Pit Lane Starts addon. The addon runs its own regulation changes, with no part adapting: a partial reset takes back half of every team's upgrades in a department, yours included, and a full reset at the big milestones (2030 power unit, 2035 aero) takes them back to zero. For Driver Career and My Team.",
   "license": "Sedz Addon License 1.0 (all rights reserved)",
   "icon": "icon.png",
   "repository": "https://github.com/JaySedz/swofty-addons/tree/main/immersive-performance",
@@ -129,6 +129,32 @@
         {
           "value": "hardcore",
           "label": "Hardcore"
+        }
+      ],
+      "default": "medium",
+      "binds": "native"
+    },
+    {
+      "id": "durability",
+      "type": "choice",
+      "label": "Durability",
+      "description": "Teams that neglect durability upgrades wear out their parts faster, for your team and AI. With no durability upgrades at all, parts wear 1.25x (Low), 1.5x (Medium) or 2x (High) as fast. With about two thirds of them built, wear is back to normal. Every AI car also goes over its parts allowance at least once late in the season, the weaker teams more often, and starts last, or from the pit lane with the Pit Lane Starts addon.",
+      "values": [
+        {
+          "value": "medium",
+          "label": "Medium"
+        },
+        {
+          "value": "low",
+          "label": "Low"
+        },
+        {
+          "value": "high",
+          "label": "High"
+        },
+        {
+          "value": "off",
+          "label": "Off"
         }
       ],
       "default": "medium",

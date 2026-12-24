@@ -319,8 +319,8 @@
       "donor": "trophy_closed_a",
       "grip": "trophy_open_e",
       "source": "models/monaco/Monaco.obj",
-      "height": 0.46,
-      "offset": [0.024, 0],
+      "height": 0.5,
+      "offset": [-0.036, 0],
       "offset_winner_only": true,
       "tracks": ["monaco"],
       "reflections": {"roughness": 0.5}

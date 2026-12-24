@@ -63,7 +63,11 @@ addon: the engine set only its track row, and the test shows whether that is eno
 
 - [ ] A Monaco podium loads and ends normally, and shows the gold circuit trophy on all four steps (silver and bronze
       for 2nd and 3rd), not the game's own trophy with the printed disc.
-- [ ] The winner's left hand closes around the lower part of the circuit, just above the base.
+- [ ] From the front, the circuit bends to the right above the base (reversed since 1.0.44, as on the game's own trophy), and
+      the crowned cypher in the ring still reads the right way round. The trophy is about as tall as the game's.
+- [ ] The winner's left hand closes around the circuit at its corner by the flags, in the handover, the lift and the hold.
+- [ ] The second hand, held low in some handovers, is under the left half of the base.
+- [ ] During the champagne spray the winner's trophy stands flat on the top step, facing the camera, clear of the driver.
 - [ ] Another track's podium in the same session still shows its own trophy.
 
 ## Road America
@@ -72,6 +76,15 @@ addon: the engine set only its track row, and the test shows whether that is eno
       RA from the front, on a walnut base (silver and bronze for 2nd and 3rd).
 - [ ] The winner's left hand closes around the gold body just above the base, without clipping through it.
 - [ ] From behind, the circuit stands out in black on the back of the body.
+
+## Texture streaming (1.0.42)
+
+Every trophy's large textures now load only when the game needs them, instead of all of them at each podium.
+
+- [ ] The build has a line `mipmaps: ... mip file(s) go in the game folder` (336 of them from this addon) and no error.
+- [ ] At a few podiums, including Las Vegas (LEDs) and Monaco (its own archive): the trophies are as sharp in close-ups as
+      before. A blurred trophy that never sharpens means the large sizes aren't loading.
+- [ ] Task Manager, the game's memory just before the podium and during it: it goes up by about 1 GB less than in 1.0.41.
 
 ## After the test
 

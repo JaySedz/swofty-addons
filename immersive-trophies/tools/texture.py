@@ -5,7 +5,7 @@
 #                     of every mip, largest first. The streamed ones have a third fragment naming a loose
 #                     .2025.mipmaps file with the larger mips; the podium archive also has two-fragment surfaces up to
 #                     1024 wide (flags, the team crew textures) that keep the whole chain inside, which is what this
-#                     writes, so no loose file is needed.
+#                     writes, so a pack needs no loose file; stream_textures.py turns them into streamed ones.
 #   <name>.tif        GfxSRVResource: a 24-byte head (5, format, 0, mips, 0, 0) and the image's name.
 # Formats (the game's own numbers, identified by decoding the trophy textures):
 #   54  BC1, colour (_d)                       52  BC1, surface map (_s)

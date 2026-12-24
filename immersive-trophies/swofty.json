@@ -2,7 +2,7 @@
   "schema_version": 1,
   "id": "sedz.immersive-trophies",
   "name": "Immersive Podiums",
-  "version": "1.0.41",
+  "version": "1.0.44",
   "author": "Sedz",
   "description": "Gives each Grand Prix its own podium trophy, based on real life versions and original designs. They replace the game's generic trophies automatically. A different team member collects the constructors' trophy each time, in the winning team's kit.",
   "license": "Sedz Addon License 1.0 (all rights reserved)",
@@ -32,7 +32,8 @@
       "assets/season_engineers.json"
     ],
     "erp": [
-      "erp/ops.json"
+      "erp/ops.json",
+      "erp/mipmaps.json"
     ],
     "native": [
       {

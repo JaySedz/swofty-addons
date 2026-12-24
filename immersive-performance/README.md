@@ -1,28 +1,24 @@
 # Immersive Performance
 
-By Sedz. A Swofty addon for F1 25 (Steam and EA app, Swofty Launcher 1.10.41 or later). Version 1.0.37. Tested on the Steam copy; not tested on the EA app copy yet.
+By Sedz. A Swofty addon for F1 25 (Steam and EA app, Swofty Launcher 1.10.41 or later). Version 1.0.41. Tested on the Steam copy; not tested on the EA app copy yet.
 
 In the stock game the backmarkers stay backmarkers for your whole career and the top teams stay on top. With Immersive Performance every career season is different, and the order changes during a season too.
 
 ## Season development
 
-At the start of each season every team rolls a **development curve**:
+At the start of each season every team rolls its form for the year:
 
 | Part | What it is | Range |
 |---|---|---|
 | Starting pace | how competitive the car is at round 1 | slowest to fastest |
-| Development | how much the team gains (or loses) over the season | a big step back to a big step forward |
-| Turning point | when in the season most of that development lands | from a quarter to three quarters of the way through |
+| Breakthroughs | several times a season one team finds a big step and goes to the front of its group, and the old leader drops back | about every four to five races: 4 to 6 in a full season, fewer on a short calendar |
 | Department strengths | small differences between engine, aero and chassis | "great engine, weak aero" |
-| Swings | three good or bad spells a season, one in each third, each lasting a few rounds | a short slump to a short purple patch |
 
-The swings stop one team rolling well and winning everything: even the fastest car has a spell where it drops back, and a slower team gets a spell where it can win.
+**Breakthroughs** change the order during the season. For example, McLaren can start the year far ahead, Red Bull can find something after a few races and win several in a row, and then a Ferrari breakthrough drops Red Bull to third. Each breakthrough goes to a team that isn't leading, a little more often to a strong team. How well a team's year goes is rolled as well: one team can break through two or three times in a season, and another can have a bad year with no breakthrough at all. The size of the lead is rolled too, so some spells are runaways and others are close fights. In Realistic the top four and the midfield each have their own breakthroughs; in Wild any team can come through to the front.
 
-So a team can start the year with the fastest car and be caught by a team that develops faster, or a slow starter can come good late in the season.
+A team that makes a breakthrough gets R&D upgrades at the next Team HQ visit, and a team that drops back loses some. If your own team is due to lead a spell while its R&D is yours (Automatic R&D off), nothing is added to it, and the next best team is the one to beat.
 
 The curves are saved with your career, so loading a save keeps the season you rolled. A new season rolls new curves, but a car's form carries over: the new starting pace is 60 % last season's final pace and 40 % the new roll (Wild: half and half). A top car fades over a season or two instead of overnight, and a team that ended the year strong starts the next one near the front.
-
-Values level off near the top and bottom instead of stopping at a hard limit, so two teams that both develop well stay apart instead of ending the year level.
 
 ### Resources
 
@@ -36,14 +32,14 @@ Money still matters. Every team can roll any curve, but the faster starts are ra
 
 **Your My Team team** has the resources of its facilities: the average Team HQ Phase of Engineering, Personnel and Corporate. Phase 1 rolls as an independent team, Phase 2 as a works team and Phase 3 as a factory team, so a team that grows all three facilities gets the better rolls (an average of 1.5 or more counts as Phase 2, 2.5 or more as Phase 3). It's read at every Team HQ visit and used when the next season's curve rolls.
 
-Factory teams also develop a little better on average. **Realistic** keeps the stock cars' own differences (Mercedes, Ferrari, Red Bull and McLaren have the strongest cars), leans harder on resources and moves each team's R&D within a narrower band (15 to 55 % of each department), so the order changes more than in the base game. **Realistic also keeps the top four together:** Mercedes, Red Bull, Ferrari and McLaren (and your My Team team once its facilities reach factory level) always have more R&D than every other team, so they stay the top four and swap places among themselves, while the rest fight over the midfield. Their starting paces are also rolled closer together, so none of them starts a season far clear. **Wild** evens out the stock cars and uses a wider band (5 to 70 %), so any team can have the fastest car whatever its money: in a simulation of 20,000 seasons the best car was a factory team's 56 % of the time, a works team's 33 % and an independent's 11 %.
+**Realistic** keeps the stock cars' own differences (Mercedes, Ferrari, Red Bull and McLaren have the strongest cars), leans harder on resources and moves each team's R&D within a narrower band (15 to 67 % of each department), so the order changes more than in the base game. **Realistic also keeps the top four together:** Mercedes, Red Bull, Ferrari and McLaren (and your My Team team once its facilities reach factory level) always have more R&D than every other team, so they stay the top four and swap places among themselves, while the rest fight over the midfield. The gaps between them are big enough to matter: in a simulation the leading car had about 2 more aero upgrades than the second and about 4 more than the fourth. **Wild** evens out the stock cars and uses a wider band (5 to 70 %), so any team can have the fastest car whatever its money.
 
 ### What changes: the team's real R&D
 
 The curves move each team's own R&D upgrades, so the game's R&D screens, the team performance in the menus and the cars on track all show the same order:
 
-- **At a season's first visit to Team HQ** every team's R&D is set to its starting pace: each department (aero, chassis, powertrain, durability) gets a share of its upgrade tree, from 5 % for a team at the bottom of its curve to 70 % at the top. Upgrades a team has beyond that are taken back.
-- **At every later visit** each team is moved towards where its curve is at the current round: a developing team gets new upgrades, and a team that has peaked stops gaining while the others catch up. The game's own AI R&D still runs; a team more than two upgrades past its curve has the newest ones taken back.
+- **At a season's first visit to Team HQ** every team's R&D is set to its starting pace: each department (aero, chassis, powertrain, durability) gets a share of its upgrade tree, in Realistic from 15 % for the slowest team to 67 % for the fastest, in Wild from 5 to 70 %. Upgrades a team has beyond that are taken back.
+- **At every later visit** each team is moved towards where its curve is at the current round: a team that makes a breakthrough gets new upgrades, and one that drops back loses its newest ones. The game's own AI R&D still runs; a team more than one upgrade past its level has the newest ones taken back.
 - **Your own team is left to you by default**, in Driver Career and My Team: the addon doesn't take your team's upgrades away or steer its R&D, with these exceptions: **once a season** (at the season's first Team HQ visit, or the first visit after you install or update the addon) your team is given its curve's share of each tree like the AI teams, so a top team like Ferrari starts level with the other top teams instead of as a backmarker (upgrades are only added, never taken back, and Resource Points aren't spent); a regulation change resets your parts the same as everyone else's, a faulty part is taken back after its race weekend (see Faulty upgrades), and with **Automatic R&D** on your team follows its own curve (below). Your AI team-mate keeps the stock grip.
 - **Automatic R&D** (off by default) puts your team on a development curve too: it rolls one like the AI teams (your My Team team as an independent), and your upgrades are added and taken away for you at each Team HQ visit, with no Resource Points spent. In My Team both of your cars get the same share. Your AI team-mate's grip then follows the curve too. Turning it on mid-season moves your team straight to its curve, which can take upgrades away.
 - **Engine upgrades shared with an engine supplier's other teams** are left alone, so one team's roll doesn't change its customers.
@@ -61,7 +57,7 @@ With **Sometimes** or **Every season**, Immersive Performance runs the regulatio
 - At a season's first Team HQ visit the addon decides next season's change: with **Sometimes**, about every other season, covering 1 to 3 departments (power unit, aerodynamics, chassis, durability).
 - Each department in a change gets either a **full reset** (every upgrade back to zero) or a **partial reset** (half of each team's upgrades in that department taken back, the newest first, so the earlier ones and their order in the tree stay). Full resets are kept for the big milestones; the rest are partial.
 - From the season's halfway Team HQ visit, a popup announces which departments the change covers and whether each is a full or partial reset, and in the R&D menu those departments' names end in **FULL RESET** or **PARTIAL RESET** and their descriptions say what happens next season, until the season ends.
-- From the announcement the AI teams stop developing those departments: each team keeps what it has there until the reset, so nobody pours R&D into parts that are about to be lost.
+- From the announcement the AI teams stop developing those departments: the grid as a whole gains nothing more there until the reset. Breakthroughs still move upgrades between the teams, so the order keeps changing to the end of the season.
 - At the start of the next season (a few seconds after it begins, or at the first Team HQ visit if that comes first; in a career you have just started or loaded, never before you reach Team HQ), every team's upgrades in those departments are taken back (all of them, or half in a partial reset), yours included, and a popup says so.
 - The AI teams then rebuild those departments along their curves (from zero, or from half after a partial reset), reaching their curve's level three quarters of the way through the season. You rebuild yours with your own R&D.
 
@@ -90,6 +86,37 @@ What a faulty part costs depends on its stat and size (minor, major, ultimate) a
 | Weight reduction or distribution | 3 / 5 / 8 kg extra weight |
 
 Brakes, tyre wear and durability parts are never faulty (there is no live car value for them to act on).
+
+## Durability
+
+In the stock game you can ignore the durability department. With **Durability** on, a team that neglects it wears out its parts faster, your team and the AI teams alike:
+
+| Durability upgrades built (Driver Career, of 18) | Low | Medium | High |
+|---|---|---|---|
+| 0 | 1.25x | 1.5x | 2x |
+| 3 | 1.2x | 1.4x | 1.75x |
+| 6 | 1.1x | 1.25x | 1.5x |
+| 9 | 1.05x | 1.1x | 1.25x |
+| 12 or more | 1x | 1x | 1x |
+
+- The rate multiplies the game's own wear, which each durability upgrade already lowers, so the real gap between a neglected and a developed car is bigger than the table shows.
+- Only your team's own upgrades count, not the ones shared with an engine supplier. In My Team each of your cars counts its own upgrades, measured against the part of the tree your facilities unlock (but at least half the tree).
+- **Sessions you drive:** the engine, turbo, MGU-H, MGU-K, energy store and control electronics wear faster. The launcher has no setting for gearbox wear on track, so the gearbox keeps the game's rate there.
+- **Simulated races:** when a race is simulated, or the rest of one, the extra wear is added for every simulated lap, for your car and the AI cars, the gearbox included. It is the game's own wear per lap times the rate above 1: at 1.5x, each simulated lap adds half a lap of wear. The addon adds only this penalty, so a team at 1x gets nothing extra. The parts' lap counts go up by the added laps too.
+- **Simulated practice and qualifying** get the extra wear only if the game wears your car's parts as they end; otherwise their few laps are skipped.
+- **Failures follow the wear.** The game picks which cars break down by how worn their parts are, so a neglected team is picked more often. The number of failures in a race is still the game's own. Worn parts also lose power, and replacing them beyond the season's allowance brings grid penalties.
+- **With Terminal Damage's Realistic failures** that addon decides who breaks down, from its own rates and its own durability bonus. Immersive Performance then changes the wear only.
+- The counts are read at every Team HQ visit.
+
+### Starts from the back for new parts
+
+Late in a real season teams run out of their allowed engine parts, fit new ones anyway and start last. With **Durability** on, the AI teams do the same:
+
+- Each AI car does it **at least once a season**, from about the middle of the season on. The best developed teams do it once, the weaker ones up to three times. In a 24-race season that is about 30 starts from the back across the grid, plus the game's ordinary 5 and 10 place drops. In a season of under 12 rounds only some cars do.
+- The addon plans the rounds when the season's standings are in, and keeps them in the career's data. After the race before, and once a few races earlier, it wears the car's parts out, so the game fits new ones the next weekend.
+- When the game then gives that car its 10-place penalty for the new parts, the addon turns it into 22 places, the game's own drop for a power unit changed after qualifying. If the game hasn't given a penalty by qualifying, the addon files that drop itself, with the game's own penalty function (it looks up the driver's record for it, and files nothing if the record doesn't look exactly as expected).
+- **Your own car is never touched**: its penalties come only from your parts and your choices.
+- **From the pit lane:** with RM Designs' **Pit Lane Starts** 1.1 installed, those cars start from the pit lane in the races you drive. Without it, or with a version this addon doesn't know, they start from the back of the grid.
 
 ## Real World Regulations
 
@@ -127,6 +154,7 @@ The 2025 cars keep their own rules; only the regulation-reset timeline applies t
 | Regulation changes | Sometimes | Sometimes (about every other season), Every season, or Off (base game: the game's own regulation changes and part adapting). A change applies at the next launch (the profile rebuilds) |
 | Faulty upgrades | Realistic | Rare (5 %), Realistic (10 %), Often (20 %) or Off, a base chance raised or lowered by team performance and facility upgrades: built parts that turn out to make the car slower (see above) |
 | Downgrade cost | Medium | Low (2.5x), Medium (4x), High (10x) or Hardcore (20x) the base losses: how much a faulty part costs (see above) |
+| Durability | Medium | Off, Low, Medium or High: how much faster parts wear on a team with few durability upgrades, and the AI's late-season starts from the back (see above). Off turns both off |
 | Real World Regulations | On | the real 2027, 2028 and 2030 car rules and reset timeline, then the projected 2033 and 2035 steps (see above) |
 | Automatic R&D | Off | your team's R&D follows a development curve like the AI teams (see above) |
 | Detailed logging | On | the season's pace order and each car's changes |
@@ -135,16 +163,19 @@ The 2025 cars keep their own rules; only the regulation-reset timeline applies t
 
 Every line in `swofty/loader.log` starts with `[immersive-performance]`:
 
-1. `loaded 1.0.37` and `Team HQ event on; career R&D library found`.
+1. `loaded 1.0.41` and `Team HQ event on; career R&D library found`.
 2. `career ... loaded`, then at Team HQ `N team rows read from the game database`.
 3. One line per team: `R&D williams: engine 0->12/31 aero 0->9/24 ... | +40 -0, 0 refused`. The numbers are upgrades before -> target / in the tree. In My Team the AI teams' facilities unlock only part of each tree, so the share is of the unlocked part: `aero 3->6/8(of 25)` means 8 of the 25 upgrades are unlocked.
-4. `R&D set for the season's start: N upgrade(s) moved across 11 teams` and the season table with each team's pace now. From the second season, a team's start shows `(last year 0.95, roll 0.16)`.
+4. `R&D set for the season's start: N upgrade(s) moved across 11 teams` and the season table with each team's pace now and its level in each phase of the season. `breakthroughs (top four): mclaren from round 1, redbull from round 6, ...` lists who is due to lead and when (a spoiler if you read it early). From the second season, a team's start shows `(last year 0.95, roll 0.16)`.
 5. Wild only, at Team HQ after a weekend: `stock-car corrections from N session(s): mercedes -0.28 ...`. Each team's R&D line ends with its `stock correction`.
 6. `the game's regulation system: 1 component(s) found ... switched OFF (was on)` (or `already off`) shortly after a career loads, on the Steam version.
 7. `regulations for season N: a change to the aerodynamics and chassis` (or `no change`), `regulation change announced for next season: ... (popup ok)` and `R&D marker: on the ... (full reset)` at the halfway visit, and `new regulations for season N: ... on every team, N upgrade(s) taken back` at the next season's start (each department marked `(full reset)` or `(partial reset)`). `regulation changes: the addon's, sometimes (rumour weekend 99 ...)` (98 = every season) shows the game's own changes are off; with Off it says `the game's own (setting Off)`.
 7. `R&D ferrari (yours): engine 2->7/17 ... (this season's start share, added once; ...)` at the season's first visit, then `R&D <your team> (yours): left to you` at each later visit.
 8. `last refusal:` says why the game refused an upgrade.
 9. `R&D: the career isn't ready yet (late answer, ...): trying again in 10 s`: the launcher couldn't change the R&D yet. Nothing is marked as done and the addon tries again until it goes through.
+10. `durability upgrades built and part wear (medium): ferrari 7/18 x1.20 ...` at every Team HQ visit, `car 0 (ferrari): part wear x1.20 ...` for each car of a driven session, `simulated laps worn: 57 lap(s), 22 driver(s) (team #driver rate): ferrari #... x1.20 ...` after a simulated race, and `simulated wear: driver ... rate x1.20` for the rest of a lap when your car goes back to the garage.
+
+11. `starts from the back for new parts planned (team #driver rounds): audi #10 R14 R20 ...` once the season's first results are in (a spoiler), `round 13: parts worn out, new ones next weekend: ...` after a race, `round 14: audi #10 has new engine parts over its allowance: starts last (10 -> 22 places)` or `... changed its power unit: starts last (penalty filed)` in the weekend, and `round 14: from the pit lane (Pit Lane Starts told): audi car 15 (grid 22)` as a race starts.
 
 ## Limits
 

@@ -61,11 +61,15 @@
 #include <cmath>
 #include <cstdint>
 #include <cstdio>
+#include <filesystem>
+#include <fstream>
+#include <iterator>
 #include <map>
 #include <memory>
 #include <mutex>
 #include <optional>
 #include <random>
+#include <set>
 #include <string>
 #include <string_view>
 #include <cstring>
@@ -89,8 +93,12 @@
 #include <swofty/storage.hpp>
 #include <swofty/mem.hpp>
 #include <swofty/my_team.hpp>
+#include <swofty/standings.hpp>
 
 #include "faults_table.hpp"
+#include "form.hpp"
+#include "pit_plan.hpp"
+#include "wear.hpp"
 
 SWOFTY_SETTING(std::string_view, development, "realistic"); // off, realistic, wild
 // regs (sometimes / every / off) is a db option since 0.2.12: Off keeps the game's own changes. The plugin reads it
@@ -99,6 +107,7 @@ constexpr bool reroll_test = false;           // 1.0.1: testing switch removed f
 SWOFTY_SETTING(bool, real_regs, true);                       // 1.1.0: the real 2027-2030 car rules on the 2026 cars (1.0.5: + projected 2033, 2035)
 SWOFTY_SETTING(std::string_view, faulty, "realistic");     // 1.0.8: faulty upgrades: off, rare, realistic, often
 SWOFTY_SETTING(std::string_view, fault_cost, "medium");    // 1.0.9: how much a faulty part costs: low, medium, high, hardcore
+SWOFTY_SETTING(std::string_view, durability, "medium");    // 1.0.39: part wear by durability upgrades: off, low, medium, high
 SWOFTY_SETTING(bool, auto_rnd, false);                       // 1.0.12: your team's R&D follows a development curve too
 SWOFTY_SETTING(bool, perf_log, true);                        // the season table and each team's R&D
 constexpr bool test_mercedes_worst = false;   // 1.0.1: testing switch removed from the settings;            // testing: Mercedes gets the worst car on the grid
@@ -106,10 +115,10 @@ constexpr bool test_mercedes_worst = false;   // 1.0.1: testing switch removed f
 namespace {
 
 constexpr const char *kAddon = "sedz.immersive-performance";
-constexpr const char *kVersion = "1.0.37";
-// a team at 0 on its curve has this share of each department's tree, at 1 the max: Realistic 15 .. 55 % (the stock cars'
-// own differences stay), Wild 5 .. 70 %
-constexpr double kMinShareR = 0.15, kMaxShareR = 0.55, kMinShareW = 0.05, kMaxShareW = 0.70;
+constexpr const char *kVersion = "1.0.41";
+// a team at 0 on its curve has this share of each department's tree, at 1 the max: Realistic 15 .. 67 %
+// (form::share_realistic; the stock cars' own differences stay), Wild 5 .. 70 %
+constexpr double kMinShareW = 0.05, kMaxShareW = 0.70;
 constexpr uint32_t kCars = 32;
 constexpr uint32_t kDataVersion = 1;
 
@@ -249,6 +258,22 @@ double banded(const std::string &team, double v)
 
 // The value used for a team: its curve, or, with the Mercedes test on, Mercedes at 0 and every other team lifted to
 // 0.25 .. 1 so Mercedes is clearly last.
+// 1.0.38: breakthroughs (form.hpp). This season's phases for each group of teams: Realistic the top four and the
+// midfield, Wild everyone together. A team in g_form goes by its phase levels instead of its curve's development and
+// swings; the curve still gives the starting order, the department strengths and what carries over to next season.
+std::vector<form::Group> g_form; // g_mu held
+
+// The team's phase level at x, or -1 when it has none (a season not rolled yet, a team seen late).
+double form_level(const std::string &team, double x)
+{
+    for (const auto &g : g_form) {
+        auto it = g.level.find(team);
+        if (it != g.level.end())
+            return form::level_at(g.at, it->second, x);
+    }
+    return -1;
+}
+
 double team_value(const std::string &team, const Curve &c, double x, int d)
 {
     if (bool(test_mercedes_worst)) {
@@ -256,6 +281,9 @@ double team_value(const std::string &team, const Curve &c, double x, int d)
             return 0;
         return 0.25 + 0.75 * value_at(c, x, d);
     }
+    double lv = form_level(team, x);
+    if (lv >= 0)
+        return banded(team, std::clamp(lv + 0.4 * c.dept[d], 0.0, 1.0));
     return banded(team, value_at(c, x, d));
 }
 double team_avg(const std::string &team, const Curve &c, double x)
@@ -386,6 +414,11 @@ const Curve &curve_for(const std::string &team)
             Curve last = curve_from(pv);
             double w = swing() == Swing::wild ? 0.5 : 0.6;
             c.prev = value_avg(last, 1.0);
+            // 1.0.38: with breakthroughs, the level the team really ended last season on
+            if (const auto *gs = std::as_const(g_data)["seasons"][std::to_string(g_season - 1)]["form"]["groups"].if_array())
+                for (const auto &g : *gs)
+                    if (const auto *lv = g["levels"][team].if_array(); lv && !lv->empty())
+                        c.prev = std::clamp(lv->back().as_double(c.prev), 0.0, 1.0);
             c.rolled = c.start;
             c.start = w * c.prev + (1 - w) * c.rolled;
         }
@@ -398,6 +431,91 @@ const Curve &curve_for(const std::string &team)
     return g_curves.emplace(team, c).first->second;
 }
 
+// g_mu held. The season's stored breakthroughs, if they were rolled with the current setting.
+void form_read()
+{
+    g_form.clear();
+    const auto &f = std::as_const(g_data)["seasons"][std::to_string(g_season < 0 ? 0 : g_season)]["form"];
+    if (swing() == Swing::off || f["with"].as_string() != dev_str())
+        return;
+    if (const auto *gs = f["groups"].if_array())
+        for (const auto &v : *gs) {
+            form::Group g;
+            if (const auto *at = v["at"].if_array())
+                for (const auto &a : *at)
+                    g.at.push_back(a.as_double(0));
+            if (const auto *lv = v["levels"].if_object())
+                for (const auto &[team, l] : *lv)
+                    if (const auto *arr = l.if_array(); arr && arr->size() == g.at.size() + 1)
+                        for (const auto &x : *arr)
+                            g.level[team].push_back(std::clamp(x.as_double(0.5), 0.0, 1.0));
+            g_form.push_back(std::move(g));
+        }
+}
+
+// g_mu held. Roll this season's breakthroughs once, when Team HQ has shown which teams race (their curves are rolled).
+void form_ensure(const std::vector<std::string> &teams)
+{
+    if (swing() == Swing::off || g_career.empty())
+        return;
+    form_read();
+    if (!g_form.empty())
+        return;
+    bool wild = swing() == Swing::wild;
+    std::vector<form::Entry> top, rest;
+    for (const auto &t : teams) {
+        const Curve &c = curve_for(t);
+        (!wild && top_band(t) ? top : rest).push_back({t, c.start});
+    }
+    if (top.empty() && rest.empty())
+        return;
+    if (!top.empty())
+        g_form.push_back(form::roll(top, form::Kind::top, g_rounds, uniform));
+    if (!rest.empty())
+        g_form.push_back(form::roll(rest, wild ? form::Kind::wild : form::Kind::midfield, g_rounds, uniform));
+    auto gs = swofty::json::Value::array();
+    for (const auto &g : g_form) {
+        auto v = swofty::json::Value::object();
+        auto at = swofty::json::Value::array();
+        for (double a : g.at)
+            at.push_back(a);
+        v["at"] = at;
+        auto lv = swofty::json::Value::object();
+        for (const auto &[team, l] : g.level) {
+            auto arr = swofty::json::Value::array();
+            for (double x : l)
+                arr.push_back(x);
+            lv[team] = arr;
+        }
+        v["levels"] = lv;
+        gs.push_back(v);
+    }
+    auto &f = g_data["seasons"][std::to_string(g_season < 0 ? 0 : g_season)]["form"];
+    f = swofty::json::Value::object();
+    f["with"] = dev_str();
+    f["groups"] = gs;
+    g_dirty = true;
+    g_table_logged = false;
+    // the plan: who leads each group from which round
+    for (const auto &g : g_form) {
+        std::string line;
+        for (size_t k = 0; k <= g.at.size(); ++k) {
+            std::string who;
+            double best = -1;
+            for (const auto &[team, l] : g.level)
+                if (l[k] > best) {
+                    best = l[k];
+                    who = team;
+                }
+            int from = k == 0 ? 1 : 1 + int(std::lround(g.at[k - 1] * double(std::max(1, (g_rounds > 1 ? g_rounds : 24) - 1))));
+            line += (line.empty() ? "" : ", ") + who + " from round " + std::to_string(from);
+        }
+        if (perf_log)
+            swofty::log("[immersive-performance] breakthroughs (%s): %s",
+                        wild ? "all teams" : &g == &g_form.front() && !top.empty() ? "top four" : "midfield", line.c_str());
+    }
+}
+
 // g_mu held. Make `season` the current one: read its stored curves (none: they roll as the teams are seen).
 void use_season(int season)
 {
@@ -405,6 +523,7 @@ void use_season(int season)
         return;
     g_season = season;
     g_curves.clear();
+    form_read();
     g_table_logged = false;
     const auto &s = std::as_const(g_data)["seasons"][std::to_string(season)];
     int added = 0;
@@ -462,6 +581,8 @@ bool g_late_retry = false;                           // an R&D write was answere
 // 1.0.37: a new career runs under a temporary id (<mode>:new<n>) until its first save, and n starts again at 1 with every
 // game start: what is stored under one the first time it shows in this game is an older career's that was never saved.
 // (At the first save the launcher moves the data to the career's own id.)
+void dur_load();
+void dur_clear();
 bool temporary_id(const std::string &id) { return id.find(":new") != std::string::npos; }
 
 void load_career(const std::string &id, bool my_team)
@@ -488,6 +609,7 @@ void load_career(const std::string &id, bool my_team)
     g_dirty = found && afresh; // write over the old career's data
     g_season = -1;
     g_curves.clear();
+    g_form.clear();
     g_you = std::string(g_data["you"].as_string());
     g_mt_phase = g_data["mt_phase"].as_double(1);
     g_round = int(g_data["last_round"].as_int(0));
@@ -498,13 +620,16 @@ void load_career(const std::string &id, bool my_team)
                 : found         ? "stored curves found"
                                 : "no stored curves yet");
     use_season(season);
+    dur_load();
 }
 
 void unload_career()
 {
+    dur_clear();
     g_hub_seen = g_late_retry = false;
     std::lock_guard<std::mutex> lk(g_mu);
     g_career.clear();
+    g_form.clear();
     g_curves.clear();
     g_season = -1;
     g_round = g_rounds = 0;
@@ -865,6 +990,599 @@ void fault_layers(const swofty::cars::live::Car &car, uint32_t i, const std::str
     }
 }
 
+// ---- part wear by durability upgrades (1.0.39) --------------------------------------------------------------------
+// A team with few durability upgrades wears its power unit and gearbox faster than the game's own rate (wear.hpp).
+// Driven sessions: the launcher's engine.pu_wear_scale layer on each car. Simulated sessions and laps: the game adds
+// each driver's wear in Game_EngineMgmt_ApplySessionWear (a launcher binding), called again here for the extra. The two
+// never cover the same laps. 1.0.40: the game calls that function for the rest of one lap when your car goes back to the
+// garage, so a simulated race passed almost unnoticed and the AI cars were never worn. The laps each car was simulated
+// are counted from the launcher's live lap counts. Own lock, never held during a game call: that function can run on any
+// game thread. 1.0.41: the game makes that call for your car just BEFORE the lap counts jump, so 1.0.40 never added
+// anything: the extra is now added from the frame callback once they have, for every driver in the standings.
+
+struct Durability {
+    int64_t stat = -1;
+    int built[2] = {}, unlocked[2] = {}, total[2] = {}; // by car tree; only My Team's own team uses the second
+    bool per_car = false;
+};
+
+std::mutex g_dur_mu;
+std::map<std::string, Durability> g_dur;     // by team
+std::map<uint32_t, uint32_t> g_dur_driver;   // driver stat -> team stat, the last seen in the standings
+bool g_dur_on = false;                       // a career is loaded
+
+wear::LapWatch g_laps[kCars];     // flow thread
+void *g_em = nullptr;             // the career's engine management, as the game last passed it; gone with the career
+uint32_t g_you_key = 0;           // your driver's key there
+double g_wear_age = 1e9;          // seconds since the game's own wear call for your car
+struct Seen {                     // the standings' drivers with their team, by stat id
+    std::string team;
+    bool you = false;
+};
+std::map<uint32_t, Seen> g_seen;
+pit::Plan g_pit;                  // this season's starts from the back, see pit_plan.hpp
+int g_pit_season = -1, g_pit_round = 0, g_pit_rounds = 0;
+bool g_pit_dirty = false;
+// (all of the above but g_laps: g_dur_mu held)
+
+// seat: the car tree, -1 the average of both
+double dur_rate(const Durability &d, int seat)
+{
+    double w = wear::worst(std::string_view(durability));
+    auto one = [&](int c) { return wear::factor(wear::share(d.built[c], d.unlocked[c], d.total[c]), w); };
+    if (!d.per_car)
+        return one(0);
+    return seat >= 0 ? one(seat ? 1 : 0) : (one(0) + one(1)) / 2;
+}
+
+double dur_team(const std::string &team, int seat)
+{
+    std::lock_guard<std::mutex> lk(g_dur_mu);
+    auto it = g_dur.find(team);
+    return g_dur_on && it != g_dur.end() ? dur_rate(it->second, seat) : 1.0;
+}
+
+// g_mu held. The counts of the last Team HQ visit, for a save that is loaded straight into a weekend.
+void dur_load()
+{
+    std::lock_guard<std::mutex> lk(g_dur_mu);
+    g_dur.clear();
+    g_dur_driver.clear();
+    g_em = nullptr; // 1.0.41: another career's
+    g_you_key = 0;
+    g_wear_age = 1e9;
+    g_seen.clear();
+    g_pit.clear();
+    g_pit_season = -1;
+    g_dur_on = true;
+    if (const auto *o = std::as_const(g_data)["dur"].if_object())
+        for (const auto &[team, v] : *o) {
+            Durability d;
+            d.stat = v["stat"].as_int(-1);
+            d.per_car = v["per_car"].as_bool(false);
+            const auto *a = v["n"].if_array();
+            if (!a || a->size() != 6)
+                continue;
+            for (int c = 0; c < 2; ++c) {
+                d.built[c] = int((*a)[c * 3].as_int(0));
+                d.unlocked[c] = int((*a)[c * 3 + 1].as_int(0));
+                d.total[c] = int((*a)[c * 3 + 2].as_int(0));
+            }
+            g_dur[team] = d;
+        }
+}
+
+void dur_clear()
+{
+    std::lock_guard<std::mutex> lk(g_dur_mu);
+    g_dur_on = false;
+    g_dur.clear();
+    g_dur_driver.clear();
+    g_em = nullptr;
+    g_you_key = 0;
+    g_wear_age = 1e9;
+    g_seen.clear();
+    g_pit.clear();
+    g_pit_season = -1;
+}
+
+void (*wear_orig)(void *, uint32_t, float, uint8_t) = nullptr;
+
+// Reads the drivers and their teams. g_dur_mu held; rows is a copy, from any thread.
+void see_drivers(const std::vector<swofty::standings::Row> &rows)
+{
+    for (const auto &r : rows) {
+        if (!swofty::standings::has_team(r) || r.driver > 0xffff)
+            continue;
+        g_dur_driver[r.driver] = r.team;
+        for (const auto &[n, d] : g_dur)
+            if (d.stat == int64_t(r.team))
+                g_seen[r.driver] = {n, (r.flags & SWOFTY_STANDINGS_PLAYER) != 0};
+    }
+}
+
+// The key the engine management knows a driver by: the stat id in the upper half, 0 in the low byte for the AI.
+uint32_t em_key(uint32_t stat) { return g_you_key && stat == g_you_key >> 16 ? g_you_key : stat << 16; }
+
+// Flow thread, every frame. After a simulated race, or the rest of one: the laps above the game's rate for every
+// driver, and the cars due new parts next weekend (pit_plan.hpp) finished off.
+void sim_look(double dt)
+{
+    static double wait = -1, over = 0;
+    static uint32_t race = 0;     // the session whose finish is done
+    bool on;
+    double age;
+    {
+        std::lock_guard<std::mutex> lk(g_dur_mu);
+        on = g_dur_on;
+        age = g_wear_age += dt;
+    }
+    auto ses = on ? swofty::live::session() : std::nullopt;
+    if (!ses || ses->type < 15 || ses->type > 17) {
+        if (wait < 0) { // a race that ended within the wait is still worn
+            for (auto &w : g_laps)
+                w = {};
+            return;
+        }
+    } else {
+        int most = 0;
+        for (uint32_t i = 0; i < kCars; ++i)
+            if (auto lc = swofty::live::car(i); lc && swofty::live::has(*lc, SWOFTY_LIVE_HAVE_PROGRESS)) {
+                g_laps[i].see(lc->lap);
+                most = std::max(most, g_laps[i].owed);
+            }
+        // laps that jump without the game's wear call are a restored save or a flashback, not a simulation
+        if (most && age > 5) {
+            for (auto &w : g_laps)
+                w.take();
+            most = 0;
+        }
+        over = ses->chequered && ses->generation != race ? over + dt : 0; // a race driven to the flag
+        if (wait < 0 && (most || over > 8)) {
+            wait = 0;
+            race = ses->generation;
+        }
+    }
+    if (wait < 0)
+        return;
+    wait += dt;
+    if (wait < 0.25) // every car's count is in, and the standings of a season's first race
+        return;
+    auto rows = swofty::standings::drivers();
+    if (rows.empty() && wait < 5)
+        return;
+    wait = -1;
+    over = 0;
+    int laps = 0;
+    for (auto &w : g_laps)
+        laps = std::max(laps, w.take());
+    struct Job {
+        uint32_t key;
+        int laps;
+        double rate;
+        bool finish;
+    };
+    std::vector<Job> jobs;
+    std::string line, finished;
+    void *em;
+    {
+        std::lock_guard<std::mutex> lk(g_dur_mu);
+        em = g_em;
+        see_drivers(rows);
+        for (const auto &r : rows) {
+            auto who = g_seen.find(r.driver);
+            if (who == g_seen.end())
+                continue;
+            const auto &[team, you] = who->second;
+            auto t = g_dur.find(team);
+            double rate = t == g_dur.end() ? 1.0 : dur_rate(t->second, -1);
+            auto c = g_pit.find(r.driver);
+            bool finish = !you && c != g_pit.end() && pit::finish_parts(c->second, g_pit_round);
+            if (laps || finish)
+                jobs.push_back({you && g_you_key ? g_you_key : em_key(r.driver), laps, rate, finish});
+            char b[80];
+            std::snprintf(b, sizeof b, " %s #%u x%.2f", team.c_str(), r.driver, rate);
+            line += b;
+            if (finish)
+                finished += " " + team + " #" + std::to_string(r.driver);
+        }
+    }
+    if (!em || !wear_orig || jobs.empty()) {
+        if (perf_log && (laps || !finished.empty()))
+            swofty::log("[immersive-performance] simulated laps NOT worn: %s", !em ? "the game's engine management not seen yet"
+                                                                               : "no driver in the standings");
+        return;
+    }
+    for (const auto &j : jobs) {
+        wear::extra_laps(j.laps, j.rate, [&](float a) { wear_orig(em, j.key, a, 0); });
+        for (int n = 0; j.finish && n < pit::kWear; ++n)
+            wear_orig(em, j.key, 1.f, 0);
+    }
+    if (perf_log && laps)
+        swofty::log("[immersive-performance] simulated laps worn: %d lap(s), %zu driver(s) (team #driver rate):%s", laps,
+                    jobs.size(), line.c_str());
+    if (perf_log && !finished.empty())
+        swofty::log("[immersive-performance] round %d: parts worn out, new ones next weekend:%s", g_pit_round, finished.c_str());
+}
+
+void wear_wrap(void *em, uint32_t driver, float amount, uint8_t flag)
+{
+    wear_orig(em, driver, amount, flag);
+    double rate = 1;
+    uint32_t stat = driver >> 16, team = swofty::standings::none; // the upper half of the game's key is the stat id
+    std::string name;
+    {
+        std::lock_guard<std::mutex> lk(g_dur_mu);
+        if (!g_dur_on)
+            return;
+        g_em = em;
+        if (driver & 0xff) // a human's key
+            g_you_key = driver;
+        g_wear_age = 0;
+    }
+    auto rows = swofty::standings::drivers(); // the launcher's own snapshot, from any thread
+    {
+        std::lock_guard<std::mutex> lk(g_dur_mu);
+        see_drivers(rows);
+        if (auto it = g_dur_driver.find(stat); it != g_dur_driver.end())
+            team = it->second;
+        for (const auto &[n, d] : g_dur)
+            if (team != swofty::standings::none && d.stat == int64_t(team)) {
+                rate = dur_rate(d, -1);
+                name = n;
+            }
+    }
+    int calls = wear::extra(amount, rate, [&](float a) { wear_orig(em, driver, a, flag); });
+    static std::atomic<int> logged{0};
+    if (perf_log && logged.fetch_add(1) < 150)
+        swofty::log("[immersive-performance] simulated wear: driver %u (key %08x, %s), amount %.3f, rate x%.2f, %d extra step(s)", stat,
+                    driver, name.empty() ? "team not known, the game's own rate" : name.c_str(), amount, rate, calls);
+}
+
+const swofty::detail::mixin wear_mixin{"Game_EngineMgmt_ApplySessionWear", SWOFTY_MIXIN_WRAP, 0, (void *)&wear_wrap,
+                                       (void **)&wear_orig};
+
+// ---- starts from the back for new parts (1.0.41) ------------------------------------------------------------------
+// Every AI car goes over its parts allowance at least once a season, the weaker teams more often (pit_plan.hpp). The
+// parts are finished off after the race before; the game then fits new ones and fines the car. That fine, 10 places,
+// becomes the 22 the game gives for a power unit changed under parc ferme: the car starts last. If the game hasn't fined
+// a car that is due by qualifying, its own penalty function is called for it. Your car is never touched.
+// With RM Designs' Pit Lane Starts those cars start from the pit lane: it takes them from the same game function (a new
+// power unit under parc ferme), which it wraps. It is told at the start of the race, and the call ends in our wrap,
+// below its own, so the game hears nothing of it.
+void (*fine_orig)(void *, const uint32_t *, uint32_t, uint32_t) = nullptr;
+thread_local bool g_telling = false; // our call to Pit Lane Starts: not for the game
+thread_local bool g_filing = false;  // our call to the game
+
+void fine_wrap(void *em, const uint32_t *driver, uint32_t places, uint32_t reason)
+{
+    if (g_telling)
+        return;
+    uint32_t key = 0;
+    if (!g_filing && driver && swofty::mem::read(reinterpret_cast<uintptr_t>(driver), key)) {
+        std::string team;
+        {
+            std::lock_guard<std::mutex> lk(g_dur_mu);
+            if (g_dur_on) {
+                g_em = em;
+                auto c = g_pit.find(key >> 16);
+                // reason 0: engine parts. A low byte is a human's key
+                if (!(key & 0xff) && reason == 0 && places && places < uint32_t(pit::kPlaces) && c != g_pit.end() &&
+                    c->second.team.size() && pit::take(c->second, g_pit_round)) {
+                    team = c->second.team;
+                    g_pit_dirty = true;
+                }
+            }
+        }
+        if (!team.empty()) {
+            if (perf_log)
+                swofty::log("[immersive-performance] round %d: %s #%u has new engine parts over its allowance: starts last (%u -> %d places)",
+                            g_pit_round, team.c_str(), key >> 16, places, pit::kPlaces);
+            places = uint32_t(pit::kPlaces);
+        }
+    }
+    fine_orig(em, driver, places, reason);
+}
+
+const swofty::detail::mixin fine_mixin{"Game_EngineMgmt_AddGridPenalty", SWOFTY_MIXIN_WRAP, -100, (void *)&fine_wrap,
+                                       (void **)&fine_orig};
+
+using FineFn = void (*)(void *, const uint32_t *, uint32_t, uint32_t);
+FineFn fine_entry() // the game's function with every addon's wrap on it
+{
+    static auto f = swofty::api ? reinterpret_cast<FineFn>(swofty::api->resolve("Game_EngineMgmt_AddGridPenalty")) : nullptr;
+    return f;
+}
+
+// The game's record of a driver's parts, which its penalty function wants. The layout is the launcher's own
+// (core/career/ops/power_units_logic.hpp); it must look exactly right or nothing is filed.
+uintptr_t parts_record(void *em, uint32_t key)
+{
+    constexpr uintptr_t begin = 0x2a0, end = 0x2a8, size = 0xa60;
+    uintptr_t at = reinterpret_cast<uintptr_t>(em), b = 0, e = 0, found = 0;
+    if (!at || !swofty::mem::read(at + begin, b) || !swofty::mem::read(at + end, e) || !b || e <= b || (e - b) % size)
+        return 0;
+    size_t n = (e - b) / size;
+    if (n < 18 || n > 64)
+        return 0;
+    std::set<uint32_t> keys;
+    for (uintptr_t r = b; r < e; r += size) {
+        uint32_t k = 0;
+        if (!swofty::mem::read(r, k) || !keys.insert(k).second) // every driver once
+            return 0;
+        if (k == key)
+            found = r;
+    }
+    return found;
+}
+
+// g_mu and g_dur_mu held. This season's plan out of the career's data.
+void pit_load()
+{
+    g_pit.clear();
+    g_pit_season = g_season;
+    if (const auto *o = std::as_const(g_data)["seasons"][std::to_string(g_season)]["parts"].if_object())
+        for (const auto &[stat, v] : *o) {
+            pit::Car c;
+            c.team = std::string(v["team"].as_string());
+            c.done = int(v["done"].as_int(0));
+            c.last = int(v["last"].as_int(0));
+            if (const auto *a = v["at"].if_array())
+                for (const auto &x : *a)
+                    c.at.push_back(int(x.as_int(0)));
+            g_pit[uint32_t(std::strtoul(std::string(stat).c_str(), nullptr, 10))] = c;
+        }
+}
+
+// Flow thread, every second: the plan follows the season, takes in new drivers and is stored.
+void pit_tick()
+{
+    auto rows = swofty::standings::drivers();
+    std::string line;
+    {
+        std::lock_guard<std::mutex> lk(g_mu);
+        std::lock_guard<std::mutex> lk2(g_dur_mu);
+        if (g_career.empty() || g_season < 0 || !g_dur_on)
+            return;
+        if (g_pit_season != g_season)
+            pit_load();
+        g_pit_round = g_round;
+        g_pit_rounds = g_rounds;
+        if (std::string_view(durability) == "off") {
+            g_pit.clear(); // the stored plan stays
+            g_pit_season = -1;
+            return;
+        }
+        see_drivers(rows);
+        if (g_rounds > 1 && g_round > 0 && !g_dur.empty() && rows.size() >= 10) {
+            std::vector<double> rates;
+            for (const auto &[n, d] : g_dur)
+                rates.push_back(dur_rate(d, -1));
+            for (const auto &r : rows) {
+                auto who = g_seen.find(r.driver);
+                if (who == g_seen.end() || who->second.you || (g_you_key && r.driver == g_you_key >> 16) || g_pit.count(r.driver))
+                    continue;
+                auto t = g_dur.find(who->second.team);
+                if (t == g_dur.end())
+                    continue;
+                double mine = dur_rate(t->second, -1), below = 0;
+                for (double x : rates)
+                    below += x < mine - 1e-6;
+                pit::add(g_pit, r.driver, who->second.team, below / std::max<size_t>(1, rates.size() - 1), g_round, g_rounds,
+                         [] { return uniform(); });
+                g_pit_dirty = true;
+                line += " " + who->second.team + " #" + std::to_string(r.driver);
+                for (int x : g_pit[r.driver].at)
+                    line += " R" + std::to_string(x);
+            }
+        }
+        if (g_pit_dirty) {
+            g_pit_dirty = false;
+            auto o = swofty::json::Value::object();
+            for (const auto &[stat, c] : g_pit) {
+                auto v = swofty::json::Value::object();
+                swofty::json::Array at;
+                for (int x : c.at)
+                    at.push_back(swofty::json::Value(x));
+                v["team"] = c.team;
+                v["at"] = swofty::json::Value(at);
+                v["done"] = c.done;
+                v["last"] = c.last;
+                o[std::to_string(stat)] = v;
+            }
+            g_data["seasons"][std::to_string(g_season)]["parts"] = o;
+            g_dirty = true;
+        }
+    }
+    if (perf_log && !line.empty())
+        swofty::log("[immersive-performance] starts from the back for new parts planned (team #driver rounds):%s", line.c_str());
+}
+
+// Flow thread, every frame. In qualifying: a car that is due and not fined yet gets its penalty.
+void pit_file(double dt)
+{
+    static double in = 0;
+    auto ses = swofty::live::session();
+    if (!ses || ses->type < 5 || ses->type > 9) {
+        in = 0;
+        return;
+    }
+    if (in < 0 || (in += dt) < 2)
+        return;
+    in = -1; // once a qualifying session; the car's own round keeps it to once a weekend
+    void *em;
+    std::vector<std::pair<uint32_t, std::string>> due;
+    {
+        std::lock_guard<std::mutex> lk(g_dur_mu);
+        em = g_em;
+        if (g_dur_on && em && fine_entry())
+            for (auto &[stat, c] : g_pit)
+                if (pit::overdue(c, g_pit_round) && parts_record(em, stat << 16)) {
+                    pit::take(c, g_pit_round);
+                    g_pit_dirty = true;
+                    due.emplace_back(stat, c.team);
+                }
+    }
+    for (const auto &[stat, team] : due) {
+        uintptr_t rec = parts_record(em, stat << 16);
+        if (!rec)
+            continue;
+        g_filing = true;
+        fine_entry()(em, reinterpret_cast<const uint32_t *>(rec), uint32_t(pit::kPlaces), 0);
+        g_filing = false;
+        if (perf_log)
+            swofty::log("[immersive-performance] round %d: %s #%u changed its power unit: starts last (penalty filed)", g_pit_round,
+                        team.c_str(), stat);
+    }
+}
+
+// RM Designs' Pit Lane Starts, a version whose rules for finding a car are known.
+bool pit_lane_starts()
+{
+    static int ok = -1;
+    if (ok >= 0)
+        return ok != 0;
+    HMODULE m = GetModuleHandleW(L"pit_lane_start.dll");
+    if (!m)
+        return false;
+    wchar_t path[MAX_PATH * 2] = {};
+    GetModuleFileNameW(m, path, DWORD(std::size(path) - 1));
+    std::error_code ec;
+    auto file = std::filesystem::path(path).parent_path().parent_path() / L"swofty.json";
+    std::ifstream in(file, std::ios::binary);
+    std::string text((std::istreambuf_iterator<char>(in)), {});
+    auto v = swofty::json::parse(text);
+    std::string version(v["version"].as_string());
+    ok = version.rfind("1.1.", 0) == 0;
+    swofty::log("[immersive-performance] Pit Lane Starts %s: %s", version.empty() ? "(version not read)" : version.c_str(),
+                ok ? "cars over their parts allowance start from the pit lane"
+                   : "not a version this addon knows, cars over their parts allowance start from the back of the grid");
+    return ok != 0;
+}
+
+// Flow thread, every frame, once a race. Pit Lane Starts looks for the driver it is given among the cars' driver ids,
+// then for a car with that NUMBER at the back of the grid, and else takes your car. The ids only arrive about 15 s into
+// a race, so the car number is given, before then, and only for cars that pass its own test for "at the back".
+void pit_tell()
+{
+    static uint32_t race = 0;
+    static double since = 0;
+    auto ses = swofty::live::session();
+    if (!ses || ses->type < 15 || ses->type > 17 || ses->player < 0 || ses->player >= int(kCars)) {
+        since = 0;
+        return;
+    }
+    if (ses->generation == race)
+        return;
+    double now = double(GetTickCount64()) / 1000;
+    if (since == 0)
+        since = now;
+    std::vector<uint32_t> last;
+    void *em;
+    std::map<uint32_t, std::string> due;
+    {
+        std::lock_guard<std::mutex> lk(g_dur_mu);
+        em = g_em;
+        for (const auto &[stat, c] : g_pit)
+            if (c.done && c.last == g_pit_round)
+                due[stat] = c.team;
+    }
+    if (due.empty() || now - since > 8 || !pit_lane_starts() || !fine_entry()) {
+        race = ses->generation;
+        return;
+    }
+    uint32_t cars = 0;
+    std::map<uint32_t, int> grid;
+    std::map<uint32_t, std::string> shown, team;
+    for (uint32_t i = 0; i < kCars; ++i) {
+        auto lc = swofty::live::car(i);
+        if (!lc || swofty::pitlane::safety_car(*lc))
+            continue;
+        ++cars;
+        auto d = swofty::live::car_detail(i);
+        if (d && swofty::live::has(*d, SWOFTY_LIVE_HAVE_IDENTITY)) { // too late: a car number would be read as a driver id
+            race = ses->generation;
+            swofty::log("[immersive-performance] Pit Lane Starts not told: the race is too far along");
+            return;
+        }
+        auto g = d ? swofty::live::grid_position(*d) : std::nullopt;
+        auto lights = swofty::live::start_lights(*ses);
+        if ((lights && *lights) || (swofty::live::has(*lc, SWOFTY_LIVE_HAVE_PROGRESS) && lc->lap > 1)) {
+            race = ses->generation;
+            return;
+        }
+        if (!g || !*g)
+            return; // the grid isn't known yet
+        if (int(i) == ses->player || swofty::live::is_player(*lc))
+            continue;
+        grid[i] = *g;
+        team[i] = team_of(i);
+        shown[i] = swofty::live::driver_name(i).value_or("");
+    }
+    if (cars < 10 || cars > kCars)
+        return;
+    race = ses->generation;
+    std::string line, missed;
+    for (const auto &[stat, name] : due) {
+        std::vector<uint32_t> mine;
+        for (const auto &[i, t] : team)
+            if (t == name)
+                mine.push_back(i);
+        if (mine.size() > 1) { // which of the two: by the driver's name
+            auto who = swofty::live::driver_identity(stat);
+            std::erase_if(mine, [&](uint32_t i) { return !who || !pit::same_name(who->last_name, shown[i]); });
+        }
+        if (mine.size() == 1 && std::find(last.begin(), last.end(), mine[0]) == last.end())
+            last.push_back(mine[0]);
+        else
+            missed += " " + name + " #" + std::to_string(stat);
+    }
+    for (bool again = true; again;) { // its test: grid position + cars told > cars in the race
+        again = false;
+        for (size_t k = 0; k < last.size(); ++k)
+            if (uint32_t(grid[last[k]]) + last.size() <= cars) {
+                missed += " car " + std::to_string(last[k]) + " (grid " + std::to_string(grid[last[k]]) + ")";
+                last.erase(last.begin() + k);
+                again = true;
+                break;
+            }
+    }
+    for (uint32_t i : last) {
+        alignas(16) uint32_t who[64] = {i}; // only its first number is read
+        g_telling = true;
+        fine_entry()(em, who, uint32_t(pit::kPlaces), 2);
+        g_telling = false;
+        line += " " + team[i] + " car " + std::to_string(i) + " (grid " + std::to_string(grid[i]) + ")";
+    }
+    if (perf_log)
+        swofty::log("[immersive-performance] round %d: from the pit lane (Pit Lane Starts told):%s%s%s", g_pit_round,
+                    line.empty() ? " nobody" : line.c_str(), missed.empty() ? "" : " | from the grid:", missed.c_str());
+}
+
+// Flow thread. This car's layer on the power unit's six wear rates, yours and the AI's.
+void wear_layer(const swofty::cars::live::Car &car, uint32_t i, const std::string &team,
+                std::vector<swofty::cars::live::Layer> &L)
+{
+    using swofty::cars::live::Cars;
+    using swofty::cars::live::Layer;
+    int seat = 0; // as fault_layers: My Team's car with the lower grid index is tree car 0
+    if (team == "myteam")
+        for (uint32_t j = 0; j < kCars; ++j)
+            if (j != i && team_of(j) == "myteam") {
+                seat = i < j ? 0 : 1;
+                break;
+            }
+    double rate = dur_team(team, seat);
+    if (rate <= 1.005)
+        return;
+    auto ice = car.get("engine.wear_ice_rate");
+    auto lc = swofty::live::car(i);
+    L.push_back(Layer::scale(Cars::car(car), "engine.pu_wear_scale", float(rate), 20));
+    if (perf_log)
+        swofty::log("[immersive-performance] car %u (%s%s): part wear x%.2f (engine rate %.4f before)%s", i, team.c_str(),
+                    lc && swofty::live::is_player(*lc) ? ", you" : "", rate, ice ? *ice : -1.f, L.back().ok() ? "" : " (NOT APPLIED)");
+}
+
 void clear_car(uint32_t i)
 {
     g_layers[i].layers.clear(); // each Layer removes itself
@@ -969,6 +1687,7 @@ bool apply_car(const swofty::cars::live::Car &car)
                         *base / 1000.f, year);
     }
     fault_layers(car, i, team, g_layers[i].layers); // 1.0.8
+    wear_layer(car, i, team, g_layers[i].layers);   // 1.0.39
     Swing s = swing();
     if (s == Swing::off)
         return true;
@@ -1032,6 +1751,21 @@ void log_table()
             char b[32];
             std::snprintf(b, sizeof b, "%s%+.2f at %.0f %%", sw.empty() ? "" : ", ", size, at * 100);
             sw += b;
+        }
+        std::string ph;
+        for (const auto &g : g_form)
+            if (auto it = g.level.find(team); it != g.level.end())
+                for (double l : it->second) {
+                    char b[16];
+                    std::snprintf(b, sizeof b, " %.2f", l);
+                    ph += b;
+                }
+        if (!ph.empty()) {
+            swofty::log("[immersive-performance]   %-12s %.2f now | start %.2f%s, phases%s | engine %+.2f aero %+.2f "
+                        "chassis %+.2f (%s%s)",
+                        team.c_str(), val, c.start, carried, ph.c_str(), c.dept[engine], c.dept[aero], c.dept[chassis],
+                        c.tier.c_str(), swing() == Swing::realistic ? (top_band(team) ? ", top four" : ", midfield") : "");
+            continue;
         }
         swofty::log("[immersive-performance]   %-12s %.2f now | start %.2f%s, development %+.2f around %.0f %% of the "
                     "season, ends %.2f | engine %+.2f aero %+.2f chassis %+.2f (%s%s) | swings %s",
@@ -1252,7 +1986,9 @@ Moved steer_team(int64_t team, const double target[kDepts + 1], bool exact, std:
             for (const auto &r : rows[d]) {
                 bool c = committed(r.state) && !(car >= 0 && r.state == "pending_development");
                 have += c;
-                reach += c || !r.locked;
+                // 1.0.38: only My Team has facilities. In Driver Career the game marks the next rows facility-locked as
+                // soon as one upgrade is added, which shrank the target mid-visit and took three upgrades back again.
+                reach += c || !r.locked || !dev;
             }
             int want = int(std::lround(target[d] * reach));
             bool held = cap && cap[d] != -1;
@@ -1276,7 +2012,7 @@ Moved steer_team(int64_t team, const double target[kDepts + 1], bool exact, std:
                     if (have >= want)
                         break;
                     bool researched = car >= 0 && r.state == "pending_development";
-                    if ((r.state != "available" && !researched) || r.locked)
+                    if ((r.state != "available" && !researched) || (r.locked && dev))
                         continue;
                     std::string q = up_request(team, r.hash, car);
                     int rr = researched ? int(SWOFTY_ASSET_OK) : rnd_write("research", q);
@@ -1299,7 +2035,7 @@ Moved steer_team(int64_t team, const double target[kDepts + 1], bool exact, std:
                     ++m.added;
                     any = true;
                 }
-            } else if (!add_only && have > want + (exact || held ? 0 : 2)) {
+            } else if (!add_only && have > want + (exact || held ? 0 : 1)) { // 1.0.38: one over, was two
                 // newest last: cancel or reset from the end of the tree
                 for (auto it = rows[d].rbegin(); it != rows[d].rend() && have > want; ++it) {
                     if (!committed(it->state))
@@ -2454,6 +3190,84 @@ void fault_pass(const json::Array &teams, bool my_team, bool baseline, int reg_n
     }
 }
 
+// 1.0.39. Flow thread, after a Team HQ visit's R&D changes: every team's own finished durability upgrades (those
+// shared with an engine supplier are left out: they are all built from the start).
+void dur_read()
+{
+    auto text = rnd::teams();
+    if (!text)
+        return;
+    bool my_team;
+    {
+        std::lock_guard<std::mutex> lk(g_mu);
+        if (g_career.empty())
+            return;
+        my_team = g_my_team;
+    }
+    json::Value j = json::parse(*text);
+    const auto *teams = j["teams"].if_array();
+    if (!teams)
+        return;
+    std::map<std::string, Durability> all;
+    json::Value save = json::Value::object();
+    std::string line;
+    for (const auto &t : *teams) {
+        int64_t key = t["team"].as_int(0);
+        Durability d;
+        d.stat = t["team_stat"].as_int(-1);
+        d.per_car = my_team && t["player"].as_bool(false);
+        auto n = g_team_names.find(d.stat);
+        std::string team = d.per_car ? "myteam" : n != g_team_names.end() ? n->second : "";
+        if (team.empty())
+            continue;
+        json::Array counts;
+        bool read = true;
+        for (int c = 0; c < 2; ++c) {
+            std::vector<Row> rows[kDepts + 1];
+            bool dev = false;
+            if (c == 0 || d.per_car) {
+                read = read && read_rows(key, rows, dev, c);
+                for (const auto &r : rows[kDepts]) {
+                    bool built = finished(r.state);
+                    d.built[c] += built;
+                    d.unlocked[c] += built || !r.locked || !dev; // only My Team has facilities
+                    ++d.total[c];
+                }
+            }
+            counts.push_back(json::Value(d.built[c]));
+            counts.push_back(json::Value(d.unlocked[c]));
+            counts.push_back(json::Value(d.total[c]));
+        }
+        if (!read || !d.total[0])
+            continue;
+        save[team]["stat"] = d.stat;
+        save[team]["per_car"] = d.per_car;
+        save[team]["n"] = json::Value(counts);
+        char b[96];
+        if (d.per_car)
+            std::snprintf(b, sizeof b, " %s %d+%d/%d x%.2f x%.2f", team.c_str(), d.built[0], d.built[1], d.total[0],
+                          dur_rate(d, 0), dur_rate(d, 1));
+        else
+            std::snprintf(b, sizeof b, " %s %d/%d x%.2f", team.c_str(), d.built[0], d.total[0], dur_rate(d, 0));
+        line += b;
+        all[team] = d;
+    }
+    if (all.empty())
+        return;
+    {
+        std::lock_guard<std::mutex> lk(g_mu);
+        if (g_career.empty())
+            return;
+        g_data["dur"] = save;
+        g_dirty = true;
+        std::lock_guard<std::mutex> lk2(g_dur_mu);
+        g_dur = std::move(all);
+    }
+    if (perf_log)
+        swofty::log("[immersive-performance] durability upgrades built and part wear (%s):%s",
+                    std::string(std::string_view(durability)).c_str(), line.c_str());
+}
+
 void steer_all()
 {
     reg_system(regs_mode() != "off"); // 1.0.1: the game's own regulation system off with the addon's changes
@@ -2690,6 +3504,18 @@ void steer_all()
             !r["announced"].as_bool(false) && g_rounds > 1 && season_x() >= 0.5)
             reg_held = reg_mask(r);
     }
+    {
+        // 1.0.38: this season's breakthroughs, once every team is known
+        std::vector<std::string> names;
+        for (const auto &t : *teams) {
+            auto n = g_team_names.find(t["team_stat"].as_int(-1));
+            std::string name = t["player"].as_bool(false) && my_team ? "myteam" : n != g_team_names.end() ? n->second : "";
+            if (!name.empty())
+                names.push_back(name);
+        }
+        std::lock_guard<std::mutex> lk(g_mu);
+        form_ensure(names);
+    }
     for (const auto &t : *teams) {
         int64_t key = t["team"].as_int(0), stat = t["team_stat"].as_int(-1);
         bool player = t["player"].as_bool(false);
@@ -2728,8 +3554,11 @@ void steer_all()
         double target[kDepts + 1];
         double comp = comp_of(team);
         bool wild = swing() == Swing::wild;
-        double lo = wild ? kMinShareW : kMinShareR, hi = wild ? kMaxShareW : kMaxShareR;
-        auto share = [&, lo, hi](double v) { return lo + (hi - lo) * std::clamp(v + comp, 0.0, 1.0); };
+        auto share = [&](double v) {
+            return wild ? kMinShareW + (kMaxShareW - kMinShareW) * std::clamp(v + comp, 0.0, 1.0)
+                        : form::share_realistic(v); // 1.0.38: wider gaps between the top four
+        };
+        bool breaks = false; // this team goes by the season's breakthroughs
         {
             std::lock_guard<std::mutex> lk(g_mu);
             const Curve &c = curve_for(team);
@@ -2737,15 +3566,23 @@ void steer_all()
             for (int d = 0; d < kDepts; ++d)
                 target[d] = share(team_value(team, c, x, d));
             target[kDepts] = share(team_avg(team, c, x));
+            breaks = form_level(team, x) >= 0;
             for (int d = 0; d <= kDepts; ++d)
-                if (reg_now & (1 << d))
-                    target[d] *= reg_ramp(x, reg_part & (1 << d)); // new regulations: rebuilt through the season
+                if (reg_now & (1 << d)) {
+                    // new regulations: rebuilt through the season (1.0.38: a department that resets again next season
+                    // stops growing at the announcement, halfway)
+                    double rx = breaks && (reg_held & (1 << d)) ? std::min(x, 0.5) : x;
+                    target[d] *= reg_ramp(rx, reg_part & (1 << d));
+                }
             eff_now[team] = std::clamp(team_avg(team, c, x) + comp, 0.0, 1.0);
         }
         std::string line;
         int cap[kDepts + 1] = {-1, -1, -1, -1};
         bool record = false;
-        if (reg_held) {
+        // 1.0.38: with breakthroughs the announced departments aren't frozen at each team's count (that froze the order in
+        // them for half a season): nothing grows there any more, but a breakthrough still moves teams up and down
+        const bool hold = reg_held && !breaks;
+        if (hold) {
             std::lock_guard<std::mutex> lk(g_mu);
             const auto &h = std::as_const(g_data)["seasons"][std::to_string(g_season + 1)]["regs"]["held"][team];
             for (int d = 0; d <= kDepts; ++d)
@@ -2759,7 +3596,7 @@ void steer_all()
             // your two cars have their own trees: the same target on each
             for (int car = 0; car < 2; ++car) {
                 std::string l;
-                Moved mc = steer_team(key, target, first_visit && !start_only, l, reg_held ? cap : nullptr, car,
+                Moved mc = steer_team(key, target, first_visit && !start_only, l, hold ? cap : nullptr, car,
                                       start_only);
                 line += (car ? " | car 1:" : " car 0:") + l;
                 m.added += mc.added;
@@ -2767,7 +3604,7 @@ void steer_all()
                 m.refused += mc.refused;
             }
         } else
-            m = steer_team(key, target, first_visit && !start_only, line, reg_held ? cap : nullptr, -1, start_only);
+            m = steer_team(key, target, first_visit && !start_only, line, hold ? cap : nullptr, -1, start_only);
         if (rnd_stopped(team.c_str()))
             return; // 1.0.36: neither the season nor this team is marked as set
         if (start_only) {
@@ -3091,6 +3928,7 @@ void season_start_check(double dt)
     swofty::log(g_late_retry ? "[immersive-performance] R&D: trying again after the late answer"
                              : "[immersive-performance] new season seen before a Team HQ visit: setting it up now");
     steer_all();
+    dur_read(); // 1.0.39
 }
 
 double g_reg_clock = 0;
@@ -3137,6 +3975,9 @@ void frame(double dt, void *)
 {
     g_poll += dt;
     bool tick = g_poll >= 1.0;
+    sim_look(dt); // 1.0.40: every frame, a simulation is over within one
+    pit_file(dt); // 1.0.41
+    pit_tell();
     if (tick) {
         double step = g_poll;
         g_poll = 0;
@@ -3152,6 +3993,7 @@ void frame(double dt, void *)
             fault_mark(); // 1.0.8
         }
         note_mt_drivers(); // 1.0.17
+        pit_tick();        // 1.0.41
         season_start_check(step);
         g_reg_clock += step;
         if (g_reg_clock >= 10.0) {
@@ -3343,7 +4185,7 @@ SWOFTY_ON_LOAD
             use_season(e.season_index);
             if (e.year > 0)
                 g_data["seasons"][std::to_string(e.season_index)]["year"] = int64_t(e.year); // 1.1.0: real-world rules
-            swofty::log("[immersive-performance] season %d (%d) starts: new development curves", e.season_index + 1,
+            swofty::log("[immersive-performance] season start event: season %d (%d)", e.season_index + 1,
                         e.year);
         });
     swofty::events::on_frame(frame);
@@ -3364,6 +4206,7 @@ SWOFTY_ON_LOAD
                 g_hub_early = std::chrono::steady_clock::now();
             read_season_dates(true); // before the season's regulations are rolled
             steer_all();
+            dur_read(); // 1.0.39
         });
     g_hub_event = hub == swofty::events::Result::ok;
     swofty::log("[immersive-performance] Team HQ event %s; career R&D library %s; game database reads %s",
