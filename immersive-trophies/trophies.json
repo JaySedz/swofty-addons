@@ -1,5 +1,5 @@
 {
-  "_comment": "The engine's own trophies, built into pack/ by package.bat (tools/build_pack.py). A track addon writes the same file for its own trophies and builds them into <its addon>/immersive-trophies/. id: the trophy type, \"trophy_\" and a-z, 0-9 or _, unique. name: shown in the launcher. donor: the stock trophy whose model layout it takes (default trophy_closed_a, which holds the most vertices) and, with height \"donor\", its height. grip: the stock trophy whose winner's hand pose it gets (default: the donor; \"none\" for no hand pose, as Monaco's). reference/README.md has the stock sizes. source: an OBJ, or \"<game archive>.erp:<model name part>\". height: metres, or \"grip\" (default): the height of the grip trophy, which its hand pose was made for. materials (OBJ only): usemtl name -> a game material path, or your own textures {\"colour\", \"normal\", \"normal_style\": \"opengl\"|\"directx\", \"surface\": \"metal\"|\"plain\"|[r,g,b]|PNG, or instead of surface \"metallic\", \"roughness\", \"ao\": a greyscale PNG or 0-1 each, \"glow\": a level or {\"level\", \"colour\": [r,g,b], \"self_illumination\"} to make it light up in the colour map's colours}; a usemtl whose MTL has map_Kd gets its own material without an entry. tracks: the track codes it goes to unless the player picks another trophy for them. preview: optional picture for the launcher. copy_from: game archives whose materials the OBJ's game materials name. second_source (OBJ only): the 2nd and 3rd place trophy, its own OBJ at the same scale as source (second_materials as materials). A map <name>_2nd.png / <name>_3rd.png beside any of a material's maps (colour, normal, metallic, roughness, ao) gives that place its own version of it. second_height: the second_source trophy's own height in metres (default: scaled as the winner's). constructor: \"2nd\" or \"3rd\" gives the constructors' trophy that place's trophy instead of the winner's; \"podium\" gives it the second_source trophy with its maps without a place suffix. reflections (experimental): true, or per material, turns on cubemap and screen-space reflections and lowers the specular anti-aliasing.",
+  "_comment": "The engine's own trophies, built into pack/ by package.bat (tools/build_pack.py). A track addon writes the same file for its own trophies and builds them into <its addon>/immersive-trophies/. id: the trophy type, \"trophy_\" and a-z, 0-9 or _, unique. name: shown in the launcher. donor: the stock trophy whose model layout it takes (default trophy_closed_a, which holds the most vertices) and, with height \"donor\", its height. grip: the stock trophy whose winner's hand pose it gets (default: the donor; \"none\" for no hand pose, as the game's own Monaco trophy). reference/README.md has the stock sizes. source: an OBJ, or \"<game archive>.erp:<model name part>\". height: metres, or \"grip\" (default): the height of the grip trophy, which its hand pose was made for. materials (OBJ only): usemtl name -> a game material path, or your own textures {\"colour\", \"normal\", \"normal_style\": \"opengl\"|\"directx\", \"surface\": \"metal\"|\"plain\"|[r,g,b]|PNG, or instead of surface \"metallic\", \"roughness\", \"ao\": a greyscale PNG or 0-1 each, \"glow\": a level or {\"level\", \"colour\": [r,g,b], \"self_illumination\"} to make it light up in the colour map's colours}; a usemtl whose MTL has map_Kd gets its own material without an entry. tracks: the track codes it goes to unless the player picks another trophy for them. preview: optional picture for the launcher. copy_from: game archives whose materials the OBJ's game materials name. second_source (OBJ only): the 2nd and 3rd place trophy, its own OBJ at the same scale as source (second_materials as materials). A map <name>_2nd.png / <name>_3rd.png beside any of a material's maps (colour, normal, metallic, roughness, ao) gives that place its own version of it. second_height: the second_source trophy's own height in metres (default: scaled as the winner's). constructor: \"2nd\" or \"3rd\" gives the constructors' trophy that place's trophy instead of the winner's; \"podium\" gives it the second_source trophy with its maps without a place suffix. reflections (experimental): true, or per material, turns on cubemap and screen-space reflections and lowers the specular anti-aliasing.",
   "trophies": [
     {
       "id": "trophy_austria",
@@ -265,6 +265,75 @@
       "reflections": {
         "roughness": 0.5
       }
+    },
+    {
+      "id": "trophy_laguna_seca",
+      "name": "Laguna Seca GP",
+      "donor": "trophy_closed_a",
+      "grip": "trophy_open_e",
+      "source": "models/laguna_seca/LagunaSeca.obj",
+      "height": 0.46,
+      "tracks": [
+        "laguna_seca"
+      ],
+      "reflections": {
+        "roughness": 0.5
+      }
+    },
+    {
+      "id": "trophy_korea",
+      "name": "Korean GP",
+      "donor": "trophy_closed_a",
+      "grip": "trophy_open_e",
+      "source": "models/korea/Korea.obj",
+      "height": 0.46,
+      "tracks": [
+        "korea"
+      ],
+      "reflections": true
+    },
+    {
+      "id": "trophy_jerez",
+      "name": "Jerez GP",
+      "donor": "trophy_closed_a",
+      "grip": "trophy_open_e",
+      "source": "models/jerez/Jerez.obj",
+      "height": 0.4575,
+      "offset": [
+        0,
+        0.05
+      ],
+      "offset_winner_only": true,
+      "tracks": [
+        "jerez"
+      ],
+      "second_source": "models/jerez/Jerez_Podium.obj",
+      "constructor": "podium",
+      "reflections": {
+        "roughness": 0.5
+      }
+    },
+    {
+      "id": "trophy_monaco_gp",
+      "name": "Monaco GP",
+      "donor": "trophy_closed_a",
+      "grip": "trophy_open_e",
+      "source": "models/monaco/Monaco.obj",
+      "height": 0.46,
+      "offset": [0.024, 0],
+      "offset_winner_only": true,
+      "tracks": ["monaco"],
+      "reflections": {"roughness": 0.5}
+    },
+    {
+      "id": "trophy_road_america",
+      "name": "Road America GP",
+      "donor": "trophy_closed_a",
+      "grip": "trophy_open_e",
+      "source": "models/road_america/RoadAmerica.obj",
+      "height": 0.46,
+      "tracks": ["roadame"],
+      "reflections": {"roughness": 0.5}
     },
     {
       "id": "trophy_hungary",

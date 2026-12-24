@@ -34,8 +34,9 @@ const SCENE_ERPS: [&str; 7] = [
     "podium/podium2022_celebrate_pitlane_02.erp",
 ];
 const SEQUENCE_ERPS: [&str; 2] = ["cinematicspodium.erp", "cinematicspodiummonaco.erp"];
-// Monaco's podium is its own scene with its own trophy.
-const NOT_PAIRED: [&str; 1] = ["monaco"];
+// Monaco's podium has its own archive: the same scene and sequences, and only some of the game's trophies.
+const MONACO: &str = "monaco";
+const MONACO_PODIUM: &str = "2025_asset_groups/animation_package/scenes/cinematics/cinematicspodiummonaco.erp";
 const FACTS: &str = include_str!("../../tools/track_trophies.json");
 
 fn sequence(n: u32) -> String {
@@ -202,7 +203,7 @@ impl App {
             picks: Map::new(),
             warnings: Vec::new(),
         };
-        self.load_pack(&self.own_dir.join(OWN_PACK), &self.addon, "Immersive Trophies", true, &mut w);
+        self.load_pack(&self.own_dir.join(OWN_PACK), &self.addon, "Immersive Podiums", true, &mut w);
         if self.host_calls.iter().any(|c| c == "addons") {
             w.addons = host.call("addons", Value::Null)?.as_array().cloned().unwrap_or_default();
             for a in w.addons.clone() {
@@ -227,7 +228,7 @@ impl App {
             w.tracks_known = true;
             for t in list {
                 let code = t["code"].as_str().unwrap_or_default().to_owned();
-                if code.is_empty() || NOT_PAIRED.contains(&code.as_str()) || w.tracks.iter().any(|x| x.code == code) {
+                if code.is_empty() || w.tracks.iter().any(|x| x.code == code) {
                     continue;
                 }
                 let addon = if t["modded"] == json!(true) { t["addon"].as_str().map(str::to_owned) } else { None };
@@ -239,11 +240,27 @@ impl App {
                 });
             }
         }
+        if w.tracks_known {
+            // profile_tracks lists the last build's tracks, so a track addon turned on since then isn't in it yet
+            let mut missing: Vec<String> = w.trophies.iter().flat_map(|x| x.tracks.iter().cloned()).collect();
+            missing.retain(|c| !w.tracks.iter().any(|t| t.code == *c));
+            for a in &w.addons {
+                let id = a["id"].as_str().unwrap_or_default();
+                if missing.is_empty() || a["enabled"] != json!(true) || id == self.addon {
+                    continue;
+                }
+                for code in added_tracks(Path::new(a["dir"].as_str().unwrap_or_default())) {
+                    if !missing.contains(&code) {
+                        continue;
+                    }
+                    missing.retain(|c| *c != code);
+                    w.tracks.push(Track { name: title(&code), addon_name: Some(name_of(id, &w.addons)), addon: Some(id.to_owned()), code });
+                }
+            }
+        }
         if !w.tracks_known {
             for code in self.facts["tracks"].as_object().into_iter().flatten().map(|(k, _)| k) {
-                if !NOT_PAIRED.contains(&code.as_str()) {
-                    w.tracks.push(Track { code: code.clone(), name: title(code), addon: None, addon_name: None });
-                }
+                w.tracks.push(Track { code: code.clone(), name: title(code), addon: None, addon_name: None });
             }
         }
         // 1.0 has no Trophies page: every track gets its trophy automatically, so picks saved by a test build are
@@ -304,6 +321,35 @@ fn json_files(dir: &Path, depth: u32, out: &mut Vec<PathBuf>) {
             out.push(p);
         }
     }
+}
+
+/// The codes of the tracks an addon's op files add: each `track.add` whose package the launcher takes (a code, an
+/// archive and a base track). A database value for a track the build doesn't add fails the whole build, so an op or
+/// a file with a `when` is passed over: its track is paired once a build has added it (profile_tracks).
+fn added_tracks(dir: &Path) -> Vec<String> {
+    let read = |p: PathBuf| std::fs::read_to_string(p).ok().and_then(|s| serde_json::from_str::<Value>(&s).ok());
+    let Some(manifest) = read(dir.join("swofty.json")) else { return Vec::new() };
+    let mut out = Vec::new();
+    for rel in manifest["operations"]["assets"].as_array().into_iter().flatten().filter_map(Value::as_str) {
+        let Some(file) = read(dir.join(rel)) else { continue };
+        if !file["when"].is_null() {
+            continue;
+        }
+        for op in file["ops"].as_array().or(file.as_array()).into_iter().flatten() {
+            if op["op"] != json!("track.add") || !op["when"].is_null() {
+                continue;
+            }
+            let Some(package) = op["source"].as_str().and_then(|s| read(dir.join(s).join("manifest.json"))) else { continue };
+            let base = &package["activation"];
+            if package["erp"].is_string()
+                && (base["copy_from_track"].is_string() || base["copy_slot"].is_string())
+                && let Some(code) = package["track_code"].as_str()
+            {
+                out.push(code.to_owned());
+            }
+        }
+    }
+    out
 }
 
 impl App {
@@ -394,10 +440,14 @@ impl App {
         let podium = self.original(host, PODIUM)?;
         let stock: HashSet<String> = bxml::scene_types(&podium.fragments(SCENE)?[0])?.into_iter().collect();
         let have: HashSet<&str> = podium.entries.iter().map(|e| e.name.as_str()).collect();
+        // Monaco's own trophy goes into its podium's archive too
+        let at_monaco: HashSet<&str> = pairs.iter().filter(|(t, _)| t.code == MONACO).map(|(_, x)| x.id.as_str()).collect();
+        let monaco = if at_monaco.is_empty() { None } else { Some(self.original(host, MONACO_PODIUM)?) };
+        let have_monaco: HashSet<&str> = monaco.iter().flat_map(|a| &a.entries).map(|e| e.name.as_str()).collect();
         let mut types: Vec<(String, String)> = Vec::new();
         let mut grips: Vec<(String, String)> = Vec::new();
         let (mut copies, mut adds, mut replaces, mut db) = (Vec::new(), Vec::new(), Vec::new(), Vec::new());
-        let mut seen: HashSet<String> = HashSet::new();
+        let mut seen: HashSet<(&str, String)> = HashSet::new();
         let mut lines = Vec::new();
         for x in &used {
             if stock.contains(&x.id) {
@@ -412,21 +462,27 @@ impl App {
                 warnings.push(format!("{}: {} takes the grip of {}, which isn't a stock podium trophy; left out", x.addon_name, x.id, x.grip));
                 continue;
             }
-            for o in &x.ops {
-                let res = o["resource"].as_str().unwrap_or_default().to_owned();
-                if have.contains(res.as_str()) || !seen.insert(res.clone()) {
-                    continue; // already in the archive, or added by another trophy (a shared game material)
-                }
-                match o["op"].as_str() {
-                    Some("copy-resource") => copies.push(json!({ "op": "erp.copy-resource", "from_erp": o["from_erp"],
-                        "erp": PODIUM, "resource": res })),
-                    _ => {
-                        let mut sources = Vec::new();
-                        for s in o["sources"].as_array().into_iter().flatten() {
-                            sources.push(self.source(x, s.as_str().unwrap_or_default())?);
+            let mut homes = vec![(PODIUM, &have)];
+            if at_monaco.contains(x.id.as_str()) {
+                homes.push((MONACO_PODIUM, &have_monaco));
+            }
+            for (erp, have) in homes {
+                for o in &x.ops {
+                    let res = o["resource"].as_str().unwrap_or_default().to_owned();
+                    if have.contains(res.as_str()) || !seen.insert((erp, res.clone())) {
+                        continue; // already in the archive, or added by another trophy (a shared game material)
+                    }
+                    match o["op"].as_str() {
+                        Some("copy-resource") => copies.push(json!({ "op": "erp.copy-resource", "from_erp": o["from_erp"],
+                            "erp": erp, "resource": res })),
+                        _ => {
+                            let mut sources = Vec::new();
+                            for s in o["sources"].as_array().into_iter().flatten() {
+                                sources.push(self.source(x, s.as_str().unwrap_or_default())?);
+                            }
+                            adds.push(json!({ "op": "erp.add-resource", "erp": erp, "resource": res, "type": o["type"],
+                                "sources": sources }));
                         }
-                        adds.push(json!({ "op": "erp.add-resource", "erp": PODIUM, "resource": res, "type": o["type"],
-                            "sources": sources }));
                     }
                 }
             }

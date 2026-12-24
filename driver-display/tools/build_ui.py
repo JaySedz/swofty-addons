@@ -654,6 +654,32 @@ CLIP_LIKE = LCD + '/info_lap_time?context=animation'
 LIST = L  # the list helper, for code inside main (where L is a local label size)
 
 
+def car_shape(art):
+    """2.3.27: the whole car's shape (every part of art/car, a little wider, its gaps closed) on the 1672 x 944 canvas."""
+    from PIL import Image, ImageChops, ImageDraw, ImageFilter
+
+    def grow(im, n, op):  # n px out (lighter) or in (darker), as an octagon: a square step, then a cross
+        for i in range(n):
+            ds = [(1, 0), (-1, 0), (0, 1), (0, -1)] + ([(1, 1), (1, -1), (-1, 1), (-1, -1)] if i % 2 else [])
+            out = im
+            for dx, dy in ds:
+                out = op(out, ImageChops.offset(im, dx, dy))
+            im = out
+        return im
+    shape = Image.new('L', (1672, 944), 0)
+    for f in sorted(os.listdir(art)):
+        canvas = Image.new('L', (1672, 944), 0)
+        canvas.paste(Image.open(os.path.join(art, f)).convert('RGBA').getchannel('A'), (0, 0))
+        shape = ImageChops.lighter(shape, canvas)
+    shape = shape.point(lambda v: 255 if v > 24 else 0)
+    shape = grow(shape, 44, ImageChops.lighter)  # out, the holes inside filled, back in: a 7 px rim stays
+    hole = shape.copy()
+    ImageDraw.floodfill(hole, (0, 0), 255)
+    shape = ImageChops.lighter(shape, ImageChops.invert(hole))
+    shape = grow(shape, 37, ImageChops.darker)
+    return shape.filter(ImageFilter.GaussianBlur(1))
+
+
 def clip_keys(rgba, alpha=1.0):
     import struct
 
@@ -977,18 +1003,24 @@ def main():
     _kind = json.load(open(os.path.join(ROOT, 'screens', SCREEN, 'screen.json'), encoding='utf-8')).get('kind')
     sc_car = (lambda bx: bx) if _kind == 'classic' else fit_map(tuple(SC_CAR))
 
+    # 2.3.27: a car page with a bright background (screen.json "car_back": {"pages", "colour"}, the Mercedes's yellow
+    # one under a safety car) draws the car's own shape in a dark colour under the car, so its colours read as on
+    # black. The car then sits CAR_UP layers higher: the page's colour (51), the shape (52), the car (53-59)
+    CAR_BACK = json.load(open(os.path.join(ROOT, 'screens', SCREEN, 'screen.json'), encoding='utf-8')).get('car_back')
+    CAR_UP = 2 if CAR_BACK else 0
+
     def car_part(stem, key, layer):
         """A damage part: a copy per colour, each shown by its own leaf (c<g|a|r>_<key>); 2.0.0: one copy, in the
         screen's car area. While its damage is unknown none shows and the grey base car shows through."""
         tag, view_res, box = car_texture(stem)
         part_stems.append(stem)
         for c, colour in (('g', PART_G), ('a', PART_A), ('r', PART_R)):
-            car_quad(f'{tag}_{c}', view_res, sc_car(box), colour, H + f'c{c}_{key}', layer)
+            car_quad(f'{tag}_{c}', view_res, sc_car(box), colour, H + f'c{c}_{key}', layer + CAR_UP)
 
     def car_fixed(stem, colour, layer):
         """A part not coloured by damage: shown on the car page."""
         tag, view_res, box = car_texture(stem)
-        car_quad(f'{tag}_f', view_res, sc_car(box), colour, H + 'p1', layer)
+        car_quad(f'{tag}_f', view_res, sc_car(box), colour, H + 'p1', layer + CAR_UP)
 
     def overlay_texture(tag, alpha):
         """A full-canvas texture from an alpha picture (1672 x 944, the canvas's full resolution since 1.5.9; 836 x 472
@@ -1410,7 +1442,10 @@ def main():
         canvas.paste(a, (0, 0))
         union = ImageChops.lighter(union, canvas)
     car_view = overlay_texture('rd_ovl_car0', union)
-    car_quad('rd_ovl_car0', car_view, sc_car((0, 0, 1670, 942)), PART_N, H + 'p1', 51)  # 2.0.0: one copy
+    car_quad('rd_ovl_car0', car_view, sc_car((0, 0, 1670, 942)), PART_N, H + 'p1', 51 + CAR_UP)  # 2.0.0: one copy
+    if CAR_BACK:  # 2.3.27
+        car_quad('rd_ovl_carb', overlay_texture('rd_ovl_carb', car_shape(os.path.join(ROOT, 'art', 'car'))),
+                 sc_car((0, 0, 1670, 942)), tuple(CAR_BACK['colour']), H + 'tp_' + CAR_BACK['pages'], 52)
 
     LABEL_K = [1.0]
     KM = 1670 / 1280
@@ -1777,9 +1812,10 @@ def main():
     tp_combos = set()
 
     TP_ST = 'rqsdept'  # 2.0.1: race, practice, race under a SC, car, car under a SC, pit, pit under a SC
+    TP_ALL = TP_ST + 'xyuv'  # 2.3.30: red flag pages: race, practice, car, pit (the Mercedes's)
 
     def tp_vis(states):
-        states = ''.join(c for c in TP_ST if c in states)
+        states = ''.join(c for c in TP_ALL if c in states)
         tp_combos.add(states)
         return H + f'tp_{states}'
 
@@ -1820,8 +1856,15 @@ def main():
     tp_nseg = {}
     pages = [dict(p, page=st) for st, p in SC['pages'].items()]
     allp = ''.join(p['page'] for p in pages)
+    if CAR_BACK:
+        tp_vis(CAR_BACK['pages'])  # its own switch, in the list below
     if pages:
-        tp_box('rd_tp_bg', (0, 0, 1280, 720), tuple(pages[0]['bg']), tp_vis(allp), L_BACK + 1)
+        # 2.3.27: a page may have a background of its own (the Mercedes's yellow safety car pages): one box a colour
+        bgs = {}
+        for p in pages:
+            bgs.setdefault(tuple(p['bg']), []).append(p['page'])
+        for i, (c, sts) in enumerate(bgs.items()):
+            tp_box('rd_tp_bg' + (str(i) if i else ''), (0, 0, 1280, 720), c, tp_vis(''.join(sts)), L_BACK + 1)
     # the values: one widget for the pages that have it in the same place
     vals = {}
     sw_vals = []
@@ -1861,7 +1904,7 @@ def main():
             sw_vals += lst
             continue
         v = lst[0][1]
-        combo = ''.join(c for c in TP_ST if c in {st for st, _ in lst})
+        combo = ''.join(c for c in TP_ALL if c in {st for st, _ in lst})
         for t, col in v['colours'].items():
             tp_text(f'rd_tp_g{i:02d}{t}', v['x'], v['y'], v['leaf'], H + f"tp{combo}_{v['switch']}_{t}", v['cap'],
                     v['align'], v['style'], tuple(col) if col else None)
@@ -1907,7 +1950,7 @@ def main():
         # a picture per (colour, page set): the labels of that colour shown on exactly those pages
         groups = {}
         for k, sts in pic_labs.items():
-            groups.setdefault((k[5], ''.join(c for c in TP_ST if c in sts)), []).append(k)
+            groups.setdefault((k[5], ''.join(c for c in TP_ALL if c in sts)), []).append(k)
         for gi, ((col, sts), ks) in enumerate(sorted(groups.items(), key=lambda g: (g[0][1], g[0][0]))):
             img = Image.new('L', (1672, 944), 0)
             d = _LD.Draw(img)
@@ -1969,7 +2012,8 @@ def main():
                 tg = 'fu' if role == 'fuel' else 'dl'
                 bright = max(c) > 180  # 2.0.1: a bright box (black text) gets bright red / grey
                 for t, colour in (('g', c), ('r', (235, 50, 45) if bright else (150, 44, 40)),
-                                  ('n', (255, 255, 255) if bright else (58, 60, 66))):  # 2.0.11: white with no delta
+                                  ('n', tuple(r['none']) if r.get('none') else  # 2.3.27: its own with no delta
+                                   (255, 255, 255) if bright else (58, 60, 66))):  # 2.0.11: white with no delta
                     tp_box(f'rd_tp{st}_{tg}{t}', rect, colour, H + f'tp{st}_{tg}_{t}', L_BACK + 3)
             elif role == 'mode':
                 # 2.0.1: purple while straight mode is active, the screen's own colour (rect's colour) otherwise
@@ -2056,6 +2100,13 @@ def main():
                     pc = sp0.get('colour')
                     pc = TP_INK if pc == 'ink' else tuple(pc) if pc else colour
                     own_text(f'rd_pop_{part}_{tone}{sz}', sp, leaf, vis, pc, L_POPTEXT)
+        # 2.3.25: a brake bias change as its number alone over its own box (the Mercedes's: black on orange, no title).
+        # In the gear's style: the only one that draws this big (OSD_24_bold stops at cap 71)
+        bp = SC.get('popup_bbal')
+        if bp:
+            tp_box('rd_pop_bbal', bp['rect'], tuple(bp['colour']), H + 'pop_bbal', L_POP)
+            tp_text('rd_pop_bbal_v', bp['x'], bp['y'], 'pop_bbal_v', H + 'pop_bbal', bp['cap'], 'centre', 'OSD_80_bold',
+                    TP_INK, L_POPTEXT)
     if OWN_ALERT:
         ar, at = SC['alert'], SC['alert_text']
         for tag, colour in SC.get('alert_colours', {}).items():
@@ -2190,6 +2241,10 @@ def main():
                 'resource': c25['idf'] + 'lod=all&vb=3', 'fragment': 1, 'source': 'erp/ferrari25_screen_vb3.bin'})
     json.dump({'schema_version': 1, 'ops': ops}, open(os.path.join(ROOT, OUTP, 'ops.json'), 'w'), indent=2)
     json.dump(TP_SHARED, open(os.path.join(ROOT, OUTP, 'tp_shared.json'), 'w'))  # 2.2.8: for the plugin (build_all)
+    # 2.3.30: the page sets with a red flag page in them: the plugin's fixed list has only the other pages' sets
+    red_sets = sorted(c for c in tp_combos if set(c) - set(TP_ST))
+    if red_sets:
+        json.dump(red_sets, open(os.path.join(ROOT, OUTP, 'tp_sets.json'), 'w'))
     # 1.2.15: ui/tex keeps only what an op uses (earlier builds left renumbered car part pictures behind, which were
     # packed with every release: 85 files the upload check flagged as unused)
     used = {src for op in ops for src in op.get('sources', [op.get('source')]) if src}

@@ -9,6 +9,7 @@ inline constexpr ScreenMarker kScreens[] = {
     {"ferrari", "grid", "eaid://ui_package/art/textures/rd_scr_ferr.tif"},
     {"classic", "classic", "eaid://ui_package/art/textures/rd_scr_clas.tif"},
     {"mclaren", "grid", "eaid://ui_package/art/textures/rd_scr_mcla.tif"},
+    {"mercedes", "grid", "eaid://ui_package/art/textures/rd_scr_merc.tif"},
     {"red_bull", "grid", "eaid://ui_package/art/textures/rd_scr_red_.tif"},
     {"custom", "grid", "eaid://ui_package/art/textures/rd_scr_cust.tif"},
 };

@@ -106,7 +106,7 @@ constexpr bool test_mercedes_worst = false;   // 1.0.1: testing switch removed f
 namespace {
 
 constexpr const char *kAddon = "sedz.immersive-performance";
-constexpr const char *kVersion = "1.0.35";
+constexpr const char *kVersion = "1.0.37";
 // a team at 0 on its curve has this share of each department's tree, at 1 the max: Realistic 15 .. 55 % (the stock cars'
 // own differences stay), Wild 5 .. 70 %
 constexpr double kMinShareR = 0.15, kMaxShareR = 0.55, kMinShareW = 0.05, kMaxShareW = 0.70;
@@ -453,11 +453,31 @@ void save_now()
                     id.c_str(), swofty::career::name(r));
 }
 
+// 1.0.36, flow thread. Team HQ entered since this career was loaded: before that a new career has no player yet, and the
+// game's own R&D code faults on the season's setup.
+bool g_hub_seen = false;
+std::chrono::steady_clock::time_point g_hub_early{}; // Team HQ was entered before the career showed as loaded
+bool g_late_retry = false;                           // an R&D write was answered "late": steer again
+
+// 1.0.37: a new career runs under a temporary id (<mode>:new<n>) until its first save, and n starts again at 1 with every
+// game start: what is stored under one the first time it shows in this game is an older career's that was never saved.
+// (At the first save the launcher moves the data to the career's own id.)
+bool temporary_id(const std::string &id) { return id.find(":new") != std::string::npos; }
+
 void load_career(const std::string &id, bool my_team)
 {
+    static std::vector<std::string> begun; // flow thread: the temporary ids this game has already started afresh
+    bool afresh = temporary_id(id) && std::find(begun.begin(), begun.end(), id) == begun.end();
+    if (afresh)
+        begun.push_back(id);
+    auto now = std::chrono::steady_clock::now();
+    g_hub_seen = g_hub_early.time_since_epoch().count() && now - g_hub_early < std::chrono::seconds(30);
+    g_hub_early = {};
+    g_late_retry = false;
     swofty::json::Value data = swofty::json::Value::object();
     auto got = swofty::career::saves::data(kAddon).get(id);
-    if (got && got->value.is_object())
+    bool found = got && got->value.is_object();
+    if (found && !afresh)
         data = got->value;
     std::lock_guard<std::mutex> lk(g_mu);
     g_career = id;
@@ -465,7 +485,7 @@ void load_career(const std::string &id, bool my_team)
     g_data = data;
     if (!g_data["seasons"].is_object())
         g_data["seasons"] = swofty::json::Value::object();
-    g_dirty = false;
+    g_dirty = found && afresh; // write over the old career's data
     g_season = -1;
     g_curves.clear();
     g_you = std::string(g_data["you"].as_string());
@@ -474,12 +494,15 @@ void load_career(const std::string &id, bool my_team)
     g_rounds = int(g_data["last_rounds"].as_int(0));
     int season = int(g_data["last_season"].as_int(0));
     swofty::log("[immersive-performance] career %s (%s) loaded: %s", id.c_str(), my_team ? "My Team" : "Driver Career",
-                got ? "stored curves found" : "no stored curves yet");
+                found && afresh ? "a new career, no stored curves yet (an older unsaved career's data ignored)"
+                : found         ? "stored curves found"
+                                : "no stored curves yet");
     use_season(season);
 }
 
 void unload_career()
 {
+    g_hub_seen = g_late_retry = false;
     std::lock_guard<std::mutex> lk(g_mu);
     g_career.clear();
     g_curves.clear();
@@ -1099,6 +1122,80 @@ std::string up_request(int64_t team, int64_t upgrade, int car = -1)
     return r + "}";
 }
 
+// 1.0.36, flow thread. Every R&D write goes through here. The launcher answers SWOFTY_ASSET_LATE while the career isn't
+// ready (no player in it yet): from the first late answer the rest of the visit's writes are not sent, nothing is marked
+// as done, and the visit runs again (season_start_check).
+bool g_rnd_late = false;
+
+int rnd_write(std::string_view op, const std::string &q)
+{
+    if (g_rnd_late)
+        return SWOFTY_ASSET_LATE;
+    int r = op == "research"  ? rnd::research(q)
+            : op == "develop" ? rnd::develop(q)
+            : op == "fit"     ? rnd::fit(q)
+            : op == "cancel"  ? rnd::cancel(q)
+            : op == "reset"   ? rnd::reset(q)
+                              : int(SWOFTY_ASSET_INVALID);
+    g_rnd_late = r == SWOFTY_ASSET_LATE;
+    return r;
+}
+
+// g_mu NOT held. The second half of a change whose first half went through (develop and fit after research, reset after
+// cancel): a late one is kept with the career and sent first at the next try, since the part's state no longer shows it.
+int rnd_follow(std::string_view op, const std::string &q)
+{
+    int r = rnd_write(op, q);
+    if (r == SWOFTY_ASSET_LATE) {
+        std::lock_guard<std::mutex> lk(g_mu);
+        auto w = json::Value::object();
+        w["op"] = std::string(op);
+        w["request"] = q;
+        auto &l = g_data["late"];
+        if (!l.is_array())
+            l = json::Value::array();
+        l.push_back(w);
+        g_dirty = true;
+    }
+    return r;
+}
+
+// g_mu NOT held. Sends the kept writes, in order; those still late are kept again.
+void rnd_replay()
+{
+    std::vector<std::pair<std::string, std::string>> l;
+    {
+        std::lock_guard<std::mutex> lk(g_mu);
+        if (g_career.empty())
+            return;
+        if (const auto *a = std::as_const(g_data)["late"].if_array())
+            for (const auto &w : *a)
+                l.push_back({std::string(w["op"].as_string()), std::string(w["request"].as_string())});
+        if (l.empty())
+            return;
+        g_data["late"] = json::Value::array();
+        g_dirty = true;
+    }
+    int ok = 0, late = 0;
+    for (const auto &[op, q] : l) {
+        int r = rnd_follow(op, q);
+        ok += r == SWOFTY_ASSET_OK;
+        late += r == SWOFTY_ASSET_LATE;
+    }
+    swofty::log("[immersive-performance] R&D writes kept from a late answer: %d done, %d refused, %d still late", ok,
+                int(l.size()) - ok - late, late);
+}
+
+// True when this visit got a late answer: the caller stops there with nothing marked, and it is tried again.
+bool rnd_stopped(const char *where)
+{
+    if (!g_rnd_late)
+        return false;
+    g_late_retry = true;
+    swofty::log("[immersive-performance] R&D: the career isn't ready yet (late answer, %s): trying again in 10 s", where);
+    return true;
+}
+
 struct Row {
     int64_t hash;
     std::string state;
@@ -1182,17 +1279,20 @@ Moved steer_team(int64_t team, const double target[kDepts + 1], bool exact, std:
                     if ((r.state != "available" && !researched) || r.locked)
                         continue;
                     std::string q = up_request(team, r.hash, car);
-                    if (!researched && rnd::research(q) != SWOFTY_ASSET_OK) {
+                    int rr = researched ? int(SWOFTY_ASSET_OK) : rnd_write("research", q);
+                    if (rr == SWOFTY_ASSET_LATE)
+                        return m;
+                    if (rr != SWOFTY_ASSET_OK) {
                         ++m.refused;
                         continue;
                     }
                     if (dev) {
-                        rnd::develop(q);
+                        rnd_follow("develop", q);
                         if (car >= 0)
-                            rnd::fit(q);
+                            rnd_follow("fit", q);
                         else {
-                            rnd::fit(up_request(team, r.hash, 0));
-                            rnd::fit(up_request(team, r.hash, 1));
+                            rnd_follow("fit", up_request(team, r.hash, 0));
+                            rnd_follow("fit", up_request(team, r.hash, 1));
                         }
                     }
                     ++have;
@@ -1208,12 +1308,14 @@ Moved steer_team(int64_t team, const double target[kDepts + 1], bool exact, std:
                         continue; // not on this car
                     auto take_back = [&](int c) {
                         std::string q = up_request(team, it->hash, c);
-                        int r = it->state == "completed" ? rnd::reset(q) : rnd::cancel(q);
+                        int r = rnd_write(it->state == "completed" ? "reset" : "cancel", q);
                         if (r == SWOFTY_ASSET_OK && it->state != "completed")
-                            rnd::reset(q);
+                            rnd_follow("reset", q);
                         return r;
                     };
                     int r = take_back(car);
+                    if (r == SWOFTY_ASSET_LATE)
+                        return m;
                     if (r != SWOFTY_ASSET_OK && car < 0) {
                         // 1.0.14: My Team AI teams: a part on both cars is taken back one car at a time
                         int r0 = take_back(0), r1 = take_back(1);
@@ -1673,9 +1775,11 @@ Moved reg_reset_team(int64_t team, int mask, int partial = 0)
         for (size_t i = 0; i < take; ++i) {
             const auto &[up, st] = rows[d][n - 1 - i];
             std::string q = up_request(team, up);
-            int r = st == "completed" ? rnd::reset(q) : rnd::cancel(q);
+            int r = rnd_write(st == "completed" ? "reset" : "cancel", q);
+            if (r == SWOFTY_ASSET_LATE)
+                return m;
             if (r == SWOFTY_ASSET_OK && st != "completed")
-                rnd::reset(q);
+                rnd_follow("reset", q);
             if (r == SWOFTY_ASSET_OK)
                 ++m.removed;
             else
@@ -1976,14 +2080,17 @@ Moved restore_team(int64_t team, const json::Value &snap)
             if (it == st.end() || it->second != "available")
                 continue;
             std::string q = up_request(team, up);
-            if (rnd::research(q) != SWOFTY_ASSET_OK) {
+            int rr = rnd_write("research", q);
+            if (rr == SWOFTY_ASSET_LATE)
+                return m;
+            if (rr != SWOFTY_ASSET_OK) {
                 ++m.refused;
                 continue;
             }
             if (dev) {
-                rnd::develop(q);
-                rnd::fit(up_request(team, up, 0));
-                rnd::fit(up_request(team, up, 1));
+                rnd_follow("develop", q);
+                rnd_follow("fit", up_request(team, up, 0));
+                rnd_follow("fit", up_request(team, up, 1));
             }
             ++m.added;
             any = true;
@@ -2212,10 +2319,14 @@ void fault_pass(const json::Array &teams, bool my_team, bool baseline, int reg_n
                 // 1.0.11: the old version goes back on the car, so the loss ends here; the part is taken back to be
                 // built again (My Team: its research kept, only the build to redo; the fault is in the build)
                 std::string q = up_request(key, f["hash"].as_int(0), per_car ? car : -1);
-                int rr = rnd::reset(q);
+                int rr = rnd_write("reset", q);
+                if (rr == SWOFTY_ASSET_LATE)
+                    continue; // 1.0.36: still hidden, disclosed at the next try
                 bool kept_research = false;
-                if (rr == SWOFTY_ASSET_OK && per_car)
-                    kept_research = rnd::research(q) == SWOFTY_ASSET_OK; // instant, no RP: back to "to be built"
+                if (rr == SWOFTY_ASSET_OK && per_car) {
+                    int kr = rnd_follow("research", q); // instant, no RP: back to "to be built"
+                    kept_research = kr == SWOFTY_ASSET_OK || kr == SWOFTY_ASSET_LATE;
+                }
                 f["state"] = "fixing";
                 f["driven"] = false;
                 if (rr == SWOFTY_ASSET_OK)
@@ -2348,6 +2459,11 @@ void steer_all()
     reg_system(regs_mode() != "off"); // 1.0.1: the game's own regulation system off with the addon's changes
     read_team_names();
     log_reg_schedule();
+    bool again = g_late_retry; // 1.0.36: this visit follows a late answer
+    g_rnd_late = g_late_retry = false;
+    rnd_replay();
+    if (rnd_stopped("writes kept from before"))
+        return;
     if (swing() == Swing::off) {
         if (auto tx = rnd::teams()) {
             bool mt;
@@ -2360,6 +2476,7 @@ void steer_all()
             if (const auto *ta = tj["teams"].if_array())
                 fault_pass(*ta, mt, false, 0); // 1.0.8
             fault_mark();
+            rnd_stopped("faulty parts");
             g_need_all.store(true);
         }
         return;
@@ -2387,7 +2504,8 @@ void steer_all()
         season_key = std::to_string(g_season < 0 ? 0 : g_season);
         first_visit = !std::as_const(g_data)["seasons"][season_key]["set"].as_bool(false);
     }
-    log_rnd_states(j, g_team_names, my_team); // before any change: what the game did since the last visit
+    if (!again)
+        log_rnd_states(j, g_team_names, my_team); // before any change: what the game did since the last visit
     if (my_team && perf_log) {
         // 1.0.15: the parts built on each of your cars, to check which tree car is yours (car 0 is assumed yours)
         for (const auto &t : *teams) {
@@ -2482,6 +2600,8 @@ void steer_all()
             if (player)
                 yours += m.added;
         }
+        if (rnd_stopped("putting finished upgrades back"))
+            return;
         if (put || refused) {
             swofty::log("[immersive-performance] the game's own regulation change took back finished upgrades (a career "
                         "older than the addon's regulations): %d put back, %d refused |%s",
@@ -2510,6 +2630,8 @@ void steer_all()
             removed += m.removed;
             refused += m.refused;
         }
+        if (rnd_stopped("regulation reset"))
+            return;
         std::string list = reg_list(reg_now);
         swofty::log("[immersive-performance] new regulations for season %d: %s on every team, %d upgrade(s) taken "
                     "back, %d refused",
@@ -2646,6 +2768,8 @@ void steer_all()
             }
         } else
             m = steer_team(key, target, first_visit && !start_only, line, reg_held ? cap : nullptr, -1, start_only);
+        if (rnd_stopped(team.c_str()))
+            return; // 1.0.36: neither the season nor this team is marked as set
         if (start_only) {
             std::lock_guard<std::mutex> lk(g_mu);
             g_data["seasons"][season_key]["you_start"] = true;
@@ -2732,6 +2856,7 @@ void steer_all()
     }
     fault_pass(*teams, my_team, first_visit || reg_apply, reg_apply ? reg_now : 0); // 1.0.8
     fault_mark();
+    rnd_stopped("faulty parts");
     if (own_regs) {
         // 1.0.1: every team's finished upgrades after this visit's changes, for undoing the game's own regulation change
         auto all = json::Value::object();
@@ -2891,7 +3016,10 @@ void poll_career()
 // 0.2.14: a new season's start (regulation reset, season-start R&D) runs without waiting for a Team HQ visit: in My
 // Team the R&D screen can be opened in a new season before the Team HQ event fires. Runs 10 s after the season is
 // first seen unset (so the game's own rollover is done), then every 10 s until a run marks the season set.
+// 1.0.36: only once Team HQ has been entered in this career (a new career has no player before that, and the game's fit
+// code faults). Also runs a visit again after a late answer.
 double g_season_wait = -1;
+bool g_hub_event = false; // the career.hub event is there
 
 // 1.1.1: each car's top speed in the session, to see whether the AI uses the real-world car rules.
 float g_top[kCars] = {};
@@ -2943,7 +3071,14 @@ void season_start_check(double dt)
         unset = !g_career.empty() && g_season >= 0 && g_round > 0 &&
                 !std::as_const(g_data)["seasons"][std::to_string(g_season)]["set"].as_bool(false);
     }
-    if (!unset || swing() == Swing::off) {
+    // without the Team HQ event: a career past its first round has its player
+    bool ready = g_hub_seen;
+    if (!g_hub_event) {
+        std::lock_guard<std::mutex> lk(g_mu);
+        ready = g_season > 0 || g_round > 1;
+    }
+    unset &= swing() != Swing::off;
+    if (!ready || (!unset && !g_late_retry)) {
         g_season_wait = -1;
         return;
     }
@@ -2953,7 +3088,8 @@ void season_start_check(double dt)
     if (g_season_wait < 10.0)
         return;
     g_season_wait = 0;
-    swofty::log("[immersive-performance] new season seen before a Team HQ visit: setting it up now");
+    swofty::log(g_late_retry ? "[immersive-performance] R&D: trying again after the late answer"
+                             : "[immersive-performance] new season seen before a Team HQ visit: setting it up now");
     steer_all();
 }
 
@@ -3217,9 +3353,19 @@ SWOFTY_ON_LOAD
             if (!ev || ev->a != 1)
                 return; // 1: the Team HQ was entered
             poll_career();
+            bool loaded;
+            {
+                std::lock_guard<std::mutex> lk(g_mu);
+                loaded = !g_career.empty();
+            }
+            if (loaded)
+                g_hub_seen = true;
+            else
+                g_hub_early = std::chrono::steady_clock::now();
             read_season_dates(true); // before the season's regulations are rolled
             steer_all();
         });
+    g_hub_event = hub == swofty::events::Result::ok;
     swofty::log("[immersive-performance] Team HQ event %s; career R&D library %s; game database reads %s",
                 hub == swofty::events::Result::ok ? "on" : "NOT AVAILABLE", rnd::detail::table() ? "found" : "NOT FOUND (the R&D will not change)",
                 swofty::db::available() ? "available" : "not ready yet");

@@ -19,6 +19,8 @@ xcopy /e /i /q /y pack build\pkg\pack >nul
 xcopy /e /i /q /y bin build\pkg\bin >nul
 rem The podium team member: made by tools\build_faces.py (erp\) and build_native.bat (the dll).
 xcopy /e /i /q /y erp build\pkg\erp >nul || exit /b 1
+rem The engineers of season addons' teams: made by tools\build_engineers.py.
+xcopy /e /i /q /y assets build\pkg\assets >nul || exit /b 1
 mkdir build\pkg\native
 copy /y native\podium_team_member.dll build\pkg\native\ >nul || exit /b 1
 if not exist dist mkdir dist

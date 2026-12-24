@@ -19,6 +19,12 @@
    "preview": "ui/mclaren/preview.png"
   },
   {
+   "id": "mercedes",
+   "label": "Mercedes 2026 (test)",
+   "test": true,
+   "preview": "ui/mercedes/preview.png"
+  },
+  {
    "id": "red_bull",
    "label": "Red Bull",
    "test": false,

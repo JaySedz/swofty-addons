@@ -69,6 +69,13 @@ def main():
            'struct TpShared {', '    const char *pages, *sw, *c;', '};',
            'inline constexpr TpShared kTpShared[] = {']
     hdr += [f'    {{"{a}", "{b}", "{c}"}},' for a, b, c in sorted(sh)] + ['    {"", "", ""},', '};', '']
+    # 2.3.30: the page sets with a red flag page in them (tp_<pages>), from the screens that have such pages
+    sets = set()
+    for sid, _ in built:
+        sp = os.path.join(ROOT, 'ui', sid, 'tp_sets.json')
+        if os.path.exists(sp):
+            sets |= set(json.load(open(sp)))
+    hdr += ['inline constexpr const char *kTpSets[] = {'] + [f'    "{c}",' for c in sorted(sets)] + ['    "",', '};', '']
     open(os.path.join(ROOT, 'native', 'src', 'tp_shared.hpp'), 'w', encoding='utf-8').write(chr(10).join(hdr))
     json.dump({'schema_version': 1, 'ops': ops}, open(os.path.join(ROOT, 'erp', 'driver_display.json'), 'w'), indent=2)
     # 2.0.6: the Screen choice is on the Driver Display page (the helper), not in the addon settings: the helper

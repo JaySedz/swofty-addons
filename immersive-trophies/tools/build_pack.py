@@ -228,9 +228,11 @@ def main():
             tall2 = g2.pos[:, 1].max() - min(0.0, g2.pos[:, 1].min())
             g2.pos = g2.pos * (float(t['second_height']) / scale / tall2)  # build_slot then scales it by scale
         if t.get('offset_winner_only'):  # the other three keep the model where it was: a second copy of its vertices
-            if second or constructor != '1st':
-                raise SystemExit(f'{tid}: "offset_winner_only" doesn\'t go with "second_source" or "constructor"')
-            second, constructor = (copy.copy(g), variants), 'podium'
+            if second and constructor != 'podium' or not second and constructor != '1st':
+                raise SystemExit(f'{tid}: "offset_winner_only" needs "constructor": "podium" with a "second_source", and '
+                                 f'no "constructor" without one')
+            if not second:  # with a second model the other three have their own vertices already
+                second, constructor = (copy.copy(g), variants), 'podium'
         if t.get('offset'):  # metres in game, [right, towards the viewer]: which part of it sits in the hand
             for x in [g] + ([second[0]] if second and not t.get('offset_winner_only') else []):
                 x.pos = x.pos + np.array([t['offset'][0], 0, t['offset'][1]]) / scale

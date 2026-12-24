@@ -1,0 +1,1557 @@
+{
+ "schema_version": 1,
+ "ops": [
+  {
+   "op": "group.register",
+   "group": "asset_groups/animation_package/scenes/careerhub/lead_engineer/2025-sw08_caterham.assetgroup",
+   "erps": [
+    "2025_asset_groups/animation_package/scenes/careerhub/lead_engineer/2025-sauber.erp"
+   ],
+   "template": "asset_groups/animation_package/scenes/careerhub/lead_engineer/2025-sauber.assetgroup"
+  },
+  {
+   "op": "group.register",
+   "group": "asset_groups/animation_package/scenes/careerhub/lead_engineer/2025-sw08_ferrari.assetgroup",
+   "erps": [
+    "2025_asset_groups/animation_package/scenes/careerhub/lead_engineer/2025-ferrari.erp"
+   ],
+   "template": "asset_groups/animation_package/scenes/careerhub/lead_engineer/2025-ferrari.assetgroup"
+  },
+  {
+   "op": "group.register",
+   "group": "asset_groups/animation_package/scenes/careerhub/lead_engineer/2025-sw08_force_india.assetgroup",
+   "erps": [
+    "2025_asset_groups/animation_package/scenes/careerhub/lead_engineer/2025-forceindia.erp"
+   ],
+   "template": "asset_groups/animation_package/scenes/careerhub/lead_engineer/2025-forceindia.assetgroup"
+  },
+  {
+   "op": "group.register",
+   "group": "asset_groups/animation_package/scenes/careerhub/lead_engineer/2025-sw08_haas.assetgroup",
+   "erps": [
+    "2025_asset_groups/animation_package/scenes/careerhub/lead_engineer/2025-haas.erp"
+   ],
+   "template": "asset_groups/animation_package/scenes/careerhub/lead_engineer/2025-haas.assetgroup"
+  },
+  {
+   "op": "group.register",
+   "group": "asset_groups/animation_package/scenes/careerhub/lead_engineer/2025-sw08_lotus.assetgroup",
+   "erps": [
+    "2025_asset_groups/animation_package/scenes/careerhub/lead_engineer/2025-renault.erp"
+   ],
+   "template": "asset_groups/animation_package/scenes/careerhub/lead_engineer/2025-renault.assetgroup"
+  },
+  {
+   "op": "group.register",
+   "group": "asset_groups/animation_package/scenes/careerhub/lead_engineer/2025-sw08_mclaren.assetgroup",
+   "erps": [
+    "2025_asset_groups/animation_package/scenes/careerhub/lead_engineer/2025-mclaren.erp"
+   ],
+   "template": "asset_groups/animation_package/scenes/careerhub/lead_engineer/2025-mclaren.assetgroup"
+  },
+  {
+   "op": "group.register",
+   "group": "asset_groups/animation_package/scenes/careerhub/lead_engineer/2025-sw08_mercedes.assetgroup",
+   "erps": [
+    "2025_asset_groups/animation_package/scenes/careerhub/lead_engineer/2025-mercedes.erp"
+   ],
+   "template": "asset_groups/animation_package/scenes/careerhub/lead_engineer/2025-mercedes.assetgroup"
+  },
+  {
+   "op": "group.register",
+   "group": "asset_groups/animation_package/scenes/careerhub/lead_engineer/2025-sw08_redbull.assetgroup",
+   "erps": [
+    "2025_asset_groups/animation_package/scenes/careerhub/lead_engineer/2025-redbull.erp"
+   ],
+   "template": "asset_groups/animation_package/scenes/careerhub/lead_engineer/2025-redbull.assetgroup"
+  },
+  {
+   "op": "group.register",
+   "group": "asset_groups/animation_package/scenes/careerhub/lead_engineer/2025-sw08_sauber.assetgroup",
+   "erps": [
+    "2025_asset_groups/animation_package/scenes/careerhub/lead_engineer/2025-sauber.erp"
+   ],
+   "template": "asset_groups/animation_package/scenes/careerhub/lead_engineer/2025-sauber.assetgroup"
+  },
+  {
+   "op": "group.register",
+   "group": "asset_groups/animation_package/scenes/careerhub/lead_engineer/2025-sw08_toro_rosso.assetgroup",
+   "erps": [
+    "2025_asset_groups/animation_package/scenes/careerhub/lead_engineer/2025-tororosso.erp"
+   ],
+   "template": "asset_groups/animation_package/scenes/careerhub/lead_engineer/2025-tororosso.assetgroup"
+  },
+  {
+   "op": "group.register",
+   "group": "asset_groups/animation_package/scenes/careerhub/lead_engineer/2025-sw08_williams.assetgroup",
+   "erps": [
+    "2025_asset_groups/animation_package/scenes/careerhub/lead_engineer/2025-williams.erp"
+   ],
+   "template": "asset_groups/animation_package/scenes/careerhub/lead_engineer/2025-williams.assetgroup"
+  },
+  {
+   "op": "group.register",
+   "group": "asset_groups/animation_package/scenes/careerhub/lead_engineer/2025-sw09_ferrari.assetgroup",
+   "erps": [
+    "2025_asset_groups/animation_package/scenes/careerhub/lead_engineer/2025-ferrari.erp"
+   ],
+   "template": "asset_groups/animation_package/scenes/careerhub/lead_engineer/2025-ferrari.assetgroup"
+  },
+  {
+   "op": "group.register",
+   "group": "asset_groups/animation_package/scenes/careerhub/lead_engineer/2025-sw09_force_india.assetgroup",
+   "erps": [
+    "2025_asset_groups/animation_package/scenes/careerhub/lead_engineer/2025-forceindia.erp"
+   ],
+   "template": "asset_groups/animation_package/scenes/careerhub/lead_engineer/2025-forceindia.assetgroup"
+  },
+  {
+   "op": "group.register",
+   "group": "asset_groups/animation_package/scenes/careerhub/lead_engineer/2025-sw09_haas.assetgroup",
+   "erps": [
+    "2025_asset_groups/animation_package/scenes/careerhub/lead_engineer/2025-haas.erp"
+   ],
+   "template": "asset_groups/animation_package/scenes/careerhub/lead_engineer/2025-haas.assetgroup"
+  },
+  {
+   "op": "group.register",
+   "group": "asset_groups/animation_package/scenes/careerhub/lead_engineer/2025-sw09_lotus.assetgroup",
+   "erps": [
+    "2025_asset_groups/animation_package/scenes/careerhub/lead_engineer/2025-renault.erp"
+   ],
+   "template": "asset_groups/animation_package/scenes/careerhub/lead_engineer/2025-renault.assetgroup"
+  },
+  {
+   "op": "group.register",
+   "group": "asset_groups/animation_package/scenes/careerhub/lead_engineer/2025-sw09_mclaren.assetgroup",
+   "erps": [
+    "2025_asset_groups/animation_package/scenes/careerhub/lead_engineer/2025-mclaren.erp"
+   ],
+   "template": "asset_groups/animation_package/scenes/careerhub/lead_engineer/2025-mclaren.assetgroup"
+  },
+  {
+   "op": "group.register",
+   "group": "asset_groups/animation_package/scenes/careerhub/lead_engineer/2025-sw09_mercedes.assetgroup",
+   "erps": [
+    "2025_asset_groups/animation_package/scenes/careerhub/lead_engineer/2025-mercedes.erp"
+   ],
+   "template": "asset_groups/animation_package/scenes/careerhub/lead_engineer/2025-mercedes.assetgroup"
+  },
+  {
+   "op": "group.register",
+   "group": "asset_groups/animation_package/scenes/careerhub/lead_engineer/2025-sw09_redbull.assetgroup",
+   "erps": [
+    "2025_asset_groups/animation_package/scenes/careerhub/lead_engineer/2025-redbull.erp"
+   ],
+   "template": "asset_groups/animation_package/scenes/careerhub/lead_engineer/2025-redbull.assetgroup"
+  },
+  {
+   "op": "group.register",
+   "group": "asset_groups/animation_package/scenes/careerhub/lead_engineer/2025-sw09_sauber.assetgroup",
+   "erps": [
+    "2025_asset_groups/animation_package/scenes/careerhub/lead_engineer/2025-sauber.erp"
+   ],
+   "template": "asset_groups/animation_package/scenes/careerhub/lead_engineer/2025-sauber.assetgroup"
+  },
+  {
+   "op": "group.register",
+   "group": "asset_groups/animation_package/scenes/careerhub/lead_engineer/2025-sw09_toro_rosso.assetgroup",
+   "erps": [
+    "2025_asset_groups/animation_package/scenes/careerhub/lead_engineer/2025-tororosso.erp"
+   ],
+   "template": "asset_groups/animation_package/scenes/careerhub/lead_engineer/2025-tororosso.assetgroup"
+  },
+  {
+   "op": "group.register",
+   "group": "asset_groups/animation_package/scenes/careerhub/lead_engineer/2025-sw09_williams.assetgroup",
+   "erps": [
+    "2025_asset_groups/animation_package/scenes/careerhub/lead_engineer/2025-williams.erp"
+   ],
+   "template": "asset_groups/animation_package/scenes/careerhub/lead_engineer/2025-williams.assetgroup"
+  },
+  {
+   "op": "group.register",
+   "group": "asset_groups/animation_package/scenes/careerhub/lead_engineer/2025-sw10_caterham.assetgroup",
+   "erps": [
+    "2025_asset_groups/animation_package/scenes/careerhub/lead_engineer/2025-sauber.erp"
+   ],
+   "template": "asset_groups/animation_package/scenes/careerhub/lead_engineer/2025-sauber.assetgroup"
+  },
+  {
+   "op": "group.register",
+   "group": "asset_groups/animation_package/scenes/careerhub/lead_engineer/2025-sw10_ferrari.assetgroup",
+   "erps": [
+    "2025_asset_groups/animation_package/scenes/careerhub/lead_engineer/2025-ferrari.erp"
+   ],
+   "template": "asset_groups/animation_package/scenes/careerhub/lead_engineer/2025-ferrari.assetgroup"
+  },
+  {
+   "op": "group.register",
+   "group": "asset_groups/animation_package/scenes/careerhub/lead_engineer/2025-sw10_force_india.assetgroup",
+   "erps": [
+    "2025_asset_groups/animation_package/scenes/careerhub/lead_engineer/2025-forceindia.erp"
+   ],
+   "template": "asset_groups/animation_package/scenes/careerhub/lead_engineer/2025-forceindia.assetgroup"
+  },
+  {
+   "op": "group.register",
+   "group": "asset_groups/animation_package/scenes/careerhub/lead_engineer/2025-sw10_haas.assetgroup",
+   "erps": [
+    "2025_asset_groups/animation_package/scenes/careerhub/lead_engineer/2025-haas.erp"
+   ],
+   "template": "asset_groups/animation_package/scenes/careerhub/lead_engineer/2025-haas.assetgroup"
+  },
+  {
+   "op": "group.register",
+   "group": "asset_groups/animation_package/scenes/careerhub/lead_engineer/2025-sw10_hrt.assetgroup",
+   "erps": [
+    "2025_asset_groups/animation_package/scenes/careerhub/lead_engineer/2025-sauber.erp"
+   ],
+   "template": "asset_groups/animation_package/scenes/careerhub/lead_engineer/2025-sauber.assetgroup"
+  },
+  {
+   "op": "group.register",
+   "group": "asset_groups/animation_package/scenes/careerhub/lead_engineer/2025-sw10_lotus.assetgroup",
+   "erps": [
+    "2025_asset_groups/animation_package/scenes/careerhub/lead_engineer/2025-renault.erp"
+   ],
+   "template": "asset_groups/animation_package/scenes/careerhub/lead_engineer/2025-renault.assetgroup"
+  },
+  {
+   "op": "group.register",
+   "group": "asset_groups/animation_package/scenes/careerhub/lead_engineer/2025-sw10_mclaren.assetgroup",
+   "erps": [
+    "2025_asset_groups/animation_package/scenes/careerhub/lead_engineer/2025-mclaren.erp"
+   ],
+   "template": "asset_groups/animation_package/scenes/careerhub/lead_engineer/2025-mclaren.assetgroup"
+  },
+  {
+   "op": "group.register",
+   "group": "asset_groups/animation_package/scenes/careerhub/lead_engineer/2025-sw10_mercedes.assetgroup",
+   "erps": [
+    "2025_asset_groups/animation_package/scenes/careerhub/lead_engineer/2025-mercedes.erp"
+   ],
+   "template": "asset_groups/animation_package/scenes/careerhub/lead_engineer/2025-mercedes.assetgroup"
+  },
+  {
+   "op": "group.register",
+   "group": "asset_groups/animation_package/scenes/careerhub/lead_engineer/2025-sw10_redbull.assetgroup",
+   "erps": [
+    "2025_asset_groups/animation_package/scenes/careerhub/lead_engineer/2025-redbull.erp"
+   ],
+   "template": "asset_groups/animation_package/scenes/careerhub/lead_engineer/2025-redbull.assetgroup"
+  },
+  {
+   "op": "group.register",
+   "group": "asset_groups/animation_package/scenes/careerhub/lead_engineer/2025-sw10_sauber.assetgroup",
+   "erps": [
+    "2025_asset_groups/animation_package/scenes/careerhub/lead_engineer/2025-sauber.erp"
+   ],
+   "template": "asset_groups/animation_package/scenes/careerhub/lead_engineer/2025-sauber.assetgroup"
+  },
+  {
+   "op": "group.register",
+   "group": "asset_groups/animation_package/scenes/careerhub/lead_engineer/2025-sw10_toro_rosso.assetgroup",
+   "erps": [
+    "2025_asset_groups/animation_package/scenes/careerhub/lead_engineer/2025-tororosso.erp"
+   ],
+   "template": "asset_groups/animation_package/scenes/careerhub/lead_engineer/2025-tororosso.assetgroup"
+  },
+  {
+   "op": "group.register",
+   "group": "asset_groups/animation_package/scenes/careerhub/lead_engineer/2025-sw10_williams.assetgroup",
+   "erps": [
+    "2025_asset_groups/animation_package/scenes/careerhub/lead_engineer/2025-williams.erp"
+   ],
+   "template": "asset_groups/animation_package/scenes/careerhub/lead_engineer/2025-williams.assetgroup"
+  },
+  {
+   "op": "group.register",
+   "group": "asset_groups/animation_package/scenes/careerhub/lead_engineer/2025-sw11_caterham.assetgroup",
+   "erps": [
+    "2025_asset_groups/animation_package/scenes/careerhub/lead_engineer/2025-sauber.erp"
+   ],
+   "template": "asset_groups/animation_package/scenes/careerhub/lead_engineer/2025-sauber.assetgroup"
+  },
+  {
+   "op": "group.register",
+   "group": "asset_groups/animation_package/scenes/careerhub/lead_engineer/2025-sw11_ferrari.assetgroup",
+   "erps": [
+    "2025_asset_groups/animation_package/scenes/careerhub/lead_engineer/2025-ferrari.erp"
+   ],
+   "template": "asset_groups/animation_package/scenes/careerhub/lead_engineer/2025-ferrari.assetgroup"
+  },
+  {
+   "op": "group.register",
+   "group": "asset_groups/animation_package/scenes/careerhub/lead_engineer/2025-sw11_force_india.assetgroup",
+   "erps": [
+    "2025_asset_groups/animation_package/scenes/careerhub/lead_engineer/2025-forceindia.erp"
+   ],
+   "template": "asset_groups/animation_package/scenes/careerhub/lead_engineer/2025-forceindia.assetgroup"
+  },
+  {
+   "op": "group.register",
+   "group": "asset_groups/animation_package/scenes/careerhub/lead_engineer/2025-sw11_haas.assetgroup",
+   "erps": [
+    "2025_asset_groups/animation_package/scenes/careerhub/lead_engineer/2025-haas.erp"
+   ],
+   "template": "asset_groups/animation_package/scenes/careerhub/lead_engineer/2025-haas.assetgroup"
+  },
+  {
+   "op": "group.register",
+   "group": "asset_groups/animation_package/scenes/careerhub/lead_engineer/2025-sw11_hrt.assetgroup",
+   "erps": [
+    "2025_asset_groups/animation_package/scenes/careerhub/lead_engineer/2025-sauber.erp"
+   ],
+   "template": "asset_groups/animation_package/scenes/careerhub/lead_engineer/2025-sauber.assetgroup"
+  },
+  {
+   "op": "group.register",
+   "group": "asset_groups/animation_package/scenes/careerhub/lead_engineer/2025-sw11_lotus.assetgroup",
+   "erps": [
+    "2025_asset_groups/animation_package/scenes/careerhub/lead_engineer/2025-renault.erp"
+   ],
+   "template": "asset_groups/animation_package/scenes/careerhub/lead_engineer/2025-renault.assetgroup"
+  },
+  {
+   "op": "group.register",
+   "group": "asset_groups/animation_package/scenes/careerhub/lead_engineer/2025-sw11_mclaren.assetgroup",
+   "erps": [
+    "2025_asset_groups/animation_package/scenes/careerhub/lead_engineer/2025-mclaren.erp"
+   ],
+   "template": "asset_groups/animation_package/scenes/careerhub/lead_engineer/2025-mclaren.assetgroup"
+  },
+  {
+   "op": "group.register",
+   "group": "asset_groups/animation_package/scenes/careerhub/lead_engineer/2025-sw11_mercedes.assetgroup",
+   "erps": [
+    "2025_asset_groups/animation_package/scenes/careerhub/lead_engineer/2025-mercedes.erp"
+   ],
+   "template": "asset_groups/animation_package/scenes/careerhub/lead_engineer/2025-mercedes.assetgroup"
+  },
+  {
+   "op": "group.register",
+   "group": "asset_groups/animation_package/scenes/careerhub/lead_engineer/2025-sw11_redbull.assetgroup",
+   "erps": [
+    "2025_asset_groups/animation_package/scenes/careerhub/lead_engineer/2025-redbull.erp"
+   ],
+   "template": "asset_groups/animation_package/scenes/careerhub/lead_engineer/2025-redbull.assetgroup"
+  },
+  {
+   "op": "group.register",
+   "group": "asset_groups/animation_package/scenes/careerhub/lead_engineer/2025-sw11_sauber.assetgroup",
+   "erps": [
+    "2025_asset_groups/animation_package/scenes/careerhub/lead_engineer/2025-sauber.erp"
+   ],
+   "template": "asset_groups/animation_package/scenes/careerhub/lead_engineer/2025-sauber.assetgroup"
+  },
+  {
+   "op": "group.register",
+   "group": "asset_groups/animation_package/scenes/careerhub/lead_engineer/2025-sw11_toro_rosso.assetgroup",
+   "erps": [
+    "2025_asset_groups/animation_package/scenes/careerhub/lead_engineer/2025-tororosso.erp"
+   ],
+   "template": "asset_groups/animation_package/scenes/careerhub/lead_engineer/2025-tororosso.assetgroup"
+  },
+  {
+   "op": "group.register",
+   "group": "asset_groups/animation_package/scenes/careerhub/lead_engineer/2025-sw11_williams.assetgroup",
+   "erps": [
+    "2025_asset_groups/animation_package/scenes/careerhub/lead_engineer/2025-williams.erp"
+   ],
+   "template": "asset_groups/animation_package/scenes/careerhub/lead_engineer/2025-williams.assetgroup"
+  },
+  {
+   "op": "group.register",
+   "group": "asset_groups/animation_package/scenes/careerhub/lead_engineer/2025-sw12_caterham.assetgroup",
+   "erps": [
+    "2025_asset_groups/animation_package/scenes/careerhub/lead_engineer/2025-sauber.erp"
+   ],
+   "template": "asset_groups/animation_package/scenes/careerhub/lead_engineer/2025-sauber.assetgroup"
+  },
+  {
+   "op": "group.register",
+   "group": "asset_groups/animation_package/scenes/careerhub/lead_engineer/2025-sw12_ferrari.assetgroup",
+   "erps": [
+    "2025_asset_groups/animation_package/scenes/careerhub/lead_engineer/2025-ferrari.erp"
+   ],
+   "template": "asset_groups/animation_package/scenes/careerhub/lead_engineer/2025-ferrari.assetgroup"
+  },
+  {
+   "op": "group.register",
+   "group": "asset_groups/animation_package/scenes/careerhub/lead_engineer/2025-sw12_force_india.assetgroup",
+   "erps": [
+    "2025_asset_groups/animation_package/scenes/careerhub/lead_engineer/2025-forceindia.erp"
+   ],
+   "template": "asset_groups/animation_package/scenes/careerhub/lead_engineer/2025-forceindia.assetgroup"
+  },
+  {
+   "op": "group.register",
+   "group": "asset_groups/animation_package/scenes/careerhub/lead_engineer/2025-sw12_haas.assetgroup",
+   "erps": [
+    "2025_asset_groups/animation_package/scenes/careerhub/lead_engineer/2025-haas.erp"
+   ],
+   "template": "asset_groups/animation_package/scenes/careerhub/lead_engineer/2025-haas.assetgroup"
+  },
+  {
+   "op": "group.register",
+   "group": "asset_groups/animation_package/scenes/careerhub/lead_engineer/2025-sw12_hrt.assetgroup",
+   "erps": [
+    "2025_asset_groups/animation_package/scenes/careerhub/lead_engineer/2025-sauber.erp"
+   ],
+   "template": "asset_groups/animation_package/scenes/careerhub/lead_engineer/2025-sauber.assetgroup"
+  },
+  {
+   "op": "group.register",
+   "group": "asset_groups/animation_package/scenes/careerhub/lead_engineer/2025-sw12_lotus.assetgroup",
+   "erps": [
+    "2025_asset_groups/animation_package/scenes/careerhub/lead_engineer/2025-renault.erp"
+   ],
+   "template": "asset_groups/animation_package/scenes/careerhub/lead_engineer/2025-renault.assetgroup"
+  },
+  {
+   "op": "group.register",
+   "group": "asset_groups/animation_package/scenes/careerhub/lead_engineer/2025-sw12_mclaren.assetgroup",
+   "erps": [
+    "2025_asset_groups/animation_package/scenes/careerhub/lead_engineer/2025-mclaren.erp"
+   ],
+   "template": "asset_groups/animation_package/scenes/careerhub/lead_engineer/2025-mclaren.assetgroup"
+  },
+  {
+   "op": "group.register",
+   "group": "asset_groups/animation_package/scenes/careerhub/lead_engineer/2025-sw12_mercedes.assetgroup",
+   "erps": [
+    "2025_asset_groups/animation_package/scenes/careerhub/lead_engineer/2025-mercedes.erp"
+   ],
+   "template": "asset_groups/animation_package/scenes/careerhub/lead_engineer/2025-mercedes.assetgroup"
+  },
+  {
+   "op": "group.register",
+   "group": "asset_groups/animation_package/scenes/careerhub/lead_engineer/2025-sw12_redbull.assetgroup",
+   "erps": [
+    "2025_asset_groups/animation_package/scenes/careerhub/lead_engineer/2025-redbull.erp"
+   ],
+   "template": "asset_groups/animation_package/scenes/careerhub/lead_engineer/2025-redbull.assetgroup"
+  },
+  {
+   "op": "group.register",
+   "group": "asset_groups/animation_package/scenes/careerhub/lead_engineer/2025-sw12_sauber.assetgroup",
+   "erps": [
+    "2025_asset_groups/animation_package/scenes/careerhub/lead_engineer/2025-sauber.erp"
+   ],
+   "template": "asset_groups/animation_package/scenes/careerhub/lead_engineer/2025-sauber.assetgroup"
+  },
+  {
+   "op": "group.register",
+   "group": "asset_groups/animation_package/scenes/careerhub/lead_engineer/2025-sw12_toro_rosso.assetgroup",
+   "erps": [
+    "2025_asset_groups/animation_package/scenes/careerhub/lead_engineer/2025-tororosso.erp"
+   ],
+   "template": "asset_groups/animation_package/scenes/careerhub/lead_engineer/2025-tororosso.assetgroup"
+  },
+  {
+   "op": "group.register",
+   "group": "asset_groups/animation_package/scenes/careerhub/lead_engineer/2025-sw12_williams.assetgroup",
+   "erps": [
+    "2025_asset_groups/animation_package/scenes/careerhub/lead_engineer/2025-williams.erp"
+   ],
+   "template": "asset_groups/animation_package/scenes/careerhub/lead_engineer/2025-williams.assetgroup"
+  },
+  {
+   "op": "group.register",
+   "group": "asset_groups/animation_package/scenes/careerhub/lead_engineer/2025-sw13_caterham.assetgroup",
+   "erps": [
+    "2025_asset_groups/animation_package/scenes/careerhub/lead_engineer/2025-sauber.erp"
+   ],
+   "template": "asset_groups/animation_package/scenes/careerhub/lead_engineer/2025-sauber.assetgroup"
+  },
+  {
+   "op": "group.register",
+   "group": "asset_groups/animation_package/scenes/careerhub/lead_engineer/2025-sw13_ferrari.assetgroup",
+   "erps": [
+    "2025_asset_groups/animation_package/scenes/careerhub/lead_engineer/2025-ferrari.erp"
+   ],
+   "template": "asset_groups/animation_package/scenes/careerhub/lead_engineer/2025-ferrari.assetgroup"
+  },
+  {
+   "op": "group.register",
+   "group": "asset_groups/animation_package/scenes/careerhub/lead_engineer/2025-sw13_force_india.assetgroup",
+   "erps": [
+    "2025_asset_groups/animation_package/scenes/careerhub/lead_engineer/2025-forceindia.erp"
+   ],
+   "template": "asset_groups/animation_package/scenes/careerhub/lead_engineer/2025-forceindia.assetgroup"
+  },
+  {
+   "op": "group.register",
+   "group": "asset_groups/animation_package/scenes/careerhub/lead_engineer/2025-sw13_haas.assetgroup",
+   "erps": [
+    "2025_asset_groups/animation_package/scenes/careerhub/lead_engineer/2025-haas.erp"
+   ],
+   "template": "asset_groups/animation_package/scenes/careerhub/lead_engineer/2025-haas.assetgroup"
+  },
+  {
+   "op": "group.register",
+   "group": "asset_groups/animation_package/scenes/careerhub/lead_engineer/2025-sw13_lotus.assetgroup",
+   "erps": [
+    "2025_asset_groups/animation_package/scenes/careerhub/lead_engineer/2025-renault.erp"
+   ],
+   "template": "asset_groups/animation_package/scenes/careerhub/lead_engineer/2025-renault.assetgroup"
+  },
+  {
+   "op": "group.register",
+   "group": "asset_groups/animation_package/scenes/careerhub/lead_engineer/2025-sw13_mclaren.assetgroup",
+   "erps": [
+    "2025_asset_groups/animation_package/scenes/careerhub/lead_engineer/2025-mclaren.erp"
+   ],
+   "template": "asset_groups/animation_package/scenes/careerhub/lead_engineer/2025-mclaren.assetgroup"
+  },
+  {
+   "op": "group.register",
+   "group": "asset_groups/animation_package/scenes/careerhub/lead_engineer/2025-sw13_mercedes.assetgroup",
+   "erps": [
+    "2025_asset_groups/animation_package/scenes/careerhub/lead_engineer/2025-mercedes.erp"
+   ],
+   "template": "asset_groups/animation_package/scenes/careerhub/lead_engineer/2025-mercedes.assetgroup"
+  },
+  {
+   "op": "group.register",
+   "group": "asset_groups/animation_package/scenes/careerhub/lead_engineer/2025-sw13_redbull.assetgroup",
+   "erps": [
+    "2025_asset_groups/animation_package/scenes/careerhub/lead_engineer/2025-redbull.erp"
+   ],
+   "template": "asset_groups/animation_package/scenes/careerhub/lead_engineer/2025-redbull.assetgroup"
+  },
+  {
+   "op": "group.register",
+   "group": "asset_groups/animation_package/scenes/careerhub/lead_engineer/2025-sw13_sauber.assetgroup",
+   "erps": [
+    "2025_asset_groups/animation_package/scenes/careerhub/lead_engineer/2025-sauber.erp"
+   ],
+   "template": "asset_groups/animation_package/scenes/careerhub/lead_engineer/2025-sauber.assetgroup"
+  },
+  {
+   "op": "group.register",
+   "group": "asset_groups/animation_package/scenes/careerhub/lead_engineer/2025-sw13_toro_rosso.assetgroup",
+   "erps": [
+    "2025_asset_groups/animation_package/scenes/careerhub/lead_engineer/2025-tororosso.erp"
+   ],
+   "template": "asset_groups/animation_package/scenes/careerhub/lead_engineer/2025-tororosso.assetgroup"
+  },
+  {
+   "op": "group.register",
+   "group": "asset_groups/animation_package/scenes/careerhub/lead_engineer/2025-sw13_williams.assetgroup",
+   "erps": [
+    "2025_asset_groups/animation_package/scenes/careerhub/lead_engineer/2025-williams.erp"
+   ],
+   "template": "asset_groups/animation_package/scenes/careerhub/lead_engineer/2025-williams.assetgroup"
+  },
+  {
+   "op": "group.register",
+   "group": "asset_groups/animation_package/scenes/careerhub/lead_engineer/2025-sw14_caterham.assetgroup",
+   "erps": [
+    "2025_asset_groups/animation_package/scenes/careerhub/lead_engineer/2025-sauber.erp"
+   ],
+   "template": "asset_groups/animation_package/scenes/careerhub/lead_engineer/2025-sauber.assetgroup"
+  },
+  {
+   "op": "group.register",
+   "group": "asset_groups/animation_package/scenes/careerhub/lead_engineer/2025-sw14_ferrari.assetgroup",
+   "erps": [
+    "2025_asset_groups/animation_package/scenes/careerhub/lead_engineer/2025-ferrari.erp"
+   ],
+   "template": "asset_groups/animation_package/scenes/careerhub/lead_engineer/2025-ferrari.assetgroup"
+  },
+  {
+   "op": "group.register",
+   "group": "asset_groups/animation_package/scenes/careerhub/lead_engineer/2025-sw14_force_india.assetgroup",
+   "erps": [
+    "2025_asset_groups/animation_package/scenes/careerhub/lead_engineer/2025-forceindia.erp"
+   ],
+   "template": "asset_groups/animation_package/scenes/careerhub/lead_engineer/2025-forceindia.assetgroup"
+  },
+  {
+   "op": "group.register",
+   "group": "asset_groups/animation_package/scenes/careerhub/lead_engineer/2025-sw14_haas.assetgroup",
+   "erps": [
+    "2025_asset_groups/animation_package/scenes/careerhub/lead_engineer/2025-haas.erp"
+   ],
+   "template": "asset_groups/animation_package/scenes/careerhub/lead_engineer/2025-haas.assetgroup"
+  },
+  {
+   "op": "group.register",
+   "group": "asset_groups/animation_package/scenes/careerhub/lead_engineer/2025-sw14_lotus.assetgroup",
+   "erps": [
+    "2025_asset_groups/animation_package/scenes/careerhub/lead_engineer/2025-renault.erp"
+   ],
+   "template": "asset_groups/animation_package/scenes/careerhub/lead_engineer/2025-renault.assetgroup"
+  },
+  {
+   "op": "group.register",
+   "group": "asset_groups/animation_package/scenes/careerhub/lead_engineer/2025-sw14_mclaren.assetgroup",
+   "erps": [
+    "2025_asset_groups/animation_package/scenes/careerhub/lead_engineer/2025-mclaren.erp"
+   ],
+   "template": "asset_groups/animation_package/scenes/careerhub/lead_engineer/2025-mclaren.assetgroup"
+  },
+  {
+   "op": "group.register",
+   "group": "asset_groups/animation_package/scenes/careerhub/lead_engineer/2025-sw14_mercedes.assetgroup",
+   "erps": [
+    "2025_asset_groups/animation_package/scenes/careerhub/lead_engineer/2025-mercedes.erp"
+   ],
+   "template": "asset_groups/animation_package/scenes/careerhub/lead_engineer/2025-mercedes.assetgroup"
+  },
+  {
+   "op": "group.register",
+   "group": "asset_groups/animation_package/scenes/careerhub/lead_engineer/2025-sw14_redbull.assetgroup",
+   "erps": [
+    "2025_asset_groups/animation_package/scenes/careerhub/lead_engineer/2025-redbull.erp"
+   ],
+   "template": "asset_groups/animation_package/scenes/careerhub/lead_engineer/2025-redbull.assetgroup"
+  },
+  {
+   "op": "group.register",
+   "group": "asset_groups/animation_package/scenes/careerhub/lead_engineer/2025-sw14_sauber.assetgroup",
+   "erps": [
+    "2025_asset_groups/animation_package/scenes/careerhub/lead_engineer/2025-sauber.erp"
+   ],
+   "template": "asset_groups/animation_package/scenes/careerhub/lead_engineer/2025-sauber.assetgroup"
+  },
+  {
+   "op": "group.register",
+   "group": "asset_groups/animation_package/scenes/careerhub/lead_engineer/2025-sw14_toro_rosso.assetgroup",
+   "erps": [
+    "2025_asset_groups/animation_package/scenes/careerhub/lead_engineer/2025-tororosso.erp"
+   ],
+   "template": "asset_groups/animation_package/scenes/careerhub/lead_engineer/2025-tororosso.assetgroup"
+  },
+  {
+   "op": "group.register",
+   "group": "asset_groups/animation_package/scenes/careerhub/lead_engineer/2025-sw14_williams.assetgroup",
+   "erps": [
+    "2025_asset_groups/animation_package/scenes/careerhub/lead_engineer/2025-williams.erp"
+   ],
+   "template": "asset_groups/animation_package/scenes/careerhub/lead_engineer/2025-williams.assetgroup"
+  },
+  {
+   "op": "group.register",
+   "group": "asset_groups/animation_package/scenes/careerhub/lead_engineer/2025-sw15_ferrari.assetgroup",
+   "erps": [
+    "2025_asset_groups/animation_package/scenes/careerhub/lead_engineer/2025-ferrari.erp"
+   ],
+   "template": "asset_groups/animation_package/scenes/careerhub/lead_engineer/2025-ferrari.assetgroup"
+  },
+  {
+   "op": "group.register",
+   "group": "asset_groups/animation_package/scenes/careerhub/lead_engineer/2025-sw15_force_india.assetgroup",
+   "erps": [
+    "2025_asset_groups/animation_package/scenes/careerhub/lead_engineer/2025-forceindia.erp"
+   ],
+   "template": "asset_groups/animation_package/scenes/careerhub/lead_engineer/2025-forceindia.assetgroup"
+  },
+  {
+   "op": "group.register",
+   "group": "asset_groups/animation_package/scenes/careerhub/lead_engineer/2025-sw15_haas.assetgroup",
+   "erps": [
+    "2025_asset_groups/animation_package/scenes/careerhub/lead_engineer/2025-haas.erp"
+   ],
+   "template": "asset_groups/animation_package/scenes/careerhub/lead_engineer/2025-haas.assetgroup"
+  },
+  {
+   "op": "group.register",
+   "group": "asset_groups/animation_package/scenes/careerhub/lead_engineer/2025-sw15_lotus.assetgroup",
+   "erps": [
+    "2025_asset_groups/animation_package/scenes/careerhub/lead_engineer/2025-renault.erp"
+   ],
+   "template": "asset_groups/animation_package/scenes/careerhub/lead_engineer/2025-renault.assetgroup"
+  },
+  {
+   "op": "group.register",
+   "group": "asset_groups/animation_package/scenes/careerhub/lead_engineer/2025-sw15_mclaren.assetgroup",
+   "erps": [
+    "2025_asset_groups/animation_package/scenes/careerhub/lead_engineer/2025-mclaren.erp"
+   ],
+   "template": "asset_groups/animation_package/scenes/careerhub/lead_engineer/2025-mclaren.assetgroup"
+  },
+  {
+   "op": "group.register",
+   "group": "asset_groups/animation_package/scenes/careerhub/lead_engineer/2025-sw15_mercedes.assetgroup",
+   "erps": [
+    "2025_asset_groups/animation_package/scenes/careerhub/lead_engineer/2025-mercedes.erp"
+   ],
+   "template": "asset_groups/animation_package/scenes/careerhub/lead_engineer/2025-mercedes.assetgroup"
+  },
+  {
+   "op": "group.register",
+   "group": "asset_groups/animation_package/scenes/careerhub/lead_engineer/2025-sw15_redbull.assetgroup",
+   "erps": [
+    "2025_asset_groups/animation_package/scenes/careerhub/lead_engineer/2025-redbull.erp"
+   ],
+   "template": "asset_groups/animation_package/scenes/careerhub/lead_engineer/2025-redbull.assetgroup"
+  },
+  {
+   "op": "group.register",
+   "group": "asset_groups/animation_package/scenes/careerhub/lead_engineer/2025-sw15_sauber.assetgroup",
+   "erps": [
+    "2025_asset_groups/animation_package/scenes/careerhub/lead_engineer/2025-sauber.erp"
+   ],
+   "template": "asset_groups/animation_package/scenes/careerhub/lead_engineer/2025-sauber.assetgroup"
+  },
+  {
+   "op": "group.register",
+   "group": "asset_groups/animation_package/scenes/careerhub/lead_engineer/2025-sw15_toro_rosso.assetgroup",
+   "erps": [
+    "2025_asset_groups/animation_package/scenes/careerhub/lead_engineer/2025-tororosso.erp"
+   ],
+   "template": "asset_groups/animation_package/scenes/careerhub/lead_engineer/2025-tororosso.assetgroup"
+  },
+  {
+   "op": "group.register",
+   "group": "asset_groups/animation_package/scenes/careerhub/lead_engineer/2025-sw15_williams.assetgroup",
+   "erps": [
+    "2025_asset_groups/animation_package/scenes/careerhub/lead_engineer/2025-williams.erp"
+   ],
+   "template": "asset_groups/animation_package/scenes/careerhub/lead_engineer/2025-williams.assetgroup"
+  },
+  {
+   "op": "group.register",
+   "group": "asset_groups/animation_package/scenes/careerhub/lead_engineer/2025-sw16_ferrari.assetgroup",
+   "erps": [
+    "2025_asset_groups/animation_package/scenes/careerhub/lead_engineer/2025-ferrari.erp"
+   ],
+   "template": "asset_groups/animation_package/scenes/careerhub/lead_engineer/2025-ferrari.assetgroup"
+  },
+  {
+   "op": "group.register",
+   "group": "asset_groups/animation_package/scenes/careerhub/lead_engineer/2025-sw16_force_india.assetgroup",
+   "erps": [
+    "2025_asset_groups/animation_package/scenes/careerhub/lead_engineer/2025-forceindia.erp"
+   ],
+   "template": "asset_groups/animation_package/scenes/careerhub/lead_engineer/2025-forceindia.assetgroup"
+  },
+  {
+   "op": "group.register",
+   "group": "asset_groups/animation_package/scenes/careerhub/lead_engineer/2025-sw16_haas.assetgroup",
+   "erps": [
+    "2025_asset_groups/animation_package/scenes/careerhub/lead_engineer/2025-haas.erp"
+   ],
+   "template": "asset_groups/animation_package/scenes/careerhub/lead_engineer/2025-haas.assetgroup"
+  },
+  {
+   "op": "group.register",
+   "group": "asset_groups/animation_package/scenes/careerhub/lead_engineer/2025-sw16_lotus.assetgroup",
+   "erps": [
+    "2025_asset_groups/animation_package/scenes/careerhub/lead_engineer/2025-renault.erp"
+   ],
+   "template": "asset_groups/animation_package/scenes/careerhub/lead_engineer/2025-renault.assetgroup"
+  },
+  {
+   "op": "group.register",
+   "group": "asset_groups/animation_package/scenes/careerhub/lead_engineer/2025-sw16_manor.assetgroup",
+   "erps": [
+    "2025_asset_groups/animation_package/scenes/careerhub/lead_engineer/2025-sauber.erp"
+   ],
+   "template": "asset_groups/animation_package/scenes/careerhub/lead_engineer/2025-sauber.assetgroup"
+  },
+  {
+   "op": "group.register",
+   "group": "asset_groups/animation_package/scenes/careerhub/lead_engineer/2025-sw16_mclaren.assetgroup",
+   "erps": [
+    "2025_asset_groups/animation_package/scenes/careerhub/lead_engineer/2025-mclaren.erp"
+   ],
+   "template": "asset_groups/animation_package/scenes/careerhub/lead_engineer/2025-mclaren.assetgroup"
+  },
+  {
+   "op": "group.register",
+   "group": "asset_groups/animation_package/scenes/careerhub/lead_engineer/2025-sw16_mercedes.assetgroup",
+   "erps": [
+    "2025_asset_groups/animation_package/scenes/careerhub/lead_engineer/2025-mercedes.erp"
+   ],
+   "template": "asset_groups/animation_package/scenes/careerhub/lead_engineer/2025-mercedes.assetgroup"
+  },
+  {
+   "op": "group.register",
+   "group": "asset_groups/animation_package/scenes/careerhub/lead_engineer/2025-sw16_redbull.assetgroup",
+   "erps": [
+    "2025_asset_groups/animation_package/scenes/careerhub/lead_engineer/2025-redbull.erp"
+   ],
+   "template": "asset_groups/animation_package/scenes/careerhub/lead_engineer/2025-redbull.assetgroup"
+  },
+  {
+   "op": "group.register",
+   "group": "asset_groups/animation_package/scenes/careerhub/lead_engineer/2025-sw16_sauber.assetgroup",
+   "erps": [
+    "2025_asset_groups/animation_package/scenes/careerhub/lead_engineer/2025-sauber.erp"
+   ],
+   "template": "asset_groups/animation_package/scenes/careerhub/lead_engineer/2025-sauber.assetgroup"
+  },
+  {
+   "op": "group.register",
+   "group": "asset_groups/animation_package/scenes/careerhub/lead_engineer/2025-sw16_toro_rosso.assetgroup",
+   "erps": [
+    "2025_asset_groups/animation_package/scenes/careerhub/lead_engineer/2025-tororosso.erp"
+   ],
+   "template": "asset_groups/animation_package/scenes/careerhub/lead_engineer/2025-tororosso.assetgroup"
+  },
+  {
+   "op": "group.register",
+   "group": "asset_groups/animation_package/scenes/careerhub/lead_engineer/2025-sw16_williams.assetgroup",
+   "erps": [
+    "2025_asset_groups/animation_package/scenes/careerhub/lead_engineer/2025-williams.erp"
+   ],
+   "template": "asset_groups/animation_package/scenes/careerhub/lead_engineer/2025-williams.assetgroup"
+  },
+  {
+   "op": "group.register",
+   "group": "asset_groups/animation_package/scenes/careerhub/lead_engineer/2025-sw17_ferrari.assetgroup",
+   "erps": [
+    "2025_asset_groups/animation_package/scenes/careerhub/lead_engineer/2025-ferrari.erp"
+   ],
+   "template": "asset_groups/animation_package/scenes/careerhub/lead_engineer/2025-ferrari.assetgroup"
+  },
+  {
+   "op": "group.register",
+   "group": "asset_groups/animation_package/scenes/careerhub/lead_engineer/2025-sw17_force_india.assetgroup",
+   "erps": [
+    "2025_asset_groups/animation_package/scenes/careerhub/lead_engineer/2025-forceindia.erp"
+   ],
+   "template": "asset_groups/animation_package/scenes/careerhub/lead_engineer/2025-forceindia.assetgroup"
+  },
+  {
+   "op": "group.register",
+   "group": "asset_groups/animation_package/scenes/careerhub/lead_engineer/2025-sw17_haas.assetgroup",
+   "erps": [
+    "2025_asset_groups/animation_package/scenes/careerhub/lead_engineer/2025-haas.erp"
+   ],
+   "template": "asset_groups/animation_package/scenes/careerhub/lead_engineer/2025-haas.assetgroup"
+  },
+  {
+   "op": "group.register",
+   "group": "asset_groups/animation_package/scenes/careerhub/lead_engineer/2025-sw17_lotus.assetgroup",
+   "erps": [
+    "2025_asset_groups/animation_package/scenes/careerhub/lead_engineer/2025-renault.erp"
+   ],
+   "template": "asset_groups/animation_package/scenes/careerhub/lead_engineer/2025-renault.assetgroup"
+  },
+  {
+   "op": "group.register",
+   "group": "asset_groups/animation_package/scenes/careerhub/lead_engineer/2025-sw17_mclaren.assetgroup",
+   "erps": [
+    "2025_asset_groups/animation_package/scenes/careerhub/lead_engineer/2025-mclaren.erp"
+   ],
+   "template": "asset_groups/animation_package/scenes/careerhub/lead_engineer/2025-mclaren.assetgroup"
+  },
+  {
+   "op": "group.register",
+   "group": "asset_groups/animation_package/scenes/careerhub/lead_engineer/2025-sw17_mercedes.assetgroup",
+   "erps": [
+    "2025_asset_groups/animation_package/scenes/careerhub/lead_engineer/2025-mercedes.erp"
+   ],
+   "template": "asset_groups/animation_package/scenes/careerhub/lead_engineer/2025-mercedes.assetgroup"
+  },
+  {
+   "op": "group.register",
+   "group": "asset_groups/animation_package/scenes/careerhub/lead_engineer/2025-sw17_redbull.assetgroup",
+   "erps": [
+    "2025_asset_groups/animation_package/scenes/careerhub/lead_engineer/2025-redbull.erp"
+   ],
+   "template": "asset_groups/animation_package/scenes/careerhub/lead_engineer/2025-redbull.assetgroup"
+  },
+  {
+   "op": "group.register",
+   "group": "asset_groups/animation_package/scenes/careerhub/lead_engineer/2025-sw17_sauber.assetgroup",
+   "erps": [
+    "2025_asset_groups/animation_package/scenes/careerhub/lead_engineer/2025-sauber.erp"
+   ],
+   "template": "asset_groups/animation_package/scenes/careerhub/lead_engineer/2025-sauber.assetgroup"
+  },
+  {
+   "op": "group.register",
+   "group": "asset_groups/animation_package/scenes/careerhub/lead_engineer/2025-sw17_toro_rosso.assetgroup",
+   "erps": [
+    "2025_asset_groups/animation_package/scenes/careerhub/lead_engineer/2025-tororosso.erp"
+   ],
+   "template": "asset_groups/animation_package/scenes/careerhub/lead_engineer/2025-tororosso.assetgroup"
+  },
+  {
+   "op": "group.register",
+   "group": "asset_groups/animation_package/scenes/careerhub/lead_engineer/2025-sw17_williams.assetgroup",
+   "erps": [
+    "2025_asset_groups/animation_package/scenes/careerhub/lead_engineer/2025-williams.erp"
+   ],
+   "template": "asset_groups/animation_package/scenes/careerhub/lead_engineer/2025-williams.assetgroup"
+  },
+  {
+   "op": "group.register",
+   "group": "asset_groups/animation_package/scenes/careerhub/lead_engineer/2025-sw18_ferrari.assetgroup",
+   "erps": [
+    "2025_asset_groups/animation_package/scenes/careerhub/lead_engineer/2025-ferrari.erp"
+   ],
+   "template": "asset_groups/animation_package/scenes/careerhub/lead_engineer/2025-ferrari.assetgroup"
+  },
+  {
+   "op": "group.register",
+   "group": "asset_groups/animation_package/scenes/careerhub/lead_engineer/2025-sw18_force_india.assetgroup",
+   "erps": [
+    "2025_asset_groups/animation_package/scenes/careerhub/lead_engineer/2025-forceindia.erp"
+   ],
+   "template": "asset_groups/animation_package/scenes/careerhub/lead_engineer/2025-forceindia.assetgroup"
+  },
+  {
+   "op": "group.register",
+   "group": "asset_groups/animation_package/scenes/careerhub/lead_engineer/2025-sw18_haas.assetgroup",
+   "erps": [
+    "2025_asset_groups/animation_package/scenes/careerhub/lead_engineer/2025-haas.erp"
+   ],
+   "template": "asset_groups/animation_package/scenes/careerhub/lead_engineer/2025-haas.assetgroup"
+  },
+  {
+   "op": "group.register",
+   "group": "asset_groups/animation_package/scenes/careerhub/lead_engineer/2025-sw18_lotus.assetgroup",
+   "erps": [
+    "2025_asset_groups/animation_package/scenes/careerhub/lead_engineer/2025-renault.erp"
+   ],
+   "template": "asset_groups/animation_package/scenes/careerhub/lead_engineer/2025-renault.assetgroup"
+  },
+  {
+   "op": "group.register",
+   "group": "asset_groups/animation_package/scenes/careerhub/lead_engineer/2025-sw18_mclaren.assetgroup",
+   "erps": [
+    "2025_asset_groups/animation_package/scenes/careerhub/lead_engineer/2025-mclaren.erp"
+   ],
+   "template": "asset_groups/animation_package/scenes/careerhub/lead_engineer/2025-mclaren.assetgroup"
+  },
+  {
+   "op": "group.register",
+   "group": "asset_groups/animation_package/scenes/careerhub/lead_engineer/2025-sw18_mercedes.assetgroup",
+   "erps": [
+    "2025_asset_groups/animation_package/scenes/careerhub/lead_engineer/2025-mercedes.erp"
+   ],
+   "template": "asset_groups/animation_package/scenes/careerhub/lead_engineer/2025-mercedes.assetgroup"
+  },
+  {
+   "op": "group.register",
+   "group": "asset_groups/animation_package/scenes/careerhub/lead_engineer/2025-sw18_redbull.assetgroup",
+   "erps": [
+    "2025_asset_groups/animation_package/scenes/careerhub/lead_engineer/2025-redbull.erp"
+   ],
+   "template": "asset_groups/animation_package/scenes/careerhub/lead_engineer/2025-redbull.assetgroup"
+  },
+  {
+   "op": "group.register",
+   "group": "asset_groups/animation_package/scenes/careerhub/lead_engineer/2025-sw18_sauber.assetgroup",
+   "erps": [
+    "2025_asset_groups/animation_package/scenes/careerhub/lead_engineer/2025-sauber.erp"
+   ],
+   "template": "asset_groups/animation_package/scenes/careerhub/lead_engineer/2025-sauber.assetgroup"
+  },
+  {
+   "op": "group.register",
+   "group": "asset_groups/animation_package/scenes/careerhub/lead_engineer/2025-sw18_toro_rosso.assetgroup",
+   "erps": [
+    "2025_asset_groups/animation_package/scenes/careerhub/lead_engineer/2025-tororosso.erp"
+   ],
+   "template": "asset_groups/animation_package/scenes/careerhub/lead_engineer/2025-tororosso.assetgroup"
+  },
+  {
+   "op": "group.register",
+   "group": "asset_groups/animation_package/scenes/careerhub/lead_engineer/2025-sw18_williams.assetgroup",
+   "erps": [
+    "2025_asset_groups/animation_package/scenes/careerhub/lead_engineer/2025-williams.erp"
+   ],
+   "template": "asset_groups/animation_package/scenes/careerhub/lead_engineer/2025-williams.assetgroup"
+  },
+  {
+   "op": "group.register",
+   "group": "asset_groups/animation_package/scenes/careerhub/lead_engineer/2025-sw19_ferrari.assetgroup",
+   "erps": [
+    "2025_asset_groups/animation_package/scenes/careerhub/lead_engineer/2025-ferrari.erp"
+   ],
+   "template": "asset_groups/animation_package/scenes/careerhub/lead_engineer/2025-ferrari.assetgroup"
+  },
+  {
+   "op": "group.register",
+   "group": "asset_groups/animation_package/scenes/careerhub/lead_engineer/2025-sw19_force_india.assetgroup",
+   "erps": [
+    "2025_asset_groups/animation_package/scenes/careerhub/lead_engineer/2025-forceindia.erp"
+   ],
+   "template": "asset_groups/animation_package/scenes/careerhub/lead_engineer/2025-forceindia.assetgroup"
+  },
+  {
+   "op": "group.register",
+   "group": "asset_groups/animation_package/scenes/careerhub/lead_engineer/2025-sw19_haas.assetgroup",
+   "erps": [
+    "2025_asset_groups/animation_package/scenes/careerhub/lead_engineer/2025-haas.erp"
+   ],
+   "template": "asset_groups/animation_package/scenes/careerhub/lead_engineer/2025-haas.assetgroup"
+  },
+  {
+   "op": "group.register",
+   "group": "asset_groups/animation_package/scenes/careerhub/lead_engineer/2025-sw19_lotus.assetgroup",
+   "erps": [
+    "2025_asset_groups/animation_package/scenes/careerhub/lead_engineer/2025-renault.erp"
+   ],
+   "template": "asset_groups/animation_package/scenes/careerhub/lead_engineer/2025-renault.assetgroup"
+  },
+  {
+   "op": "group.register",
+   "group": "asset_groups/animation_package/scenes/careerhub/lead_engineer/2025-sw19_mclaren.assetgroup",
+   "erps": [
+    "2025_asset_groups/animation_package/scenes/careerhub/lead_engineer/2025-mclaren.erp"
+   ],
+   "template": "asset_groups/animation_package/scenes/careerhub/lead_engineer/2025-mclaren.assetgroup"
+  },
+  {
+   "op": "group.register",
+   "group": "asset_groups/animation_package/scenes/careerhub/lead_engineer/2025-sw19_mercedes.assetgroup",
+   "erps": [
+    "2025_asset_groups/animation_package/scenes/careerhub/lead_engineer/2025-mercedes.erp"
+   ],
+   "template": "asset_groups/animation_package/scenes/careerhub/lead_engineer/2025-mercedes.assetgroup"
+  },
+  {
+   "op": "group.register",
+   "group": "asset_groups/animation_package/scenes/careerhub/lead_engineer/2025-sw19_redbull.assetgroup",
+   "erps": [
+    "2025_asset_groups/animation_package/scenes/careerhub/lead_engineer/2025-redbull.erp"
+   ],
+   "template": "asset_groups/animation_package/scenes/careerhub/lead_engineer/2025-redbull.assetgroup"
+  },
+  {
+   "op": "group.register",
+   "group": "asset_groups/animation_package/scenes/careerhub/lead_engineer/2025-sw19_sauber.assetgroup",
+   "erps": [
+    "2025_asset_groups/animation_package/scenes/careerhub/lead_engineer/2025-sauber.erp"
+   ],
+   "template": "asset_groups/animation_package/scenes/careerhub/lead_engineer/2025-sauber.assetgroup"
+  },
+  {
+   "op": "group.register",
+   "group": "asset_groups/animation_package/scenes/careerhub/lead_engineer/2025-sw19_toro_rosso.assetgroup",
+   "erps": [
+    "2025_asset_groups/animation_package/scenes/careerhub/lead_engineer/2025-tororosso.erp"
+   ],
+   "template": "asset_groups/animation_package/scenes/careerhub/lead_engineer/2025-tororosso.assetgroup"
+  },
+  {
+   "op": "group.register",
+   "group": "asset_groups/animation_package/scenes/careerhub/lead_engineer/2025-sw19_williams.assetgroup",
+   "erps": [
+    "2025_asset_groups/animation_package/scenes/careerhub/lead_engineer/2025-williams.erp"
+   ],
+   "template": "asset_groups/animation_package/scenes/careerhub/lead_engineer/2025-williams.assetgroup"
+  },
+  {
+   "op": "group.register",
+   "group": "asset_groups/animation_package/scenes/careerhub/lead_engineer/2025-sw20_ferrari.assetgroup",
+   "erps": [
+    "2025_asset_groups/animation_package/scenes/careerhub/lead_engineer/2025-ferrari.erp"
+   ],
+   "template": "asset_groups/animation_package/scenes/careerhub/lead_engineer/2025-ferrari.assetgroup"
+  },
+  {
+   "op": "group.register",
+   "group": "asset_groups/animation_package/scenes/careerhub/lead_engineer/2025-sw20_force_india.assetgroup",
+   "erps": [
+    "2025_asset_groups/animation_package/scenes/careerhub/lead_engineer/2025-forceindia.erp"
+   ],
+   "template": "asset_groups/animation_package/scenes/careerhub/lead_engineer/2025-forceindia.assetgroup"
+  },
+  {
+   "op": "group.register",
+   "group": "asset_groups/animation_package/scenes/careerhub/lead_engineer/2025-sw20_haas.assetgroup",
+   "erps": [
+    "2025_asset_groups/animation_package/scenes/careerhub/lead_engineer/2025-haas.erp"
+   ],
+   "template": "asset_groups/animation_package/scenes/careerhub/lead_engineer/2025-haas.assetgroup"
+  },
+  {
+   "op": "group.register",
+   "group": "asset_groups/animation_package/scenes/careerhub/lead_engineer/2025-sw20_lotus.assetgroup",
+   "erps": [
+    "2025_asset_groups/animation_package/scenes/careerhub/lead_engineer/2025-renault.erp"
+   ],
+   "template": "asset_groups/animation_package/scenes/careerhub/lead_engineer/2025-renault.assetgroup"
+  },
+  {
+   "op": "group.register",
+   "group": "asset_groups/animation_package/scenes/careerhub/lead_engineer/2025-sw20_mclaren.assetgroup",
+   "erps": [
+    "2025_asset_groups/animation_package/scenes/careerhub/lead_engineer/2025-mclaren.erp"
+   ],
+   "template": "asset_groups/animation_package/scenes/careerhub/lead_engineer/2025-mclaren.assetgroup"
+  },
+  {
+   "op": "group.register",
+   "group": "asset_groups/animation_package/scenes/careerhub/lead_engineer/2025-sw20_mercedes.assetgroup",
+   "erps": [
+    "2025_asset_groups/animation_package/scenes/careerhub/lead_engineer/2025-mercedes.erp"
+   ],
+   "template": "asset_groups/animation_package/scenes/careerhub/lead_engineer/2025-mercedes.assetgroup"
+  },
+  {
+   "op": "group.register",
+   "group": "asset_groups/animation_package/scenes/careerhub/lead_engineer/2025-sw20_redbull.assetgroup",
+   "erps": [
+    "2025_asset_groups/animation_package/scenes/careerhub/lead_engineer/2025-redbull.erp"
+   ],
+   "template": "asset_groups/animation_package/scenes/careerhub/lead_engineer/2025-redbull.assetgroup"
+  },
+  {
+   "op": "group.register",
+   "group": "asset_groups/animation_package/scenes/careerhub/lead_engineer/2025-sw20_sauber.assetgroup",
+   "erps": [
+    "2025_asset_groups/animation_package/scenes/careerhub/lead_engineer/2025-sauber.erp"
+   ],
+   "template": "asset_groups/animation_package/scenes/careerhub/lead_engineer/2025-sauber.assetgroup"
+  },
+  {
+   "op": "group.register",
+   "group": "asset_groups/animation_package/scenes/careerhub/lead_engineer/2025-sw20_toro_rosso.assetgroup",
+   "erps": [
+    "2025_asset_groups/animation_package/scenes/careerhub/lead_engineer/2025-tororosso.erp"
+   ],
+   "template": "asset_groups/animation_package/scenes/careerhub/lead_engineer/2025-tororosso.assetgroup"
+  },
+  {
+   "op": "group.register",
+   "group": "asset_groups/animation_package/scenes/careerhub/lead_engineer/2025-sw20_williams.assetgroup",
+   "erps": [
+    "2025_asset_groups/animation_package/scenes/careerhub/lead_engineer/2025-williams.erp"
+   ],
+   "template": "asset_groups/animation_package/scenes/careerhub/lead_engineer/2025-williams.assetgroup"
+  },
+  {
+   "op": "group.register",
+   "group": "asset_groups/animation_package/scenes/careerhub/lead_engineer/2025-sw21_ferrari.assetgroup",
+   "erps": [
+    "2025_asset_groups/animation_package/scenes/careerhub/lead_engineer/2025-ferrari.erp"
+   ],
+   "template": "asset_groups/animation_package/scenes/careerhub/lead_engineer/2025-ferrari.assetgroup"
+  },
+  {
+   "op": "group.register",
+   "group": "asset_groups/animation_package/scenes/careerhub/lead_engineer/2025-sw21_force_india.assetgroup",
+   "erps": [
+    "2025_asset_groups/animation_package/scenes/careerhub/lead_engineer/2025-forceindia.erp"
+   ],
+   "template": "asset_groups/animation_package/scenes/careerhub/lead_engineer/2025-forceindia.assetgroup"
+  },
+  {
+   "op": "group.register",
+   "group": "asset_groups/animation_package/scenes/careerhub/lead_engineer/2025-sw21_haas.assetgroup",
+   "erps": [
+    "2025_asset_groups/animation_package/scenes/careerhub/lead_engineer/2025-haas.erp"
+   ],
+   "template": "asset_groups/animation_package/scenes/careerhub/lead_engineer/2025-haas.assetgroup"
+  },
+  {
+   "op": "group.register",
+   "group": "asset_groups/animation_package/scenes/careerhub/lead_engineer/2025-sw21_lotus.assetgroup",
+   "erps": [
+    "2025_asset_groups/animation_package/scenes/careerhub/lead_engineer/2025-renault.erp"
+   ],
+   "template": "asset_groups/animation_package/scenes/careerhub/lead_engineer/2025-renault.assetgroup"
+  },
+  {
+   "op": "group.register",
+   "group": "asset_groups/animation_package/scenes/careerhub/lead_engineer/2025-sw21_mclaren.assetgroup",
+   "erps": [
+    "2025_asset_groups/animation_package/scenes/careerhub/lead_engineer/2025-mclaren.erp"
+   ],
+   "template": "asset_groups/animation_package/scenes/careerhub/lead_engineer/2025-mclaren.assetgroup"
+  },
+  {
+   "op": "group.register",
+   "group": "asset_groups/animation_package/scenes/careerhub/lead_engineer/2025-sw21_mercedes.assetgroup",
+   "erps": [
+    "2025_asset_groups/animation_package/scenes/careerhub/lead_engineer/2025-mercedes.erp"
+   ],
+   "template": "asset_groups/animation_package/scenes/careerhub/lead_engineer/2025-mercedes.assetgroup"
+  },
+  {
+   "op": "group.register",
+   "group": "asset_groups/animation_package/scenes/careerhub/lead_engineer/2025-sw21_redbull.assetgroup",
+   "erps": [
+    "2025_asset_groups/animation_package/scenes/careerhub/lead_engineer/2025-redbull.erp"
+   ],
+   "template": "asset_groups/animation_package/scenes/careerhub/lead_engineer/2025-redbull.assetgroup"
+  },
+  {
+   "op": "group.register",
+   "group": "asset_groups/animation_package/scenes/careerhub/lead_engineer/2025-sw21_sauber.assetgroup",
+   "erps": [
+    "2025_asset_groups/animation_package/scenes/careerhub/lead_engineer/2025-sauber.erp"
+   ],
+   "template": "asset_groups/animation_package/scenes/careerhub/lead_engineer/2025-sauber.assetgroup"
+  },
+  {
+   "op": "group.register",
+   "group": "asset_groups/animation_package/scenes/careerhub/lead_engineer/2025-sw21_toro_rosso.assetgroup",
+   "erps": [
+    "2025_asset_groups/animation_package/scenes/careerhub/lead_engineer/2025-tororosso.erp"
+   ],
+   "template": "asset_groups/animation_package/scenes/careerhub/lead_engineer/2025-tororosso.assetgroup"
+  },
+  {
+   "op": "group.register",
+   "group": "asset_groups/animation_package/scenes/careerhub/lead_engineer/2025-sw21_williams.assetgroup",
+   "erps": [
+    "2025_asset_groups/animation_package/scenes/careerhub/lead_engineer/2025-williams.erp"
+   ],
+   "template": "asset_groups/animation_package/scenes/careerhub/lead_engineer/2025-williams.assetgroup"
+  },
+  {
+   "op": "group.register",
+   "group": "asset_groups/animation_package/scenes/careerhub/lead_engineer/2025-sw22_ferrari.assetgroup",
+   "erps": [
+    "2025_asset_groups/animation_package/scenes/careerhub/lead_engineer/2025-ferrari.erp"
+   ],
+   "template": "asset_groups/animation_package/scenes/careerhub/lead_engineer/2025-ferrari.assetgroup"
+  },
+  {
+   "op": "group.register",
+   "group": "asset_groups/animation_package/scenes/careerhub/lead_engineer/2025-sw22_force_india.assetgroup",
+   "erps": [
+    "2025_asset_groups/animation_package/scenes/careerhub/lead_engineer/2025-forceindia.erp"
+   ],
+   "template": "asset_groups/animation_package/scenes/careerhub/lead_engineer/2025-forceindia.assetgroup"
+  },
+  {
+   "op": "group.register",
+   "group": "asset_groups/animation_package/scenes/careerhub/lead_engineer/2025-sw22_haas.assetgroup",
+   "erps": [
+    "2025_asset_groups/animation_package/scenes/careerhub/lead_engineer/2025-haas.erp"
+   ],
+   "template": "asset_groups/animation_package/scenes/careerhub/lead_engineer/2025-haas.assetgroup"
+  },
+  {
+   "op": "group.register",
+   "group": "asset_groups/animation_package/scenes/careerhub/lead_engineer/2025-sw22_lotus.assetgroup",
+   "erps": [
+    "2025_asset_groups/animation_package/scenes/careerhub/lead_engineer/2025-renault.erp"
+   ],
+   "template": "asset_groups/animation_package/scenes/careerhub/lead_engineer/2025-renault.assetgroup"
+  },
+  {
+   "op": "group.register",
+   "group": "asset_groups/animation_package/scenes/careerhub/lead_engineer/2025-sw22_mclaren.assetgroup",
+   "erps": [
+    "2025_asset_groups/animation_package/scenes/careerhub/lead_engineer/2025-mclaren.erp"
+   ],
+   "template": "asset_groups/animation_package/scenes/careerhub/lead_engineer/2025-mclaren.assetgroup"
+  },
+  {
+   "op": "group.register",
+   "group": "asset_groups/animation_package/scenes/careerhub/lead_engineer/2025-sw22_mercedes.assetgroup",
+   "erps": [
+    "2025_asset_groups/animation_package/scenes/careerhub/lead_engineer/2025-mercedes.erp"
+   ],
+   "template": "asset_groups/animation_package/scenes/careerhub/lead_engineer/2025-mercedes.assetgroup"
+  },
+  {
+   "op": "group.register",
+   "group": "asset_groups/animation_package/scenes/careerhub/lead_engineer/2025-sw22_redbull.assetgroup",
+   "erps": [
+    "2025_asset_groups/animation_package/scenes/careerhub/lead_engineer/2025-redbull.erp"
+   ],
+   "template": "asset_groups/animation_package/scenes/careerhub/lead_engineer/2025-redbull.assetgroup"
+  },
+  {
+   "op": "group.register",
+   "group": "asset_groups/animation_package/scenes/careerhub/lead_engineer/2025-sw22_sauber.assetgroup",
+   "erps": [
+    "2025_asset_groups/animation_package/scenes/careerhub/lead_engineer/2025-sauber.erp"
+   ],
+   "template": "asset_groups/animation_package/scenes/careerhub/lead_engineer/2025-sauber.assetgroup"
+  },
+  {
+   "op": "group.register",
+   "group": "asset_groups/animation_package/scenes/careerhub/lead_engineer/2025-sw22_toro_rosso.assetgroup",
+   "erps": [
+    "2025_asset_groups/animation_package/scenes/careerhub/lead_engineer/2025-tororosso.erp"
+   ],
+   "template": "asset_groups/animation_package/scenes/careerhub/lead_engineer/2025-tororosso.assetgroup"
+  },
+  {
+   "op": "group.register",
+   "group": "asset_groups/animation_package/scenes/careerhub/lead_engineer/2025-sw22_williams.assetgroup",
+   "erps": [
+    "2025_asset_groups/animation_package/scenes/careerhub/lead_engineer/2025-williams.erp"
+   ],
+   "template": "asset_groups/animation_package/scenes/careerhub/lead_engineer/2025-williams.assetgroup"
+  },
+  {
+   "op": "group.register",
+   "group": "asset_groups/animation_package/scenes/careerhub/lead_engineer/2025-sw23_ferrari.assetgroup",
+   "erps": [
+    "2025_asset_groups/animation_package/scenes/careerhub/lead_engineer/2025-ferrari.erp"
+   ],
+   "template": "asset_groups/animation_package/scenes/careerhub/lead_engineer/2025-ferrari.assetgroup"
+  },
+  {
+   "op": "group.register",
+   "group": "asset_groups/animation_package/scenes/careerhub/lead_engineer/2025-sw23_force_india.assetgroup",
+   "erps": [
+    "2025_asset_groups/animation_package/scenes/careerhub/lead_engineer/2025-forceindia.erp"
+   ],
+   "template": "asset_groups/animation_package/scenes/careerhub/lead_engineer/2025-forceindia.assetgroup"
+  },
+  {
+   "op": "group.register",
+   "group": "asset_groups/animation_package/scenes/careerhub/lead_engineer/2025-sw23_haas.assetgroup",
+   "erps": [
+    "2025_asset_groups/animation_package/scenes/careerhub/lead_engineer/2025-haas.erp"
+   ],
+   "template": "asset_groups/animation_package/scenes/careerhub/lead_engineer/2025-haas.assetgroup"
+  },
+  {
+   "op": "group.register",
+   "group": "asset_groups/animation_package/scenes/careerhub/lead_engineer/2025-sw23_lotus.assetgroup",
+   "erps": [
+    "2025_asset_groups/animation_package/scenes/careerhub/lead_engineer/2025-renault.erp"
+   ],
+   "template": "asset_groups/animation_package/scenes/careerhub/lead_engineer/2025-renault.assetgroup"
+  },
+  {
+   "op": "group.register",
+   "group": "asset_groups/animation_package/scenes/careerhub/lead_engineer/2025-sw23_mclaren.assetgroup",
+   "erps": [
+    "2025_asset_groups/animation_package/scenes/careerhub/lead_engineer/2025-mclaren.erp"
+   ],
+   "template": "asset_groups/animation_package/scenes/careerhub/lead_engineer/2025-mclaren.assetgroup"
+  },
+  {
+   "op": "group.register",
+   "group": "asset_groups/animation_package/scenes/careerhub/lead_engineer/2025-sw23_mercedes.assetgroup",
+   "erps": [
+    "2025_asset_groups/animation_package/scenes/careerhub/lead_engineer/2025-mercedes.erp"
+   ],
+   "template": "asset_groups/animation_package/scenes/careerhub/lead_engineer/2025-mercedes.assetgroup"
+  },
+  {
+   "op": "group.register",
+   "group": "asset_groups/animation_package/scenes/careerhub/lead_engineer/2025-sw23_redbull.assetgroup",
+   "erps": [
+    "2025_asset_groups/animation_package/scenes/careerhub/lead_engineer/2025-redbull.erp"
+   ],
+   "template": "asset_groups/animation_package/scenes/careerhub/lead_engineer/2025-redbull.assetgroup"
+  },
+  {
+   "op": "group.register",
+   "group": "asset_groups/animation_package/scenes/careerhub/lead_engineer/2025-sw23_sauber.assetgroup",
+   "erps": [
+    "2025_asset_groups/animation_package/scenes/careerhub/lead_engineer/2025-sauber.erp"
+   ],
+   "template": "asset_groups/animation_package/scenes/careerhub/lead_engineer/2025-sauber.assetgroup"
+  },
+  {
+   "op": "group.register",
+   "group": "asset_groups/animation_package/scenes/careerhub/lead_engineer/2025-sw23_toro_rosso.assetgroup",
+   "erps": [
+    "2025_asset_groups/animation_package/scenes/careerhub/lead_engineer/2025-tororosso.erp"
+   ],
+   "template": "asset_groups/animation_package/scenes/careerhub/lead_engineer/2025-tororosso.assetgroup"
+  },
+  {
+   "op": "group.register",
+   "group": "asset_groups/animation_package/scenes/careerhub/lead_engineer/2025-sw23_williams.assetgroup",
+   "erps": [
+    "2025_asset_groups/animation_package/scenes/careerhub/lead_engineer/2025-williams.erp"
+   ],
+   "template": "asset_groups/animation_package/scenes/careerhub/lead_engineer/2025-williams.assetgroup"
+  },
+  {
+   "op": "group.register",
+   "group": "asset_groups/animation_package/scenes/careerhub/lead_engineer/2025-sw24_ferrari.assetgroup",
+   "erps": [
+    "2025_asset_groups/animation_package/scenes/careerhub/lead_engineer/2025-ferrari.erp"
+   ],
+   "template": "asset_groups/animation_package/scenes/careerhub/lead_engineer/2025-ferrari.assetgroup"
+  },
+  {
+   "op": "group.register",
+   "group": "asset_groups/animation_package/scenes/careerhub/lead_engineer/2025-sw24_force_india.assetgroup",
+   "erps": [
+    "2025_asset_groups/animation_package/scenes/careerhub/lead_engineer/2025-forceindia.erp"
+   ],
+   "template": "asset_groups/animation_package/scenes/careerhub/lead_engineer/2025-forceindia.assetgroup"
+  },
+  {
+   "op": "group.register",
+   "group": "asset_groups/animation_package/scenes/careerhub/lead_engineer/2025-sw24_haas.assetgroup",
+   "erps": [
+    "2025_asset_groups/animation_package/scenes/careerhub/lead_engineer/2025-haas.erp"
+   ],
+   "template": "asset_groups/animation_package/scenes/careerhub/lead_engineer/2025-haas.assetgroup"
+  },
+  {
+   "op": "group.register",
+   "group": "asset_groups/animation_package/scenes/careerhub/lead_engineer/2025-sw24_lotus.assetgroup",
+   "erps": [
+    "2025_asset_groups/animation_package/scenes/careerhub/lead_engineer/2025-renault.erp"
+   ],
+   "template": "asset_groups/animation_package/scenes/careerhub/lead_engineer/2025-renault.assetgroup"
+  },
+  {
+   "op": "group.register",
+   "group": "asset_groups/animation_package/scenes/careerhub/lead_engineer/2025-sw24_mclaren.assetgroup",
+   "erps": [
+    "2025_asset_groups/animation_package/scenes/careerhub/lead_engineer/2025-mclaren.erp"
+   ],
+   "template": "asset_groups/animation_package/scenes/careerhub/lead_engineer/2025-mclaren.assetgroup"
+  },
+  {
+   "op": "group.register",
+   "group": "asset_groups/animation_package/scenes/careerhub/lead_engineer/2025-sw24_mercedes.assetgroup",
+   "erps": [
+    "2025_asset_groups/animation_package/scenes/careerhub/lead_engineer/2025-mercedes.erp"
+   ],
+   "template": "asset_groups/animation_package/scenes/careerhub/lead_engineer/2025-mercedes.assetgroup"
+  },
+  {
+   "op": "group.register",
+   "group": "asset_groups/animation_package/scenes/careerhub/lead_engineer/2025-sw24_redbull.assetgroup",
+   "erps": [
+    "2025_asset_groups/animation_package/scenes/careerhub/lead_engineer/2025-redbull.erp"
+   ],
+   "template": "asset_groups/animation_package/scenes/careerhub/lead_engineer/2025-redbull.assetgroup"
+  },
+  {
+   "op": "group.register",
+   "group": "asset_groups/animation_package/scenes/careerhub/lead_engineer/2025-sw24_sauber.assetgroup",
+   "erps": [
+    "2025_asset_groups/animation_package/scenes/careerhub/lead_engineer/2025-sauber.erp"
+   ],
+   "template": "asset_groups/animation_package/scenes/careerhub/lead_engineer/2025-sauber.assetgroup"
+  },
+  {
+   "op": "group.register",
+   "group": "asset_groups/animation_package/scenes/careerhub/lead_engineer/2025-sw24_toro_rosso.assetgroup",
+   "erps": [
+    "2025_asset_groups/animation_package/scenes/careerhub/lead_engineer/2025-tororosso.erp"
+   ],
+   "template": "asset_groups/animation_package/scenes/careerhub/lead_engineer/2025-tororosso.assetgroup"
+  },
+  {
+   "op": "group.register",
+   "group": "asset_groups/animation_package/scenes/careerhub/lead_engineer/2025-sw24_williams.assetgroup",
+   "erps": [
+    "2025_asset_groups/animation_package/scenes/careerhub/lead_engineer/2025-williams.erp"
+   ],
+   "template": "asset_groups/animation_package/scenes/careerhub/lead_engineer/2025-williams.assetgroup"
+  },
+  {
+   "op": "group.register",
+   "group": "asset_groups/animation_package/scenes/careerhub/lead_engineer/2026-arrows_1990.assetgroup",
+   "erps": [
+    "2025_asset_groups/animation_package/scenes/careerhub/lead_engineer/2026-ferrari.erp"
+   ],
+   "template": "asset_groups/animation_package/scenes/careerhub/lead_engineer/2026-ferrari.assetgroup"
+  },
+  {
+   "op": "group.register",
+   "group": "asset_groups/animation_package/scenes/careerhub/lead_engineer/2026-benetton_1990.assetgroup",
+   "erps": [
+    "2025_asset_groups/animation_package/scenes/careerhub/lead_engineer/2026-ferrari.erp"
+   ],
+   "template": "asset_groups/animation_package/scenes/careerhub/lead_engineer/2026-ferrari.assetgroup"
+  },
+  {
+   "op": "group.register",
+   "group": "asset_groups/animation_package/scenes/careerhub/lead_engineer/2026-brabham_1990.assetgroup",
+   "erps": [
+    "2025_asset_groups/animation_package/scenes/careerhub/lead_engineer/2026-ferrari.erp"
+   ],
+   "template": "asset_groups/animation_package/scenes/careerhub/lead_engineer/2026-ferrari.assetgroup"
+  },
+  {
+   "op": "group.register",
+   "group": "asset_groups/animation_package/scenes/careerhub/lead_engineer/2026-dallara_1990.assetgroup",
+   "erps": [
+    "2025_asset_groups/animation_package/scenes/careerhub/lead_engineer/2026-ferrari.erp"
+   ],
+   "template": "asset_groups/animation_package/scenes/careerhub/lead_engineer/2026-ferrari.assetgroup"
+  },
+  {
+   "op": "group.register",
+   "group": "asset_groups/animation_package/scenes/careerhub/lead_engineer/2026-ferrari_1990.assetgroup",
+   "erps": [
+    "2025_asset_groups/animation_package/scenes/careerhub/lead_engineer/2026-ferrari.erp"
+   ],
+   "template": "asset_groups/animation_package/scenes/careerhub/lead_engineer/2026-ferrari.assetgroup"
+  },
+  {
+   "op": "group.register",
+   "group": "asset_groups/animation_package/scenes/careerhub/lead_engineer/2026-gm_cadillac.assetgroup",
+   "erps": [
+    "2025_asset_groups/animation_package/scenes/careerhub/lead_engineer/2026-cadillac.erp"
+   ],
+   "template": "asset_groups/animation_package/scenes/careerhub/lead_engineer/2026-cadillac.assetgroup"
+  },
+  {
+   "op": "group.register",
+   "group": "asset_groups/animation_package/scenes/careerhub/lead_engineer/2026-larrousse_1990.assetgroup",
+   "erps": [
+    "2025_asset_groups/animation_package/scenes/careerhub/lead_engineer/2026-ferrari.erp"
+   ],
+   "template": "asset_groups/animation_package/scenes/careerhub/lead_engineer/2026-ferrari.assetgroup"
+  },
+  {
+   "op": "group.register",
+   "group": "asset_groups/animation_package/scenes/careerhub/lead_engineer/2026-leytonhouse_1990.assetgroup",
+   "erps": [
+    "2025_asset_groups/animation_package/scenes/careerhub/lead_engineer/2026-ferrari.erp"
+   ],
+   "template": "asset_groups/animation_package/scenes/careerhub/lead_engineer/2026-ferrari.assetgroup"
+  },
+  {
+   "op": "group.register",
+   "group": "asset_groups/animation_package/scenes/careerhub/lead_engineer/2026-ligier_1990.assetgroup",
+   "erps": [
+    "2025_asset_groups/animation_package/scenes/careerhub/lead_engineer/2026-ferrari.erp"
+   ],
+   "template": "asset_groups/animation_package/scenes/careerhub/lead_engineer/2026-ferrari.assetgroup"
+  },
+  {
+   "op": "group.register",
+   "group": "asset_groups/animation_package/scenes/careerhub/lead_engineer/2026-lotus_1990.assetgroup",
+   "erps": [
+    "2025_asset_groups/animation_package/scenes/careerhub/lead_engineer/2026-ferrari.erp"
+   ],
+   "template": "asset_groups/animation_package/scenes/careerhub/lead_engineer/2026-ferrari.assetgroup"
+  },
+  {
+   "op": "group.register",
+   "group": "asset_groups/animation_package/scenes/careerhub/lead_engineer/2026-mclaren_1990.assetgroup",
+   "erps": [
+    "2025_asset_groups/animation_package/scenes/careerhub/lead_engineer/2026-ferrari.erp"
+   ],
+   "template": "asset_groups/animation_package/scenes/careerhub/lead_engineer/2026-ferrari.assetgroup"
+  },
+  {
+   "op": "group.register",
+   "group": "asset_groups/animation_package/scenes/careerhub/lead_engineer/2026-minardi_1990.assetgroup",
+   "erps": [
+    "2025_asset_groups/animation_package/scenes/careerhub/lead_engineer/2026-ferrari.erp"
+   ],
+   "template": "asset_groups/animation_package/scenes/careerhub/lead_engineer/2026-ferrari.assetgroup"
+  },
+  {
+   "op": "group.register",
+   "group": "asset_groups/animation_package/scenes/careerhub/lead_engineer/2026-tyrrell_1990.assetgroup",
+   "erps": [
+    "2025_asset_groups/animation_package/scenes/careerhub/lead_engineer/2026-ferrari.erp"
+   ],
+   "template": "asset_groups/animation_package/scenes/careerhub/lead_engineer/2026-ferrari.assetgroup"
+  },
+  {
+   "op": "group.register",
+   "group": "asset_groups/animation_package/scenes/careerhub/lead_engineer/2026-williams_1990.assetgroup",
+   "erps": [
+    "2025_asset_groups/animation_package/scenes/careerhub/lead_engineer/2026-ferrari.erp"
+   ],
+   "template": "asset_groups/animation_package/scenes/careerhub/lead_engineer/2026-ferrari.assetgroup"
+  }
+ ]
+}

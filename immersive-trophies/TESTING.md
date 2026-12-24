@@ -28,7 +28,7 @@ engine around them.
       running" or "did not answer": copy `helper.log` from the launcher's cache folder
       (`cache\addons\sedz.immersive-trophies\`) and the message.
 - [ ] Every track of the profile is listed; Bahrain (and its short and 2024 layouts) shows **Bahrain GP (career
-      cabinet trophy)**, Austria shows **Austrian GP**, the rest **Game's trophy**. Monaco isn't listed.
+      cabinet trophy)**, Austria shows **Austrian GP**, the rest **Game's trophy**.
 - [ ] A modded track you have installed is listed with its addon's name under it. If the page says to press Play
       once, it is listed after the first Play.
 - [ ] Click Jeddah, pick **Bahrain GP** in the menu. Its tag changes to the Bahrain trophy. Pick **Automatic** again
@@ -58,6 +58,20 @@ Press Play and read the build lines. Expected, with no picks changed:
 Give a modded track one of the trophies on the Trophies page (Hockenheim with the Austrian trophy, say), Play, and
 race it. Expected: that trophy on its podium. If the build warns `found no season data for it`, note the track's
 addon: the engine set only its track row, and the test shows whether that is enough.
+
+## Monaco
+
+- [ ] A Monaco podium loads and ends normally, and shows the gold circuit trophy on all four steps (silver and bronze
+      for 2nd and 3rd), not the game's own trophy with the printed disc.
+- [ ] The winner's left hand closes around the lower part of the circuit, just above the base.
+- [ ] Another track's podium in the same session still shows its own trophy.
+
+## Road America
+
+- [ ] With the Road America track mod on, its podium shows the RA trophy: a tapered gold body with a sloped top that reads
+      RA from the front, on a walnut base (silver and bronze for 2nd and 3rd).
+- [ ] The winner's left hand closes around the gold body just above the base, without clipping through it.
+- [ ] From behind, the circuit stands out in black on the back of the body.
 
 ## After the test
 

@@ -9,7 +9,7 @@ calls to Windows' `sendto`. **It passes the game's own packets through unchanged
 sends and receives nothing of its own, so SimHub and other telemetry apps keep receiving everything. The source
 is linked in the addon's repository field. See "Reading the game's UDP packets" below.
 
-**Status: 2.3.24.** Tested on the Steam copy of the game. The EA app copy gets live
+**Status: 2.3.30.** Tested on the Steam copy of the game. The EA app copy gets live
 race data from launcher 1.10.40 and the telemetry feed from 1.10.41, the data the dash was missing there, and the
 one game function the dash hooks (the wheel LEDs) is bound on the EA build too; it hasn't been tested on EA yet
 (reports welcome: the log's "[driver-display] udp tap" and "rev lights" lines say what it found). Turn off Wheel Dash (`ross.wheel-dash`) and Wheel OSD (`ashton.wheel-osd`) while using it:
@@ -89,6 +89,26 @@ is on the page.
   **2.3.24:** the log's `[driver-display] loaded` line gives the right version (it still said 2.3.21); it now comes from
   `swofty.json` at each build. This readme is up to date with the Settings tab and the screens again. Only the plugin DLL
   changed.
+  **2.3.25:** a **Mercedes 2026** test screen (Screen, under Test screens), placed from onboard pictures of the real
+  wheel: speed, lap, delta (blue slower, green faster), battery %, last lap, brake balance, tyre temperatures, gear,
+  STRAT (the ERS mode's number), fuel margin, position, differential, tyre age and the gaps with the drivers' codes. A
+  brake balance change fills the screen in orange with the number alone. Its practice, safety car, car damage and pit
+  pages are Driver Display's own, in the same style. The other screens are unchanged.
+  **2.3.26:** the Mercedes test screen: a STRAIGHT button at the top centre of every page (purple while straight mode is
+  on) in place of STRAT; two bars under the speed, the MGU-K (green deploying, red harvesting) and the deployment left;
+  the safety car box and the alerts across the whole bottom row; the car damage picture across the middle and bottom
+  rows, with a smaller one beside the gear under a safety car. The other screens are unchanged.
+  **2.3.27:** the Mercedes test screen: under a safety car / VSC the whole screen turns yellow with black writing, in
+  place of the yellow box, with everything where it is on the normal pages (the full-size car damage picture too). The SC
+  delta takes the lap delta's place, on red while you're too fast. STRAIGHT sits under the gear; on the car damage page it
+  shows over the car while straight mode is on. The other screens are unchanged.
+  **2.3.28:** the Mercedes test screen: no MGU-K and deployment bars (the real screen has none), and everything between
+  the speed and the lap number centred on the gear, on every page. The other screens are unchanged.
+  **2.3.29:** the Mercedes test screen: STRAIGHT is off the car damage page and on the yellow race and pit pages, under
+  the gear as on the normal ones. The other screens are unchanged.
+  **2.3.30:** the Mercedes test screen: the whole screen turns red with white writing while a red flag is out, with RED
+  FLAG at the top centre in place of the alert across the bottom row. It is back to black on the restart's grid. The
+  other screens are unchanged.
 - **Settings**: page button, delta reference, shift lights, side lights, tyre wear colours, Ferrari wheel screen fix,
   debug log, and (2.3.1) Popups: a switch for every pop-up and alert (start lights, flags, safety car, pit limiter,
   penalties, warnings, setting changes, final lap, chequered flag, DNF, pit stop problems, Spool Up's turbo screens
@@ -126,6 +146,14 @@ colours, materials) to itself.
   `popup_text` part can have its own `colour`). The square at the top left shows the MGU-K deploying (blue) or
   harvesting (red). The tyre numbers are coloured text, so the screen uses 70 coloured widgets (its
   `colour_limit` is 72).
+- Mercedes 2026 (2.3.25, `"test": true`): `popup_bbal` shows a brake balance change as its number alone, in the gear's
+  text style (the other pop-up text stops at size 71). Its values in their own formats (`mc_*`: 59.0, 1:10.63, 14.4) are
+  written by the plugin only while this screen is loaded. Its safety car pages have a `bg` of their own (2.3.27: a page
+  may), and `car_back` draws the car's shape in black under the car there. Black text takes a coloured widget, white text
+  and boxes don't: the screen uses 71 of its 72 (`colour_limit`; the Red Bull uses all 72), with the tyre wear and next
+  tyres on black cells so they are the normal pit page's own texts. Its red flag pages (2.3.30) are `x` race, `y`
+  practice / qualifying, `u` car and `v` pit, all white text; the page sets with them go to `ui/<id>/tp_sets.json` and,
+  joined, `kTpSets` for the plugin, which shows them on this screen only.
 - The full screens (flags, penalties, OVERTAKE ENABLED and so on) in a screen's `flag_area` (2.1.4): the title and
   subtitle are sized from the area's width and height by `pop_fit.full` (title 15 letters, subtitle 28). The full
   screen's own sizes are the most, so screens without a flag area are unchanged.

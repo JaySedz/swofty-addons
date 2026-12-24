@@ -1,0 +1,3546 @@
+{
+ "id": "mercedes",
+ "label": "Mercedes 2026 (test)",
+ "car": [
+  100,
+  286,
+  1180,
+  710
+ ],
+ "car_back": {
+  "pages": "eu",
+  "colour": [
+   12,
+   13,
+   16
+  ]
+ },
+ "release": true,
+ "test": true,
+ "format": 2,
+ "sc_bar": false,
+ "labels_as_pictures": true,
+ "ink": [
+  10,
+  10,
+  12
+ ],
+ "colour_limit": 72,
+ "popup": [
+  0,
+  0,
+  1280,
+  720
+ ],
+ "popup_colours": {
+  "blue": [
+   255,
+   146,
+   20
+  ],
+  "red": [
+   235,
+   70,
+   58
+  ]
+ },
+ "popup_tones": [
+  "light"
+ ],
+ "popup_text": {
+  "title": {
+   "colour": "ink"
+  },
+  "value": {
+   "colour": "ink"
+  }
+ },
+ "popup_bbal": {
+  "rect": [
+   0,
+   0,
+   1280,
+   720
+  ],
+  "colour": [
+   255,
+   146,
+   20
+  ],
+  "x": 640,
+  "y": 486,
+  "cap": 240
+ },
+ "alert": [
+  0,
+  500,
+  1280,
+  720
+ ],
+ "alert_colours": {
+  "blue": [
+   17,
+   0,
+   255
+  ],
+  "amber": [
+   255,
+   224,
+   0
+  ],
+  "red": [
+   215,
+   0,
+   0
+  ],
+  "white": [
+   235,
+   235,
+   240
+  ],
+  "green": [
+   82,
+   184,
+   73
+  ]
+ },
+ "alert_text": {
+  "l1": {},
+  "l2": {},
+  "one": {}
+ },
+ "pages": {
+  "r": {
+   "bg": [
+    0,
+    0,
+    0
+   ],
+   "pic": "r_pic.png",
+   "ink": null,
+   "boxes": [
+    {
+     "rect": [
+      498,
+      498,
+      782,
+      554
+     ],
+     "colour": [
+      44,
+      48,
+      56
+     ],
+     "active": [
+      150,
+      60,
+      225
+     ],
+     "role": "mode"
+    }
+   ],
+   "bars": [],
+   "values": [
+    {
+     "key": "spd",
+     "leaf": "@speed_str",
+     "x": 34,
+     "y": 94,
+     "cap": 56,
+     "align": "left",
+     "style": "OSD_24_bold",
+     "dark": false,
+     "colour": null
+    },
+    {
+     "key": "lap",
+     "leaf": "fp_lap",
+     "x": 1128,
+     "y": 98,
+     "cap": 56,
+     "align": "left",
+     "style": "OSD_24_bold",
+     "dark": false,
+     "colour": null
+    },
+    {
+     "key": "soc",
+     "leaf": "soc_n",
+     "x": 640,
+     "y": 188,
+     "cap": 62,
+     "align": "centre",
+     "style": "OSD_24_bold",
+     "dark": false,
+     "colour": [
+      240,
+      226,
+      70
+     ]
+    },
+    {
+     "key": "last",
+     "leaf": "mc_last",
+     "x": 640,
+     "y": 262,
+     "cap": 40,
+     "align": "centre",
+     "style": "OSD_24_bold",
+     "dark": false,
+     "colour": [
+      70,
+      222,
+      190
+     ]
+    },
+    {
+     "key": "bb",
+     "leaf": "mc_bb",
+     "x": 854,
+     "y": 236,
+     "cap": 78,
+     "align": "left",
+     "style": "OSD_24_bold",
+     "dark": false,
+     "colour": [
+      255,
+      146,
+      20
+     ]
+    },
+    {
+     "key": "dl",
+     "leaf": "fp_delta",
+     "x": 140,
+     "y": 230,
+     "cap": 72,
+     "align": "left",
+     "style": "OSD_24_bold",
+     "dark": false,
+     "colour": null,
+     "switch": "dl",
+     "colours": {
+      "g": [
+       92,
+       214,
+       74
+      ],
+      "r": [
+       122,
+       116,
+       255
+      ],
+      "n": null
+     }
+    },
+    {
+     "key": "gear",
+     "leaf": "gear",
+     "x": 642,
+     "y": 474,
+     "cap": 160,
+     "align": "centre",
+     "style": "OSD_80_bold",
+     "dark": false,
+     "colour": null
+    },
+    {
+     "key": "sgear",
+     "leaf": "sgear",
+     "x": 732,
+     "y": 366,
+     "cap": 42,
+     "align": "left",
+     "style": "OSD_24_bold",
+     "dark": false,
+     "colour": [
+      230,
+      30,
+      30
+     ]
+    },
+    {
+     "key": "tfl",
+     "leaf": "t_fl",
+     "x": 420,
+     "y": 364,
+     "cap": 48,
+     "align": "centre",
+     "style": "OSD_24_bold",
+     "dark": false,
+     "colour": null
+    },
+    {
+     "key": "tfr",
+     "leaf": "t_fr",
+     "x": 860,
+     "y": 364,
+     "cap": 48,
+     "align": "centre",
+     "style": "OSD_24_bold",
+     "dark": false,
+     "colour": null
+    },
+    {
+     "key": "trl",
+     "leaf": "t_rl",
+     "x": 420,
+     "y": 458,
+     "cap": 48,
+     "align": "centre",
+     "style": "OSD_24_bold",
+     "dark": false,
+     "colour": null
+    },
+    {
+     "key": "trr",
+     "leaf": "t_rr",
+     "x": 860,
+     "y": 458,
+     "cap": 48,
+     "align": "centre",
+     "style": "OSD_24_bold",
+     "dark": false,
+     "colour": null
+    },
+    {
+     "key": "fu",
+     "leaf": "fuel",
+     "x": 640,
+     "y": 624,
+     "cap": 44,
+     "align": "centre",
+     "style": "OSD_24_bold",
+     "dark": false,
+     "colour": null,
+     "switch": "fu",
+     "colours": {
+      "g": [
+       150,
+       188,
+       150
+      ],
+      "r": [
+       240,
+       60,
+       50
+      ],
+      "n": null
+     }
+    },
+    {
+     "key": "pos",
+     "leaf": "mc_pos",
+     "x": 288,
+     "y": 574,
+     "cap": 52,
+     "align": "centre",
+     "style": "OSD_24_bold",
+     "dark": false,
+     "colour": null
+    },
+    {
+     "key": "diff",
+     "leaf": "mc_diff",
+     "x": 420,
+     "y": 574,
+     "cap": 42,
+     "align": "centre",
+     "style": "OSD_24_bold",
+     "dark": false,
+     "colour": [
+      112,
+      118,
+      124
+     ]
+    },
+    {
+     "key": "st",
+     "leaf": "fp_stint",
+     "x": 420,
+     "y": 664,
+     "cap": 42,
+     "align": "centre",
+     "style": "OSD_24_bold",
+     "dark": false,
+     "colour": [
+      170,
+      174,
+      180
+     ]
+    },
+    {
+     "key": "ga",
+     "leaf": "mc_ga",
+     "x": 812,
+     "y": 574,
+     "cap": 45,
+     "align": "left",
+     "style": "OSD_24_bold",
+     "dark": false,
+     "colour": null
+    },
+    {
+     "key": "ca",
+     "leaf": "mc_ca",
+     "x": 1002,
+     "y": 574,
+     "cap": 45,
+     "align": "left",
+     "style": "OSD_24_bold",
+     "dark": false,
+     "colour": null
+    },
+    {
+     "key": "gb",
+     "leaf": "mc_gb",
+     "x": 812,
+     "y": 664,
+     "cap": 45,
+     "align": "left",
+     "style": "OSD_24_bold",
+     "dark": false,
+     "colour": null
+    },
+    {
+     "key": "cb",
+     "leaf": "mc_cb",
+     "x": 1002,
+     "y": 664,
+     "cap": 45,
+     "align": "left",
+     "style": "OSD_24_bold",
+     "dark": false,
+     "colour": null
+    }
+   ],
+   "labels": [
+    {
+     "text": "STRAIGHT",
+     "x": 640,
+     "y": 541,
+     "cap": 30,
+     "align": "centre",
+     "colour": null
+    }
+   ]
+  },
+  "s": {
+   "bg": [
+    255,
+    224,
+    0
+   ],
+   "pic": "s_pic.png",
+   "ink": null,
+   "boxes": [
+    {
+     "rect": [
+      498,
+      498,
+      782,
+      554
+     ],
+     "colour": [
+      44,
+      48,
+      56
+     ],
+     "active": [
+      150,
+      60,
+      225
+     ],
+     "role": "mode"
+    },
+    {
+     "rect": [
+      126,
+      142,
+      500,
+      242
+     ],
+     "colour": [
+      255,
+      224,
+      0
+     ],
+     "none": [
+      255,
+      224,
+      0
+     ],
+     "role": "delta"
+    },
+    {
+     "rect": [
+      480,
+      22,
+      800,
+      104
+     ],
+     "colour": [
+      12,
+      13,
+      16
+     ],
+     "role": "static"
+    }
+   ],
+   "bars": [],
+   "values": [
+    {
+     "key": "spd",
+     "leaf": "@speed_str",
+     "x": 34,
+     "y": 94,
+     "cap": 56,
+     "align": "left",
+     "style": "OSD_24_bold",
+     "dark": true,
+     "colour": null
+    },
+    {
+     "key": "lap",
+     "leaf": "fp_lap",
+     "x": 1128,
+     "y": 98,
+     "cap": 56,
+     "align": "left",
+     "style": "OSD_24_bold",
+     "dark": true,
+     "colour": null
+    },
+    {
+     "key": "soc",
+     "leaf": "soc_n",
+     "x": 640,
+     "y": 188,
+     "cap": 62,
+     "align": "centre",
+     "style": "OSD_24_bold",
+     "dark": true,
+     "colour": null
+    },
+    {
+     "key": "last",
+     "leaf": "mc_last",
+     "x": 640,
+     "y": 262,
+     "cap": 40,
+     "align": "centre",
+     "style": "OSD_24_bold",
+     "dark": true,
+     "colour": null
+    },
+    {
+     "key": "bb",
+     "leaf": "mc_bb",
+     "x": 854,
+     "y": 236,
+     "cap": 78,
+     "align": "left",
+     "style": "OSD_24_bold",
+     "dark": true,
+     "colour": null
+    },
+    {
+     "key": "scd",
+     "leaf": "fp_scd",
+     "x": 140,
+     "y": 226,
+     "cap": 66,
+     "align": "left",
+     "style": "OSD_24_bold",
+     "dark": true,
+     "colour": null
+    },
+    {
+     "key": "scs",
+     "leaf": "fp_scshort",
+     "x": 640,
+     "y": 90,
+     "cap": 54,
+     "align": "centre",
+     "style": "OSD_24_bold",
+     "dark": false,
+     "colour": null
+    },
+    {
+     "key": "gear",
+     "leaf": "gear",
+     "x": 642,
+     "y": 474,
+     "cap": 160,
+     "align": "centre",
+     "style": "OSD_80_bold",
+     "dark": true,
+     "colour": null
+    },
+    {
+     "key": "sgear",
+     "leaf": "sgear",
+     "x": 732,
+     "y": 366,
+     "cap": 42,
+     "align": "left",
+     "style": "OSD_24_bold",
+     "dark": false,
+     "colour": [
+      230,
+      30,
+      30
+     ]
+    },
+    {
+     "key": "tfl",
+     "leaf": "t_fl",
+     "x": 420,
+     "y": 364,
+     "cap": 48,
+     "align": "centre",
+     "style": "OSD_24_bold",
+     "dark": true,
+     "colour": null
+    },
+    {
+     "key": "tfr",
+     "leaf": "t_fr",
+     "x": 860,
+     "y": 364,
+     "cap": 48,
+     "align": "centre",
+     "style": "OSD_24_bold",
+     "dark": true,
+     "colour": null
+    },
+    {
+     "key": "trl",
+     "leaf": "t_rl",
+     "x": 420,
+     "y": 458,
+     "cap": 48,
+     "align": "centre",
+     "style": "OSD_24_bold",
+     "dark": true,
+     "colour": null
+    },
+    {
+     "key": "trr",
+     "leaf": "t_rr",
+     "x": 860,
+     "y": 458,
+     "cap": 48,
+     "align": "centre",
+     "style": "OSD_24_bold",
+     "dark": true,
+     "colour": null
+    },
+    {
+     "key": "fu",
+     "leaf": "fuel",
+     "x": 640,
+     "y": 624,
+     "cap": 44,
+     "align": "centre",
+     "style": "OSD_24_bold",
+     "dark": true,
+     "colour": null
+    },
+    {
+     "key": "pos",
+     "leaf": "mc_pos",
+     "x": 288,
+     "y": 574,
+     "cap": 52,
+     "align": "centre",
+     "style": "OSD_24_bold",
+     "dark": true,
+     "colour": null
+    },
+    {
+     "key": "diff",
+     "leaf": "mc_diff",
+     "x": 420,
+     "y": 574,
+     "cap": 42,
+     "align": "centre",
+     "style": "OSD_24_bold",
+     "dark": true,
+     "colour": null
+    },
+    {
+     "key": "st",
+     "leaf": "fp_stint",
+     "x": 420,
+     "y": 664,
+     "cap": 42,
+     "align": "centre",
+     "style": "OSD_24_bold",
+     "dark": true,
+     "colour": null
+    },
+    {
+     "key": "ga",
+     "leaf": "mc_ga",
+     "x": 812,
+     "y": 574,
+     "cap": 45,
+     "align": "left",
+     "style": "OSD_24_bold",
+     "dark": true,
+     "colour": null
+    },
+    {
+     "key": "ca",
+     "leaf": "mc_ca",
+     "x": 1002,
+     "y": 574,
+     "cap": 45,
+     "align": "left",
+     "style": "OSD_24_bold",
+     "dark": true,
+     "colour": null
+    },
+    {
+     "key": "gb",
+     "leaf": "mc_gb",
+     "x": 812,
+     "y": 664,
+     "cap": 45,
+     "align": "left",
+     "style": "OSD_24_bold",
+     "dark": true,
+     "colour": null
+    },
+    {
+     "key": "cb",
+     "leaf": "mc_cb",
+     "x": 1002,
+     "y": 664,
+     "cap": 45,
+     "align": "left",
+     "style": "OSD_24_bold",
+     "dark": true,
+     "colour": null
+    }
+   ],
+   "labels": [
+    {
+     "text": "STRAIGHT",
+     "x": 640,
+     "y": 541,
+     "cap": 30,
+     "align": "centre",
+     "colour": null
+    }
+   ]
+  },
+  "q": {
+   "bg": [
+    0,
+    0,
+    0
+   ],
+   "pic": "q_pic.png",
+   "ink": null,
+   "boxes": [
+    {
+     "rect": [
+      498,
+      498,
+      782,
+      554
+     ],
+     "colour": [
+      44,
+      48,
+      56
+     ],
+     "active": [
+      150,
+      60,
+      225
+     ],
+     "role": "mode"
+    }
+   ],
+   "bars": [],
+   "values": [
+    {
+     "key": "spd",
+     "leaf": "@speed_str",
+     "x": 34,
+     "y": 94,
+     "cap": 56,
+     "align": "left",
+     "style": "OSD_24_bold",
+     "dark": false,
+     "colour": null
+    },
+    {
+     "key": "tl",
+     "leaf": "fp_togo",
+     "x": 1040,
+     "y": 98,
+     "cap": 50,
+     "align": "left",
+     "style": "OSD_24_bold",
+     "dark": false,
+     "colour": null
+    },
+    {
+     "key": "soc",
+     "leaf": "soc_n",
+     "x": 640,
+     "y": 188,
+     "cap": 62,
+     "align": "centre",
+     "style": "OSD_24_bold",
+     "dark": false,
+     "colour": [
+      240,
+      226,
+      70
+     ]
+    },
+    {
+     "key": "last",
+     "leaf": "mc_last",
+     "x": 640,
+     "y": 262,
+     "cap": 40,
+     "align": "centre",
+     "style": "OSD_24_bold",
+     "dark": false,
+     "colour": [
+      70,
+      222,
+      190
+     ]
+    },
+    {
+     "key": "bb",
+     "leaf": "mc_bb",
+     "x": 854,
+     "y": 236,
+     "cap": 78,
+     "align": "left",
+     "style": "OSD_24_bold",
+     "dark": false,
+     "colour": [
+      255,
+      146,
+      20
+     ]
+    },
+    {
+     "key": "dl",
+     "leaf": "fp_delta",
+     "x": 140,
+     "y": 230,
+     "cap": 72,
+     "align": "left",
+     "style": "OSD_24_bold",
+     "dark": false,
+     "colour": null,
+     "switch": "dl",
+     "colours": {
+      "g": [
+       92,
+       214,
+       74
+      ],
+      "r": [
+       122,
+       116,
+       255
+      ],
+      "n": null
+     }
+    },
+    {
+     "key": "gear",
+     "leaf": "gear",
+     "x": 642,
+     "y": 474,
+     "cap": 160,
+     "align": "centre",
+     "style": "OSD_80_bold",
+     "dark": false,
+     "colour": null
+    },
+    {
+     "key": "sgear",
+     "leaf": "sgear",
+     "x": 732,
+     "y": 366,
+     "cap": 42,
+     "align": "left",
+     "style": "OSD_24_bold",
+     "dark": false,
+     "colour": [
+      230,
+      30,
+      30
+     ]
+    },
+    {
+     "key": "tfl",
+     "leaf": "t_fl",
+     "x": 420,
+     "y": 364,
+     "cap": 48,
+     "align": "centre",
+     "style": "OSD_24_bold",
+     "dark": false,
+     "colour": null
+    },
+    {
+     "key": "tfr",
+     "leaf": "t_fr",
+     "x": 860,
+     "y": 364,
+     "cap": 48,
+     "align": "centre",
+     "style": "OSD_24_bold",
+     "dark": false,
+     "colour": null
+    },
+    {
+     "key": "trl",
+     "leaf": "t_rl",
+     "x": 420,
+     "y": 458,
+     "cap": 48,
+     "align": "centre",
+     "style": "OSD_24_bold",
+     "dark": false,
+     "colour": null
+    },
+    {
+     "key": "trr",
+     "leaf": "t_rr",
+     "x": 860,
+     "y": 458,
+     "cap": 48,
+     "align": "centre",
+     "style": "OSD_24_bold",
+     "dark": false,
+     "colour": null
+    },
+    {
+     "key": "fu",
+     "leaf": "fuel",
+     "x": 640,
+     "y": 624,
+     "cap": 44,
+     "align": "centre",
+     "style": "OSD_24_bold",
+     "dark": false,
+     "colour": null,
+     "switch": "fu",
+     "colours": {
+      "g": [
+       150,
+       188,
+       150
+      ],
+      "r": [
+       240,
+       60,
+       50
+      ],
+      "n": null
+     }
+    },
+    {
+     "key": "pos",
+     "leaf": "mc_pos",
+     "x": 288,
+     "y": 574,
+     "cap": 52,
+     "align": "centre",
+     "style": "OSD_24_bold",
+     "dark": false,
+     "colour": null
+    },
+    {
+     "key": "diff",
+     "leaf": "mc_diff",
+     "x": 420,
+     "y": 574,
+     "cap": 42,
+     "align": "centre",
+     "style": "OSD_24_bold",
+     "dark": false,
+     "colour": [
+      112,
+      118,
+      124
+     ]
+    },
+    {
+     "key": "st",
+     "leaf": "fp_stint",
+     "x": 420,
+     "y": 664,
+     "cap": 42,
+     "align": "centre",
+     "style": "OSD_24_bold",
+     "dark": false,
+     "colour": [
+      170,
+      174,
+      180
+     ]
+    },
+    {
+     "key": "s1",
+     "leaf": "s1",
+     "x": 890,
+     "y": 550,
+     "cap": 42,
+     "align": "left",
+     "style": "OSD_24_bold",
+     "dark": false,
+     "colour": null,
+     "switch": "s1",
+     "colours": {
+      "p": [
+       184,
+       107,
+       218
+      ],
+      "g": [
+       92,
+       214,
+       74
+      ],
+      "y": [
+       240,
+       226,
+       70
+      ]
+     }
+    },
+    {
+     "key": "s2",
+     "leaf": "s2",
+     "x": 890,
+     "y": 618,
+     "cap": 42,
+     "align": "left",
+     "style": "OSD_24_bold",
+     "dark": false,
+     "colour": null,
+     "switch": "s2",
+     "colours": {
+      "p": [
+       184,
+       107,
+       218
+      ],
+      "g": [
+       92,
+       214,
+       74
+      ],
+      "y": [
+       240,
+       226,
+       70
+      ]
+     }
+    },
+    {
+     "key": "s3",
+     "leaf": "s3",
+     "x": 890,
+     "y": 686,
+     "cap": 42,
+     "align": "left",
+     "style": "OSD_24_bold",
+     "dark": false,
+     "colour": null,
+     "switch": "s3",
+     "colours": {
+      "p": [
+       184,
+       107,
+       218
+      ],
+      "g": [
+       92,
+       214,
+       74
+      ],
+      "y": [
+       240,
+       226,
+       70
+      ]
+     }
+    }
+   ],
+   "labels": [
+    {
+     "text": "STRAIGHT",
+     "x": 640,
+     "y": 541,
+     "cap": 30,
+     "align": "centre",
+     "colour": null
+    },
+    {
+     "text": "S1",
+     "x": 814,
+     "y": 550,
+     "cap": 26,
+     "align": "left",
+     "colour": [
+      150,
+      156,
+      162
+     ]
+    },
+    {
+     "text": "S2",
+     "x": 814,
+     "y": 618,
+     "cap": 26,
+     "align": "left",
+     "colour": [
+      150,
+      156,
+      162
+     ]
+    },
+    {
+     "text": "S3",
+     "x": 814,
+     "y": 686,
+     "cap": 26,
+     "align": "left",
+     "colour": [
+      150,
+      156,
+      162
+     ]
+    }
+   ]
+  },
+  "d": {
+   "bg": [
+    0,
+    0,
+    0
+   ],
+   "pic": "d_pic.png",
+   "ink": null,
+   "boxes": [],
+   "bars": [],
+   "values": [
+    {
+     "key": "spd",
+     "leaf": "@speed_str",
+     "x": 34,
+     "y": 94,
+     "cap": 56,
+     "align": "left",
+     "style": "OSD_24_bold",
+     "dark": false,
+     "colour": null
+    },
+    {
+     "key": "lap",
+     "leaf": "fp_lap",
+     "x": 1128,
+     "y": 98,
+     "cap": 56,
+     "align": "left",
+     "style": "OSD_24_bold",
+     "dark": false,
+     "colour": null
+    },
+    {
+     "key": "soc",
+     "leaf": "soc_n",
+     "x": 640,
+     "y": 188,
+     "cap": 62,
+     "align": "centre",
+     "style": "OSD_24_bold",
+     "dark": false,
+     "colour": [
+      240,
+      226,
+      70
+     ]
+    },
+    {
+     "key": "last",
+     "leaf": "mc_last",
+     "x": 640,
+     "y": 262,
+     "cap": 40,
+     "align": "centre",
+     "style": "OSD_24_bold",
+     "dark": false,
+     "colour": [
+      70,
+      222,
+      190
+     ]
+    },
+    {
+     "key": "bb",
+     "leaf": "mc_bb",
+     "x": 854,
+     "y": 236,
+     "cap": 78,
+     "align": "left",
+     "style": "OSD_24_bold",
+     "dark": false,
+     "colour": [
+      255,
+      146,
+      20
+     ]
+    },
+    {
+     "key": "dl",
+     "leaf": "fp_delta",
+     "x": 140,
+     "y": 230,
+     "cap": 72,
+     "align": "left",
+     "style": "OSD_24_bold",
+     "dark": false,
+     "colour": null,
+     "switch": "dl",
+     "colours": {
+      "g": [
+       92,
+       214,
+       74
+      ],
+      "r": [
+       122,
+       116,
+       255
+      ],
+      "n": null
+     }
+    }
+   ],
+   "labels": []
+  },
+  "e": {
+   "bg": [
+    255,
+    224,
+    0
+   ],
+   "pic": "e_pic.png",
+   "ink": null,
+   "boxes": [
+    {
+     "rect": [
+      126,
+      142,
+      500,
+      242
+     ],
+     "colour": [
+      255,
+      224,
+      0
+     ],
+     "none": [
+      255,
+      224,
+      0
+     ],
+     "role": "delta"
+    },
+    {
+     "rect": [
+      480,
+      22,
+      800,
+      104
+     ],
+     "colour": [
+      12,
+      13,
+      16
+     ],
+     "role": "static"
+    }
+   ],
+   "bars": [],
+   "values": [
+    {
+     "key": "spd",
+     "leaf": "@speed_str",
+     "x": 34,
+     "y": 94,
+     "cap": 56,
+     "align": "left",
+     "style": "OSD_24_bold",
+     "dark": true,
+     "colour": null
+    },
+    {
+     "key": "lap",
+     "leaf": "fp_lap",
+     "x": 1128,
+     "y": 98,
+     "cap": 56,
+     "align": "left",
+     "style": "OSD_24_bold",
+     "dark": true,
+     "colour": null
+    },
+    {
+     "key": "soc",
+     "leaf": "soc_n",
+     "x": 640,
+     "y": 188,
+     "cap": 62,
+     "align": "centre",
+     "style": "OSD_24_bold",
+     "dark": true,
+     "colour": null
+    },
+    {
+     "key": "last",
+     "leaf": "mc_last",
+     "x": 640,
+     "y": 262,
+     "cap": 40,
+     "align": "centre",
+     "style": "OSD_24_bold",
+     "dark": true,
+     "colour": null
+    },
+    {
+     "key": "bb",
+     "leaf": "mc_bb",
+     "x": 854,
+     "y": 236,
+     "cap": 78,
+     "align": "left",
+     "style": "OSD_24_bold",
+     "dark": true,
+     "colour": null
+    },
+    {
+     "key": "scd",
+     "leaf": "fp_scd",
+     "x": 140,
+     "y": 226,
+     "cap": 66,
+     "align": "left",
+     "style": "OSD_24_bold",
+     "dark": true,
+     "colour": null
+    },
+    {
+     "key": "scs",
+     "leaf": "fp_scshort",
+     "x": 640,
+     "y": 90,
+     "cap": 54,
+     "align": "centre",
+     "style": "OSD_24_bold",
+     "dark": false,
+     "colour": null
+    }
+   ],
+   "labels": []
+  },
+  "p": {
+   "bg": [
+    0,
+    0,
+    0
+   ],
+   "pic": "p_pic.png",
+   "ink": null,
+   "boxes": [
+    {
+     "rect": [
+      498,
+      498,
+      782,
+      554
+     ],
+     "colour": [
+      44,
+      48,
+      56
+     ],
+     "active": [
+      150,
+      60,
+      225
+     ],
+     "role": "mode"
+    }
+   ],
+   "bars": [],
+   "values": [
+    {
+     "key": "spd",
+     "leaf": "@speed_str",
+     "x": 34,
+     "y": 94,
+     "cap": 56,
+     "align": "left",
+     "style": "OSD_24_bold",
+     "dark": false,
+     "colour": null
+    },
+    {
+     "key": "lap",
+     "leaf": "fp_lap",
+     "x": 1128,
+     "y": 98,
+     "cap": 56,
+     "align": "left",
+     "style": "OSD_24_bold",
+     "dark": false,
+     "colour": null
+    },
+    {
+     "key": "soc",
+     "leaf": "soc_n",
+     "x": 640,
+     "y": 188,
+     "cap": 62,
+     "align": "centre",
+     "style": "OSD_24_bold",
+     "dark": false,
+     "colour": [
+      240,
+      226,
+      70
+     ]
+    },
+    {
+     "key": "last",
+     "leaf": "mc_last",
+     "x": 640,
+     "y": 262,
+     "cap": 40,
+     "align": "centre",
+     "style": "OSD_24_bold",
+     "dark": false,
+     "colour": [
+      70,
+      222,
+      190
+     ]
+    },
+    {
+     "key": "bb",
+     "leaf": "mc_bb",
+     "x": 854,
+     "y": 236,
+     "cap": 78,
+     "align": "left",
+     "style": "OSD_24_bold",
+     "dark": false,
+     "colour": [
+      255,
+      146,
+      20
+     ]
+    },
+    {
+     "key": "dl",
+     "leaf": "fp_delta",
+     "x": 140,
+     "y": 230,
+     "cap": 72,
+     "align": "left",
+     "style": "OSD_24_bold",
+     "dark": false,
+     "colour": null,
+     "switch": "dl",
+     "colours": {
+      "g": [
+       92,
+       214,
+       74
+      ],
+      "r": [
+       122,
+       116,
+       255
+      ],
+      "n": null
+     }
+    },
+    {
+     "key": "gear",
+     "leaf": "gear",
+     "x": 642,
+     "y": 474,
+     "cap": 160,
+     "align": "centre",
+     "style": "OSD_80_bold",
+     "dark": false,
+     "colour": null
+    },
+    {
+     "key": "sgear",
+     "leaf": "sgear",
+     "x": 732,
+     "y": 366,
+     "cap": 42,
+     "align": "left",
+     "style": "OSD_24_bold",
+     "dark": false,
+     "colour": [
+      230,
+      30,
+      30
+     ]
+    },
+    {
+     "key": "wfl",
+     "leaf": "w_fl",
+     "x": 412,
+     "y": 364,
+     "cap": 46,
+     "align": "centre",
+     "style": "OSD_24_bold",
+     "dark": false,
+     "colour": null,
+     "switch": "wfl",
+     "colours": {
+      "g": [
+       67,
+       202,
+       0
+      ],
+      "a": [
+       245,
+       175,
+       30
+      ],
+      "r": [
+       225,
+       40,
+       40
+      ],
+      "n": null
+     }
+    },
+    {
+     "key": "wfr",
+     "leaf": "w_fr",
+     "x": 868,
+     "y": 364,
+     "cap": 46,
+     "align": "centre",
+     "style": "OSD_24_bold",
+     "dark": false,
+     "colour": null,
+     "switch": "wfr",
+     "colours": {
+      "g": [
+       67,
+       202,
+       0
+      ],
+      "a": [
+       245,
+       175,
+       30
+      ],
+      "r": [
+       225,
+       40,
+       40
+      ],
+      "n": null
+     }
+    },
+    {
+     "key": "wrl",
+     "leaf": "w_rl",
+     "x": 412,
+     "y": 458,
+     "cap": 46,
+     "align": "centre",
+     "style": "OSD_24_bold",
+     "dark": false,
+     "colour": null,
+     "switch": "wrl",
+     "colours": {
+      "g": [
+       67,
+       202,
+       0
+      ],
+      "a": [
+       245,
+       175,
+       30
+      ],
+      "r": [
+       225,
+       40,
+       40
+      ],
+      "n": null
+     }
+    },
+    {
+     "key": "wrr",
+     "leaf": "w_rr",
+     "x": 868,
+     "y": 458,
+     "cap": 46,
+     "align": "centre",
+     "style": "OSD_24_bold",
+     "dark": false,
+     "colour": null,
+     "switch": "wrr",
+     "colours": {
+      "g": [
+       67,
+       202,
+       0
+      ],
+      "a": [
+       245,
+       175,
+       30
+      ],
+      "r": [
+       225,
+       40,
+       40
+      ],
+      "n": null
+     }
+    },
+    {
+     "key": "pw",
+     "leaf": "fp_pwl",
+     "x": 60,
+     "y": 584,
+     "cap": 38,
+     "align": "left",
+     "style": "OSD_24_bold",
+     "dark": false,
+     "colour": null
+    },
+    {
+     "key": "st2",
+     "leaf": "fp_stint",
+     "x": 60,
+     "y": 686,
+     "cap": 38,
+     "align": "left",
+     "style": "OSD_24_bold",
+     "dark": false,
+     "colour": null
+    },
+    {
+     "key": "wing",
+     "leaf": "fp_wing",
+     "x": 284,
+     "y": 686,
+     "cap": 38,
+     "align": "left",
+     "style": "OSD_24_bold",
+     "dark": false,
+     "colour": null
+    },
+    {
+     "key": "pst",
+     "leaf": "pst",
+     "x": 640,
+     "y": 686,
+     "cap": 38,
+     "align": "centre",
+     "style": "OSD_24_bold",
+     "dark": false,
+     "colour": null
+    },
+    {
+     "key": "rj",
+     "leaf": "rejoin",
+     "x": 946,
+     "y": 686,
+     "cap": 38,
+     "align": "left",
+     "style": "OSD_24_bold",
+     "dark": false,
+     "colour": null
+    },
+    {
+     "key": "tyn",
+     "leaf": "tyre",
+     "x": 946,
+     "y": 584,
+     "cap": 38,
+     "align": "left",
+     "style": "OSD_24_bold",
+     "dark": false,
+     "colour": null,
+     "switch": "ty",
+     "colours": {
+      "s": [
+       235,
+       55,
+       45
+      ],
+      "m": [
+       246,
+       216,
+       85
+      ],
+      "h": null,
+      "i": [
+       60,
+       190,
+       60
+      ],
+      "w": [
+       40,
+       110,
+       255
+      ],
+      "n": null
+     }
+    }
+   ],
+   "labels": [
+    {
+     "text": "STRAIGHT",
+     "x": 640,
+     "y": 541,
+     "cap": 30,
+     "align": "centre",
+     "colour": null
+    },
+    {
+     "text": "PIT WINDOW",
+     "x": 60,
+     "y": 528,
+     "cap": 20,
+     "align": "left",
+     "colour": [
+      150,
+      156,
+      162
+     ]
+    },
+    {
+     "text": "TYRE AGE",
+     "x": 60,
+     "y": 630,
+     "cap": 20,
+     "align": "left",
+     "colour": [
+      150,
+      156,
+      162
+     ]
+    },
+    {
+     "text": "REPAIR WING",
+     "x": 284,
+     "y": 630,
+     "cap": 20,
+     "align": "left",
+     "colour": [
+      150,
+      156,
+      162
+     ]
+    },
+    {
+     "text": "PIT STOP",
+     "x": 640,
+     "y": 630,
+     "cap": 20,
+     "align": "centre",
+     "colour": [
+      150,
+      156,
+      162
+     ]
+    },
+    {
+     "text": "NEXT TYRES",
+     "x": 946,
+     "y": 528,
+     "cap": 20,
+     "align": "left",
+     "colour": [
+      150,
+      156,
+      162
+     ]
+    },
+    {
+     "text": "PIT EXIT",
+     "x": 946,
+     "y": 630,
+     "cap": 20,
+     "align": "left",
+     "colour": [
+      150,
+      156,
+      162
+     ]
+    }
+   ]
+  },
+  "t": {
+   "bg": [
+    255,
+    224,
+    0
+   ],
+   "pic": "t_pic.png",
+   "ink": null,
+   "boxes": [
+    {
+     "rect": [
+      498,
+      498,
+      782,
+      554
+     ],
+     "colour": [
+      44,
+      48,
+      56
+     ],
+     "active": [
+      150,
+      60,
+      225
+     ],
+     "role": "mode"
+    },
+    {
+     "rect": [
+      126,
+      142,
+      500,
+      242
+     ],
+     "colour": [
+      255,
+      224,
+      0
+     ],
+     "none": [
+      255,
+      224,
+      0
+     ],
+     "role": "delta"
+    },
+    {
+     "rect": [
+      480,
+      22,
+      800,
+      104
+     ],
+     "colour": [
+      12,
+      13,
+      16
+     ],
+     "role": "static"
+    },
+    {
+     "rect": [
+      330,
+      302,
+      494,
+      378
+     ],
+     "colour": [
+      12,
+      13,
+      16
+     ],
+     "role": "static"
+    },
+    {
+     "rect": [
+      786,
+      302,
+      950,
+      378
+     ],
+     "colour": [
+      12,
+      13,
+      16
+     ],
+     "role": "static"
+    },
+    {
+     "rect": [
+      330,
+      396,
+      494,
+      472
+     ],
+     "colour": [
+      12,
+      13,
+      16
+     ],
+     "role": "static"
+    },
+    {
+     "rect": [
+      786,
+      396,
+      950,
+      472
+     ],
+     "colour": [
+      12,
+      13,
+      16
+     ],
+     "role": "static"
+    },
+    {
+     "rect": [
+      932,
+      536,
+      1230,
+      592
+     ],
+     "colour": [
+      12,
+      13,
+      16
+     ],
+     "role": "static"
+    }
+   ],
+   "bars": [],
+   "values": [
+    {
+     "key": "spd",
+     "leaf": "@speed_str",
+     "x": 34,
+     "y": 94,
+     "cap": 56,
+     "align": "left",
+     "style": "OSD_24_bold",
+     "dark": true,
+     "colour": null
+    },
+    {
+     "key": "lap",
+     "leaf": "fp_lap",
+     "x": 1128,
+     "y": 98,
+     "cap": 56,
+     "align": "left",
+     "style": "OSD_24_bold",
+     "dark": true,
+     "colour": null
+    },
+    {
+     "key": "soc",
+     "leaf": "soc_n",
+     "x": 640,
+     "y": 188,
+     "cap": 62,
+     "align": "centre",
+     "style": "OSD_24_bold",
+     "dark": true,
+     "colour": null
+    },
+    {
+     "key": "last",
+     "leaf": "mc_last",
+     "x": 640,
+     "y": 262,
+     "cap": 40,
+     "align": "centre",
+     "style": "OSD_24_bold",
+     "dark": true,
+     "colour": null
+    },
+    {
+     "key": "bb",
+     "leaf": "mc_bb",
+     "x": 854,
+     "y": 236,
+     "cap": 78,
+     "align": "left",
+     "style": "OSD_24_bold",
+     "dark": true,
+     "colour": null
+    },
+    {
+     "key": "scd",
+     "leaf": "fp_scd",
+     "x": 140,
+     "y": 226,
+     "cap": 66,
+     "align": "left",
+     "style": "OSD_24_bold",
+     "dark": true,
+     "colour": null
+    },
+    {
+     "key": "scs",
+     "leaf": "fp_scshort",
+     "x": 640,
+     "y": 90,
+     "cap": 54,
+     "align": "centre",
+     "style": "OSD_24_bold",
+     "dark": false,
+     "colour": null
+    },
+    {
+     "key": "gear",
+     "leaf": "gear",
+     "x": 642,
+     "y": 474,
+     "cap": 160,
+     "align": "centre",
+     "style": "OSD_80_bold",
+     "dark": true,
+     "colour": null
+    },
+    {
+     "key": "sgear",
+     "leaf": "sgear",
+     "x": 732,
+     "y": 366,
+     "cap": 42,
+     "align": "left",
+     "style": "OSD_24_bold",
+     "dark": false,
+     "colour": [
+      230,
+      30,
+      30
+     ]
+    },
+    {
+     "key": "wfl",
+     "leaf": "w_fl",
+     "x": 412,
+     "y": 364,
+     "cap": 46,
+     "align": "centre",
+     "style": "OSD_24_bold",
+     "dark": false,
+     "colour": null,
+     "switch": "wfl",
+     "colours": {
+      "g": [
+       67,
+       202,
+       0
+      ],
+      "a": [
+       245,
+       175,
+       30
+      ],
+      "r": [
+       225,
+       40,
+       40
+      ],
+      "n": null
+     }
+    },
+    {
+     "key": "wfr",
+     "leaf": "w_fr",
+     "x": 868,
+     "y": 364,
+     "cap": 46,
+     "align": "centre",
+     "style": "OSD_24_bold",
+     "dark": false,
+     "colour": null,
+     "switch": "wfr",
+     "colours": {
+      "g": [
+       67,
+       202,
+       0
+      ],
+      "a": [
+       245,
+       175,
+       30
+      ],
+      "r": [
+       225,
+       40,
+       40
+      ],
+      "n": null
+     }
+    },
+    {
+     "key": "wrl",
+     "leaf": "w_rl",
+     "x": 412,
+     "y": 458,
+     "cap": 46,
+     "align": "centre",
+     "style": "OSD_24_bold",
+     "dark": false,
+     "colour": null,
+     "switch": "wrl",
+     "colours": {
+      "g": [
+       67,
+       202,
+       0
+      ],
+      "a": [
+       245,
+       175,
+       30
+      ],
+      "r": [
+       225,
+       40,
+       40
+      ],
+      "n": null
+     }
+    },
+    {
+     "key": "wrr",
+     "leaf": "w_rr",
+     "x": 868,
+     "y": 458,
+     "cap": 46,
+     "align": "centre",
+     "style": "OSD_24_bold",
+     "dark": false,
+     "colour": null,
+     "switch": "wrr",
+     "colours": {
+      "g": [
+       67,
+       202,
+       0
+      ],
+      "a": [
+       245,
+       175,
+       30
+      ],
+      "r": [
+       225,
+       40,
+       40
+      ],
+      "n": null
+     }
+    },
+    {
+     "key": "pw",
+     "leaf": "fp_pwl",
+     "x": 60,
+     "y": 584,
+     "cap": 38,
+     "align": "left",
+     "style": "OSD_24_bold",
+     "dark": true,
+     "colour": null
+    },
+    {
+     "key": "st2",
+     "leaf": "fp_stint",
+     "x": 60,
+     "y": 686,
+     "cap": 38,
+     "align": "left",
+     "style": "OSD_24_bold",
+     "dark": true,
+     "colour": null
+    },
+    {
+     "key": "wing",
+     "leaf": "fp_wing",
+     "x": 284,
+     "y": 686,
+     "cap": 38,
+     "align": "left",
+     "style": "OSD_24_bold",
+     "dark": true,
+     "colour": null
+    },
+    {
+     "key": "pst",
+     "leaf": "pst",
+     "x": 640,
+     "y": 686,
+     "cap": 38,
+     "align": "centre",
+     "style": "OSD_24_bold",
+     "dark": true,
+     "colour": null
+    },
+    {
+     "key": "rj",
+     "leaf": "rejoin",
+     "x": 946,
+     "y": 686,
+     "cap": 38,
+     "align": "left",
+     "style": "OSD_24_bold",
+     "dark": true,
+     "colour": null
+    },
+    {
+     "key": "tyn",
+     "leaf": "tyre",
+     "x": 946,
+     "y": 584,
+     "cap": 38,
+     "align": "left",
+     "style": "OSD_24_bold",
+     "dark": false,
+     "colour": null,
+     "switch": "ty",
+     "colours": {
+      "s": [
+       235,
+       55,
+       45
+      ],
+      "m": [
+       246,
+       216,
+       85
+      ],
+      "h": null,
+      "i": [
+       60,
+       190,
+       60
+      ],
+      "w": [
+       40,
+       110,
+       255
+      ],
+      "n": null
+     }
+    }
+   ],
+   "labels": [
+    {
+     "text": "STRAIGHT",
+     "x": 640,
+     "y": 541,
+     "cap": 30,
+     "align": "centre",
+     "colour": null
+    },
+    {
+     "text": "PIT WINDOW",
+     "x": 60,
+     "y": 528,
+     "cap": 20,
+     "align": "left",
+     "colour": [
+      38,
+      36,
+      20
+     ]
+    },
+    {
+     "text": "TYRE AGE",
+     "x": 60,
+     "y": 630,
+     "cap": 20,
+     "align": "left",
+     "colour": [
+      38,
+      36,
+      20
+     ]
+    },
+    {
+     "text": "REPAIR WING",
+     "x": 284,
+     "y": 630,
+     "cap": 20,
+     "align": "left",
+     "colour": [
+      38,
+      36,
+      20
+     ]
+    },
+    {
+     "text": "PIT STOP",
+     "x": 640,
+     "y": 630,
+     "cap": 20,
+     "align": "centre",
+     "colour": [
+      38,
+      36,
+      20
+     ]
+    },
+    {
+     "text": "NEXT TYRES",
+     "x": 946,
+     "y": 528,
+     "cap": 20,
+     "align": "left",
+     "colour": [
+      38,
+      36,
+      20
+     ]
+    },
+    {
+     "text": "PIT EXIT",
+     "x": 946,
+     "y": 630,
+     "cap": 20,
+     "align": "left",
+     "colour": [
+      38,
+      36,
+      20
+     ]
+    }
+   ]
+  },
+  "x": {
+   "bg": [
+    200,
+    0,
+    0
+   ],
+   "pic": "x_pic.png",
+   "ink": null,
+   "boxes": [
+    {
+     "rect": [
+      498,
+      498,
+      782,
+      554
+     ],
+     "colour": [
+      44,
+      48,
+      56
+     ],
+     "active": [
+      150,
+      60,
+      225
+     ],
+     "role": "mode"
+    },
+    {
+     "rect": [
+      448,
+      22,
+      832,
+      104
+     ],
+     "colour": [
+      12,
+      13,
+      16
+     ],
+     "role": "static"
+    }
+   ],
+   "bars": [],
+   "values": [
+    {
+     "key": "spd",
+     "leaf": "@speed_str",
+     "x": 34,
+     "y": 94,
+     "cap": 56,
+     "align": "left",
+     "style": "OSD_24_bold",
+     "dark": false,
+     "colour": null
+    },
+    {
+     "key": "lap",
+     "leaf": "fp_lap",
+     "x": 1128,
+     "y": 98,
+     "cap": 56,
+     "align": "left",
+     "style": "OSD_24_bold",
+     "dark": false,
+     "colour": null
+    },
+    {
+     "key": "soc",
+     "leaf": "soc_n",
+     "x": 640,
+     "y": 188,
+     "cap": 62,
+     "align": "centre",
+     "style": "OSD_24_bold",
+     "dark": false,
+     "colour": null
+    },
+    {
+     "key": "last",
+     "leaf": "mc_last",
+     "x": 640,
+     "y": 262,
+     "cap": 40,
+     "align": "centre",
+     "style": "OSD_24_bold",
+     "dark": false,
+     "colour": null
+    },
+    {
+     "key": "bb",
+     "leaf": "mc_bb",
+     "x": 854,
+     "y": 236,
+     "cap": 78,
+     "align": "left",
+     "style": "OSD_24_bold",
+     "dark": false,
+     "colour": null
+    },
+    {
+     "key": "dl",
+     "leaf": "fp_delta",
+     "x": 140,
+     "y": 230,
+     "cap": 72,
+     "align": "left",
+     "style": "OSD_24_bold",
+     "dark": false,
+     "colour": null
+    },
+    {
+     "key": "gear",
+     "leaf": "gear",
+     "x": 642,
+     "y": 474,
+     "cap": 160,
+     "align": "centre",
+     "style": "OSD_80_bold",
+     "dark": false,
+     "colour": null
+    },
+    {
+     "key": "sgear",
+     "leaf": "sgear",
+     "x": 732,
+     "y": 366,
+     "cap": 42,
+     "align": "left",
+     "style": "OSD_24_bold",
+     "dark": false,
+     "colour": null
+    },
+    {
+     "key": "tfl",
+     "leaf": "t_fl",
+     "x": 420,
+     "y": 364,
+     "cap": 48,
+     "align": "centre",
+     "style": "OSD_24_bold",
+     "dark": false,
+     "colour": null
+    },
+    {
+     "key": "tfr",
+     "leaf": "t_fr",
+     "x": 860,
+     "y": 364,
+     "cap": 48,
+     "align": "centre",
+     "style": "OSD_24_bold",
+     "dark": false,
+     "colour": null
+    },
+    {
+     "key": "trl",
+     "leaf": "t_rl",
+     "x": 420,
+     "y": 458,
+     "cap": 48,
+     "align": "centre",
+     "style": "OSD_24_bold",
+     "dark": false,
+     "colour": null
+    },
+    {
+     "key": "trr",
+     "leaf": "t_rr",
+     "x": 860,
+     "y": 458,
+     "cap": 48,
+     "align": "centre",
+     "style": "OSD_24_bold",
+     "dark": false,
+     "colour": null
+    },
+    {
+     "key": "fu",
+     "leaf": "fuel",
+     "x": 640,
+     "y": 624,
+     "cap": 44,
+     "align": "centre",
+     "style": "OSD_24_bold",
+     "dark": false,
+     "colour": null
+    },
+    {
+     "key": "pos",
+     "leaf": "mc_pos",
+     "x": 288,
+     "y": 574,
+     "cap": 52,
+     "align": "centre",
+     "style": "OSD_24_bold",
+     "dark": false,
+     "colour": null
+    },
+    {
+     "key": "diff",
+     "leaf": "mc_diff",
+     "x": 420,
+     "y": 574,
+     "cap": 42,
+     "align": "centre",
+     "style": "OSD_24_bold",
+     "dark": false,
+     "colour": null
+    },
+    {
+     "key": "st",
+     "leaf": "fp_stint",
+     "x": 420,
+     "y": 664,
+     "cap": 42,
+     "align": "centre",
+     "style": "OSD_24_bold",
+     "dark": false,
+     "colour": null
+    },
+    {
+     "key": "ga",
+     "leaf": "mc_ga",
+     "x": 812,
+     "y": 574,
+     "cap": 45,
+     "align": "left",
+     "style": "OSD_24_bold",
+     "dark": false,
+     "colour": null
+    },
+    {
+     "key": "ca",
+     "leaf": "mc_ca",
+     "x": 1002,
+     "y": 574,
+     "cap": 45,
+     "align": "left",
+     "style": "OSD_24_bold",
+     "dark": false,
+     "colour": null
+    },
+    {
+     "key": "gb",
+     "leaf": "mc_gb",
+     "x": 812,
+     "y": 664,
+     "cap": 45,
+     "align": "left",
+     "style": "OSD_24_bold",
+     "dark": false,
+     "colour": null
+    },
+    {
+     "key": "cb",
+     "leaf": "mc_cb",
+     "x": 1002,
+     "y": 664,
+     "cap": 45,
+     "align": "left",
+     "style": "OSD_24_bold",
+     "dark": false,
+     "colour": null
+    }
+   ],
+   "labels": [
+    {
+     "text": "STRAIGHT",
+     "x": 640,
+     "y": 541,
+     "cap": 30,
+     "align": "centre",
+     "colour": null
+    },
+    {
+     "text": "RED FLAG",
+     "x": 640,
+     "y": 86,
+     "cap": 42,
+     "align": "centre",
+     "colour": null
+    }
+   ]
+  },
+  "y": {
+   "bg": [
+    200,
+    0,
+    0
+   ],
+   "pic": "y_pic.png",
+   "ink": null,
+   "boxes": [
+    {
+     "rect": [
+      498,
+      498,
+      782,
+      554
+     ],
+     "colour": [
+      44,
+      48,
+      56
+     ],
+     "active": [
+      150,
+      60,
+      225
+     ],
+     "role": "mode"
+    },
+    {
+     "rect": [
+      448,
+      22,
+      832,
+      104
+     ],
+     "colour": [
+      12,
+      13,
+      16
+     ],
+     "role": "static"
+    }
+   ],
+   "bars": [],
+   "values": [
+    {
+     "key": "spd",
+     "leaf": "@speed_str",
+     "x": 34,
+     "y": 94,
+     "cap": 56,
+     "align": "left",
+     "style": "OSD_24_bold",
+     "dark": false,
+     "colour": null
+    },
+    {
+     "key": "tl",
+     "leaf": "fp_togo",
+     "x": 1040,
+     "y": 98,
+     "cap": 50,
+     "align": "left",
+     "style": "OSD_24_bold",
+     "dark": false,
+     "colour": null
+    },
+    {
+     "key": "soc",
+     "leaf": "soc_n",
+     "x": 640,
+     "y": 188,
+     "cap": 62,
+     "align": "centre",
+     "style": "OSD_24_bold",
+     "dark": false,
+     "colour": null
+    },
+    {
+     "key": "last",
+     "leaf": "mc_last",
+     "x": 640,
+     "y": 262,
+     "cap": 40,
+     "align": "centre",
+     "style": "OSD_24_bold",
+     "dark": false,
+     "colour": null
+    },
+    {
+     "key": "bb",
+     "leaf": "mc_bb",
+     "x": 854,
+     "y": 236,
+     "cap": 78,
+     "align": "left",
+     "style": "OSD_24_bold",
+     "dark": false,
+     "colour": null
+    },
+    {
+     "key": "dl",
+     "leaf": "fp_delta",
+     "x": 140,
+     "y": 230,
+     "cap": 72,
+     "align": "left",
+     "style": "OSD_24_bold",
+     "dark": false,
+     "colour": null
+    },
+    {
+     "key": "gear",
+     "leaf": "gear",
+     "x": 642,
+     "y": 474,
+     "cap": 160,
+     "align": "centre",
+     "style": "OSD_80_bold",
+     "dark": false,
+     "colour": null
+    },
+    {
+     "key": "sgear",
+     "leaf": "sgear",
+     "x": 732,
+     "y": 366,
+     "cap": 42,
+     "align": "left",
+     "style": "OSD_24_bold",
+     "dark": false,
+     "colour": null
+    },
+    {
+     "key": "tfl",
+     "leaf": "t_fl",
+     "x": 420,
+     "y": 364,
+     "cap": 48,
+     "align": "centre",
+     "style": "OSD_24_bold",
+     "dark": false,
+     "colour": null
+    },
+    {
+     "key": "tfr",
+     "leaf": "t_fr",
+     "x": 860,
+     "y": 364,
+     "cap": 48,
+     "align": "centre",
+     "style": "OSD_24_bold",
+     "dark": false,
+     "colour": null
+    },
+    {
+     "key": "trl",
+     "leaf": "t_rl",
+     "x": 420,
+     "y": 458,
+     "cap": 48,
+     "align": "centre",
+     "style": "OSD_24_bold",
+     "dark": false,
+     "colour": null
+    },
+    {
+     "key": "trr",
+     "leaf": "t_rr",
+     "x": 860,
+     "y": 458,
+     "cap": 48,
+     "align": "centre",
+     "style": "OSD_24_bold",
+     "dark": false,
+     "colour": null
+    },
+    {
+     "key": "fu",
+     "leaf": "fuel",
+     "x": 640,
+     "y": 624,
+     "cap": 44,
+     "align": "centre",
+     "style": "OSD_24_bold",
+     "dark": false,
+     "colour": null
+    },
+    {
+     "key": "pos",
+     "leaf": "mc_pos",
+     "x": 288,
+     "y": 574,
+     "cap": 52,
+     "align": "centre",
+     "style": "OSD_24_bold",
+     "dark": false,
+     "colour": null
+    },
+    {
+     "key": "diff",
+     "leaf": "mc_diff",
+     "x": 420,
+     "y": 574,
+     "cap": 42,
+     "align": "centre",
+     "style": "OSD_24_bold",
+     "dark": false,
+     "colour": null
+    },
+    {
+     "key": "st",
+     "leaf": "fp_stint",
+     "x": 420,
+     "y": 664,
+     "cap": 42,
+     "align": "centre",
+     "style": "OSD_24_bold",
+     "dark": false,
+     "colour": null
+    },
+    {
+     "key": "s1",
+     "leaf": "s1",
+     "x": 890,
+     "y": 550,
+     "cap": 42,
+     "align": "left",
+     "style": "OSD_24_bold",
+     "dark": false,
+     "colour": null
+    },
+    {
+     "key": "s2",
+     "leaf": "s2",
+     "x": 890,
+     "y": 618,
+     "cap": 42,
+     "align": "left",
+     "style": "OSD_24_bold",
+     "dark": false,
+     "colour": null
+    },
+    {
+     "key": "s3",
+     "leaf": "s3",
+     "x": 890,
+     "y": 686,
+     "cap": 42,
+     "align": "left",
+     "style": "OSD_24_bold",
+     "dark": false,
+     "colour": null
+    }
+   ],
+   "labels": [
+    {
+     "text": "STRAIGHT",
+     "x": 640,
+     "y": 541,
+     "cap": 30,
+     "align": "centre",
+     "colour": null
+    },
+    {
+     "text": "S1",
+     "x": 814,
+     "y": 550,
+     "cap": 26,
+     "align": "left",
+     "colour": [
+      255,
+      214,
+      214
+     ]
+    },
+    {
+     "text": "S2",
+     "x": 814,
+     "y": 618,
+     "cap": 26,
+     "align": "left",
+     "colour": [
+      255,
+      214,
+      214
+     ]
+    },
+    {
+     "text": "S3",
+     "x": 814,
+     "y": 686,
+     "cap": 26,
+     "align": "left",
+     "colour": [
+      255,
+      214,
+      214
+     ]
+    },
+    {
+     "text": "RED FLAG",
+     "x": 640,
+     "y": 86,
+     "cap": 42,
+     "align": "centre",
+     "colour": null
+    }
+   ]
+  },
+  "u": {
+   "bg": [
+    200,
+    0,
+    0
+   ],
+   "pic": "u_pic.png",
+   "ink": null,
+   "boxes": [
+    {
+     "rect": [
+      448,
+      22,
+      832,
+      104
+     ],
+     "colour": [
+      12,
+      13,
+      16
+     ],
+     "role": "static"
+    }
+   ],
+   "bars": [],
+   "values": [
+    {
+     "key": "spd",
+     "leaf": "@speed_str",
+     "x": 34,
+     "y": 94,
+     "cap": 56,
+     "align": "left",
+     "style": "OSD_24_bold",
+     "dark": false,
+     "colour": null
+    },
+    {
+     "key": "lap",
+     "leaf": "fp_lap",
+     "x": 1128,
+     "y": 98,
+     "cap": 56,
+     "align": "left",
+     "style": "OSD_24_bold",
+     "dark": false,
+     "colour": null
+    },
+    {
+     "key": "soc",
+     "leaf": "soc_n",
+     "x": 640,
+     "y": 188,
+     "cap": 62,
+     "align": "centre",
+     "style": "OSD_24_bold",
+     "dark": false,
+     "colour": null
+    },
+    {
+     "key": "last",
+     "leaf": "mc_last",
+     "x": 640,
+     "y": 262,
+     "cap": 40,
+     "align": "centre",
+     "style": "OSD_24_bold",
+     "dark": false,
+     "colour": null
+    },
+    {
+     "key": "bb",
+     "leaf": "mc_bb",
+     "x": 854,
+     "y": 236,
+     "cap": 78,
+     "align": "left",
+     "style": "OSD_24_bold",
+     "dark": false,
+     "colour": null
+    },
+    {
+     "key": "dl",
+     "leaf": "fp_delta",
+     "x": 140,
+     "y": 230,
+     "cap": 72,
+     "align": "left",
+     "style": "OSD_24_bold",
+     "dark": false,
+     "colour": null
+    }
+   ],
+   "labels": [
+    {
+     "text": "RED FLAG",
+     "x": 640,
+     "y": 86,
+     "cap": 42,
+     "align": "centre",
+     "colour": null
+    }
+   ]
+  },
+  "v": {
+   "bg": [
+    200,
+    0,
+    0
+   ],
+   "pic": "v_pic.png",
+   "ink": null,
+   "boxes": [
+    {
+     "rect": [
+      498,
+      498,
+      782,
+      554
+     ],
+     "colour": [
+      44,
+      48,
+      56
+     ],
+     "active": [
+      150,
+      60,
+      225
+     ],
+     "role": "mode"
+    },
+    {
+     "rect": [
+      448,
+      22,
+      832,
+      104
+     ],
+     "colour": [
+      12,
+      13,
+      16
+     ],
+     "role": "static"
+    },
+    {
+     "rect": [
+      330,
+      302,
+      494,
+      378
+     ],
+     "colour": [
+      12,
+      13,
+      16
+     ],
+     "role": "static"
+    },
+    {
+     "rect": [
+      786,
+      302,
+      950,
+      378
+     ],
+     "colour": [
+      12,
+      13,
+      16
+     ],
+     "role": "static"
+    },
+    {
+     "rect": [
+      330,
+      396,
+      494,
+      472
+     ],
+     "colour": [
+      12,
+      13,
+      16
+     ],
+     "role": "static"
+    },
+    {
+     "rect": [
+      786,
+      396,
+      950,
+      472
+     ],
+     "colour": [
+      12,
+      13,
+      16
+     ],
+     "role": "static"
+    },
+    {
+     "rect": [
+      932,
+      536,
+      1230,
+      592
+     ],
+     "colour": [
+      12,
+      13,
+      16
+     ],
+     "role": "static"
+    }
+   ],
+   "bars": [],
+   "values": [
+    {
+     "key": "spd",
+     "leaf": "@speed_str",
+     "x": 34,
+     "y": 94,
+     "cap": 56,
+     "align": "left",
+     "style": "OSD_24_bold",
+     "dark": false,
+     "colour": null
+    },
+    {
+     "key": "lap",
+     "leaf": "fp_lap",
+     "x": 1128,
+     "y": 98,
+     "cap": 56,
+     "align": "left",
+     "style": "OSD_24_bold",
+     "dark": false,
+     "colour": null
+    },
+    {
+     "key": "soc",
+     "leaf": "soc_n",
+     "x": 640,
+     "y": 188,
+     "cap": 62,
+     "align": "centre",
+     "style": "OSD_24_bold",
+     "dark": false,
+     "colour": null
+    },
+    {
+     "key": "last",
+     "leaf": "mc_last",
+     "x": 640,
+     "y": 262,
+     "cap": 40,
+     "align": "centre",
+     "style": "OSD_24_bold",
+     "dark": false,
+     "colour": null
+    },
+    {
+     "key": "bb",
+     "leaf": "mc_bb",
+     "x": 854,
+     "y": 236,
+     "cap": 78,
+     "align": "left",
+     "style": "OSD_24_bold",
+     "dark": false,
+     "colour": null
+    },
+    {
+     "key": "dl",
+     "leaf": "fp_delta",
+     "x": 140,
+     "y": 230,
+     "cap": 72,
+     "align": "left",
+     "style": "OSD_24_bold",
+     "dark": false,
+     "colour": null
+    },
+    {
+     "key": "gear",
+     "leaf": "gear",
+     "x": 642,
+     "y": 474,
+     "cap": 160,
+     "align": "centre",
+     "style": "OSD_80_bold",
+     "dark": false,
+     "colour": null
+    },
+    {
+     "key": "sgear",
+     "leaf": "sgear",
+     "x": 732,
+     "y": 366,
+     "cap": 42,
+     "align": "left",
+     "style": "OSD_24_bold",
+     "dark": false,
+     "colour": null
+    },
+    {
+     "key": "wfl",
+     "leaf": "w_fl",
+     "x": 412,
+     "y": 364,
+     "cap": 46,
+     "align": "centre",
+     "style": "OSD_24_bold",
+     "dark": false,
+     "colour": null,
+     "switch": "wfl",
+     "colours": {
+      "g": [
+       67,
+       202,
+       0
+      ],
+      "a": [
+       245,
+       175,
+       30
+      ],
+      "r": [
+       225,
+       40,
+       40
+      ],
+      "n": null
+     }
+    },
+    {
+     "key": "wfr",
+     "leaf": "w_fr",
+     "x": 868,
+     "y": 364,
+     "cap": 46,
+     "align": "centre",
+     "style": "OSD_24_bold",
+     "dark": false,
+     "colour": null,
+     "switch": "wfr",
+     "colours": {
+      "g": [
+       67,
+       202,
+       0
+      ],
+      "a": [
+       245,
+       175,
+       30
+      ],
+      "r": [
+       225,
+       40,
+       40
+      ],
+      "n": null
+     }
+    },
+    {
+     "key": "wrl",
+     "leaf": "w_rl",
+     "x": 412,
+     "y": 458,
+     "cap": 46,
+     "align": "centre",
+     "style": "OSD_24_bold",
+     "dark": false,
+     "colour": null,
+     "switch": "wrl",
+     "colours": {
+      "g": [
+       67,
+       202,
+       0
+      ],
+      "a": [
+       245,
+       175,
+       30
+      ],
+      "r": [
+       225,
+       40,
+       40
+      ],
+      "n": null
+     }
+    },
+    {
+     "key": "wrr",
+     "leaf": "w_rr",
+     "x": 868,
+     "y": 458,
+     "cap": 46,
+     "align": "centre",
+     "style": "OSD_24_bold",
+     "dark": false,
+     "colour": null,
+     "switch": "wrr",
+     "colours": {
+      "g": [
+       67,
+       202,
+       0
+      ],
+      "a": [
+       245,
+       175,
+       30
+      ],
+      "r": [
+       225,
+       40,
+       40
+      ],
+      "n": null
+     }
+    },
+    {
+     "key": "pw",
+     "leaf": "fp_pwl",
+     "x": 60,
+     "y": 584,
+     "cap": 38,
+     "align": "left",
+     "style": "OSD_24_bold",
+     "dark": false,
+     "colour": null
+    },
+    {
+     "key": "st2",
+     "leaf": "fp_stint",
+     "x": 60,
+     "y": 686,
+     "cap": 38,
+     "align": "left",
+     "style": "OSD_24_bold",
+     "dark": false,
+     "colour": null
+    },
+    {
+     "key": "wing",
+     "leaf": "fp_wing",
+     "x": 284,
+     "y": 686,
+     "cap": 38,
+     "align": "left",
+     "style": "OSD_24_bold",
+     "dark": false,
+     "colour": null
+    },
+    {
+     "key": "pst",
+     "leaf": "pst",
+     "x": 640,
+     "y": 686,
+     "cap": 38,
+     "align": "centre",
+     "style": "OSD_24_bold",
+     "dark": false,
+     "colour": null
+    },
+    {
+     "key": "rj",
+     "leaf": "rejoin",
+     "x": 946,
+     "y": 686,
+     "cap": 38,
+     "align": "left",
+     "style": "OSD_24_bold",
+     "dark": false,
+     "colour": null
+    },
+    {
+     "key": "tyn",
+     "leaf": "tyre",
+     "x": 946,
+     "y": 584,
+     "cap": 38,
+     "align": "left",
+     "style": "OSD_24_bold",
+     "dark": false,
+     "colour": null,
+     "switch": "ty",
+     "colours": {
+      "s": [
+       235,
+       55,
+       45
+      ],
+      "m": [
+       246,
+       216,
+       85
+      ],
+      "h": null,
+      "i": [
+       60,
+       190,
+       60
+      ],
+      "w": [
+       40,
+       110,
+       255
+      ],
+      "n": null
+     }
+    }
+   ],
+   "labels": [
+    {
+     "text": "STRAIGHT",
+     "x": 640,
+     "y": 541,
+     "cap": 30,
+     "align": "centre",
+     "colour": null
+    },
+    {
+     "text": "PIT WINDOW",
+     "x": 60,
+     "y": 528,
+     "cap": 20,
+     "align": "left",
+     "colour": [
+      255,
+      214,
+      214
+     ]
+    },
+    {
+     "text": "TYRE AGE",
+     "x": 60,
+     "y": 630,
+     "cap": 20,
+     "align": "left",
+     "colour": [
+      255,
+      214,
+      214
+     ]
+    },
+    {
+     "text": "REPAIR WING",
+     "x": 284,
+     "y": 630,
+     "cap": 20,
+     "align": "left",
+     "colour": [
+      255,
+      214,
+      214
+     ]
+    },
+    {
+     "text": "PIT STOP",
+     "x": 640,
+     "y": 630,
+     "cap": 20,
+     "align": "centre",
+     "colour": [
+      255,
+      214,
+      214
+     ]
+    },
+    {
+     "text": "NEXT TYRES",
+     "x": 946,
+     "y": 528,
+     "cap": 20,
+     "align": "left",
+     "colour": [
+      255,
+      214,
+      214
+     ]
+    },
+    {
+     "text": "PIT EXIT",
+     "x": 946,
+     "y": 630,
+     "cap": 20,
+     "align": "left",
+     "colour": [
+      255,
+      214,
+      214
+     ]
+    },
+    {
+     "text": "RED FLAG",
+     "x": 640,
+     "y": 86,
+     "cap": 42,
+     "align": "centre",
+     "colour": null
+    }
+   ]
+  }
+ }
+}

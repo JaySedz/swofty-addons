@@ -491,6 +491,7 @@ struct Reading {
     int gap_b_ms = -1;   // the car behind's gap to this one
     int sc = 0;          // 0 none, 1 safety car, 2 virtual safety car, 3 formation lap
     bool red_flag = false;
+    bool red_out = false; // 2.3.30: the red flag is out on the track (not the restart's grid, where red_flag stays on)
     bool sector_yellow = false; // the sector the car is in is under yellow (live state)
     // penalty seconds, unserved drive throughs / stop-gos, warnings, track limit warnings; the result status (2
     // running, 3 finished); pit stops; the visual tyre compound and its age; the chequered flag is out
@@ -545,6 +546,7 @@ Reading from_live()
         auto sc = swofty::live::safety_car(*s);
         r.sc = sc == swofty::live::SafetyCar::unknown ? 0 : int(sc);
         r.red_flag = s->red_flag != 0;
+        r.red_out = s->red_flag == 1; // 1 deployed, 2 suspended (from the strategy screen to the restart)
         // yellow_sectors: one bit per sector of the track under yellow; the car's sector from its live state
         if (has(*s, SWOFTY_LIVE_SHAVE_YELLOW) && has(*car, SWOFTY_LIVE_HAVE_SECTOR) && car->sector < 8)
             r.sector_yellow = (s->yellow_sectors >> car->sector) & 1;
@@ -1746,6 +1748,11 @@ bool scr_id(const char *id)
     int i = g_screen;
     return i < 0 || std::strcmp(kScreens[i].id, id) == 0;
 }
+bool scr_is(const char *id) // 2.3.25: only once the screen is known (scr_id is also true before that)
+{
+    int i = g_screen;
+    return i >= 0 && std::strcmp(kScreens[i].id, id) == 0;
+}
 
 // ------------------------------------------------------------------ tyre temperature colours (2.0.14)
 // The game's own compound data (f1_2026_compounds.vcmpd / f1compounds.vcmpd, plain XML, read from the player's
@@ -1907,6 +1914,13 @@ void tp_page(const Reading &r, int soc)
     if (combos.empty())
         for (const char *c : kTpCombos)
             combos.push_back({c, &leaf(std::string("tp_") + c)});
+    static bool sets_in = false;
+    if (!sets_in) { // 2.3.30: and the sets with a red flag page in them (tp_shared.hpp)
+        for (const char *c : kTpSets)
+            if (*c)
+                combos.push_back({c, &leaf(std::string("tp_") + c)});
+        sets_in = true;
+    }
     for (auto &cl : combos)
         put_flag_one(*cl.second, on && std::strchr(cl.first, st) != nullptr);
     auto sign = [](const std::string &v) {
@@ -1917,7 +1931,10 @@ void tp_page(const Reading &r, int soc)
     // 2.3.21: under a safety car / VSC the race's delta is the SC delta, whose signs mean the opposite of a lap delta's:
     // + above it (green), - too fast (red)
     const bool sc_signs = g_sc_delta && !g_quali;
-    const char dl = dv.empty() || dv == "--.--" ? 'n' : dv[0] == '-' ? (sc_signs ? 'r' : 'g') : dv[0] == '+' ? (sc_signs ? 'g' : 'r') : 'n';
+    char dl = dv.empty() || dv == "--.--" ? 'n' : dv[0] == '-' ? (sc_signs ? 'r' : 'g') : dv[0] == '+' ? (sc_signs ? 'g' : 'r') : 'n';
+    // 2.3.27: the Mercedes's safety car pages have the SC delta alone in that place: no red cell from a lap delta
+    if (g_fcy && scr_is("mercedes") && !(sc_signs && udp_tap::g.sc_ok))
+        dl = 'n';
     int last = -1;
     for (int i = 0; i < 3; i++)
         if (udp_tap::g.sector_ms[i] > 0)
@@ -1934,20 +1951,22 @@ void tp_page(const Reading &r, int soc)
     char bands[4];
     tyre_bands(bands);
     // 2.1.1: the per-page switches' leaves looked up once (2.0.0-2.1.0 built each name as text every frame)
-    static const char pgs[] = {'r', 'q', 's', 'd', 'e', 'p', 't'};
+    // 2.3.30: then the Mercedes's red flag pages: x race, y practice / qualifying, u car, v pit
+    static const char pgs[] = {'r', 'q', 's', 'd', 'e', 'p', 't', 'x', 'y', 'u', 'v'};
+    const int np = scr_is("mercedes") ? 11 : 7;
     struct PageLeaves {
         Leaf *sec[3][3], *ls[3], *fu[3], *dl[3], *md[2], *ty[6], *tb[4][9], *wb[4][5];
     };
-    static PageLeaves pl[7];
-    static bool pl_ready = false;
+    static PageLeaves pl[11];
+    static int pl_n = 0; // the pages whose leaves are looked up
     static const char gr[] = {'g', 'r', 'n'};
     static const char tys[] = {'s', 'm', 'h', 'i', 'w', 'n'};
     static const char *tw[] = {"tfl", "tfr", "trl", "trr"};
     static const char tbc[] = {'b', 'g', 'l', 'y', 'a', 'o', 'r', 'n', 'k'};
     static const char wbc[] = {'g', 'a', 'r', 'n', 'k'};
     static const char *wn[] = {"wfl", "wfr", "wrl", "wrr"};
-    if (!pl_ready) {
-        for (int k = 0; k < 7; k++) {
+    if (pl_n < np) {
+        for (int k = pl_n; k < np; k++) {
             PageLeaves &L = pl[k];
             const char pg = pgs[k];
             for (int i = 0; i < 3; i++)
@@ -1982,9 +2001,9 @@ void tp_page(const Reading &r, int soc)
                     L.wb[i][c] = &leaf(t);
                 }
         }
-        pl_ready = true;
+        pl_n = np;
     }
-    for (int k = 0; k < 7; k++) {
+    for (int k = 0; k < np; k++) {
         const char pg = pgs[k];
         const bool here = on && pg == st;
         PageLeaves &L = pl[k];
@@ -2019,7 +2038,7 @@ void tp_page(const Reading &r, int soc)
     { // 2.2.8: the switch copies shared across pages (tp_shared.hpp): on while one of their pages shows and that
       // page's own copy is asked on
         struct Sh {
-            Leaf *out, *src[7];
+            Leaf *out, *src[11];
             std::string pages;
         };
         static std::vector<Sh> sh;
@@ -2039,13 +2058,14 @@ void tp_page(const Reading &r, int soc)
                 Sh x{};
                 x.pages = e[0];
                 x.out = &leaf("tp" + e[0] + "_" + e[1] + "_" + e[2]);
-                for (int k = 0; k < 7; k++)
-                    x.src[k] = &leaf(std::string("tp") + pgs[k] + "_" + e[1] + "_" + e[2]);
+                for (int k = 0; k < 11; k++)
+                    if (k < 7 || x.pages.find(pgs[k]) != std::string::npos)
+                        x.src[k] = &leaf(std::string("tp") + pgs[k] + "_" + e[1] + "_" + e[2]);
                 sh.push_back(x);
             }
         }
         int ki = -1;
-        for (int k = 0; k < 7; k++)
+        for (int k = 0; k < 11; k++)
             if (pgs[k] == st)
                 ki = k;
         for (Sh &x : sh)
@@ -2228,6 +2248,29 @@ void fp_page(const Reading &r, int soc)
         if (r.gap_b_ms > 0) std::snprintf(t, sizeof t, "+%.2f", r.gap_b_ms / 1000.0);
         else std::snprintf(t, sizeof t, "-");
         put("fp_gap1", t);
+    }
+    // 2.3.25: the 2026 Mercedes's own formats (its onboard): the brake bias 59.0, the last lap 1:10.63, the gaps 14.4
+    // without a sign, bare numbers for the position and the differential
+    if (scr_is("mercedes")) {
+        const bool status = udp_tap::fresh(udp_tap::g.status_tick);
+        put("mc_bb", status && udp_tap::g.bbal >= 0 ? std::to_string(int(udp_tap::g.bbal)) + ".0" : std::string("-"));
+        put("mc_diff", udp_tap::fresh(udp_tap::g.setup_tick) && udp_tap::g.diff >= 0 ? std::to_string(int(udp_tap::g.diff))
+                                                                                     : std::string("-"));
+        put("mc_pos", r.pos > 0 ? std::to_string(r.pos) : std::string("-"));
+        const std::string &lt = leaf("fp_last").last; // 1:10.630, or -:--.--- before the first lap
+        put("mc_last", lt.size() > 6 ? lt.substr(0, lt.size() - 1) : std::string("-:--.--"));
+        const bool ahead = r.gap_ms > 0 && r.pos > 1, behind = r.gap_b_ms > 0;
+        // the wheel's text has no right alignment: two spaces are about a digit wide, so 6.4 ends under 14.4
+        auto gap = [&t](int ms) {
+            const double s = ms / 1000.0;
+            std::snprintf(t, sizeof t, s >= 99.95 ? "%.0f" : s < 9.95 ? "  %.1f" : "%.1f", s);
+            return std::string(t);
+        };
+        put("mc_ga", ahead ? gap(int(r.gap_ms)) : std::string("  -"));
+        put("mc_gb", behind ? gap(int(r.gap_b_ms)) : std::string("  -"));
+        const std::string &ca = leaf("code_a").last, &cb = leaf("code_b").last; // AHEAD / BEHIND when not known: too wide here
+        put("mc_ca", ahead && ca.size() <= 3 && !ca.empty() ? ca : std::string(" "));
+        put("mc_cb", behind && cb.size() <= 3 && !cb.empty() ? cb : std::string(" "));
     }
 }
 
@@ -3233,8 +3276,10 @@ void popups(const Reading &r, const std::string &mode, double dt)
     // chequered flag keep their screens.
     if (scr_grid() && (kind == 1 || kind == 2 || kind == 3 || kind == 5 || kind == 6 || kind == 8)) {
         full = false;
-        if (kind == 1)
-            row_if(bool(pop_red), "RED FLAG", 'r', 0.3);
+        if (kind == 1) {
+            if (!scr_is("mercedes")) // 2.3.30: its whole screen is red, with RED FLAG at the top
+                row_if(bool(pop_red), "RED FLAG", 'r', 0.3);
+        }
         else if (kind == 6)
             row_if(bool(pop_blue), "BLUE FLAG", 'f', 0.3);
         else if (kind == 8 && !scr_id("ferrari"))
@@ -3391,14 +3436,19 @@ void popups(const Reading &r, const std::string &mode, double dt)
         put("pop_title", g_pop_title);
         put("pop_value", g_pop_value);
     }
-    put_flag("pop_blue", on && g_pop_colour == 'b');
-    put_flag("pop_amber", on && g_pop_colour == 'a');
-    put_flag("pop_red", on && g_pop_colour == 'r');
-    put_flag("pop_dark", on && g_pop_colour == 'a');  // black text on amber
-    put_flag("pop_light", on && g_pop_colour != 'a'); // white on blue and red
+    // 2.3.25: the Mercedes shows a brake bias change as its number alone (screen.json popup_bbal), not title and value
+    const bool own_bb = on && g_pop_title == "BRAKE BIAS" && scr_is("mercedes");
+    if (own_bb) put("pop_bbal_v", g_pop_value);
+    put_flag("pop_bbal", own_bb);
+    const bool gen = on && !own_bb;
+    put_flag("pop_blue", gen && g_pop_colour == 'b');
+    put_flag("pop_amber", gen && g_pop_colour == 'a');
+    put_flag("pop_red", gen && g_pop_colour == 'r');
+    put_flag("pop_dark", gen && g_pop_colour == 'a');  // black text on amber
+    put_flag("pop_light", gen && g_pop_colour != 'a'); // white on blue and red
     // 2.0.1: a full-screen pop-up's sizes: the title big up to eight letters, the value up to six
     for (const char *tone : {"light", "dark"}) {
-        const bool tv = on && (tone[0] == 'l' ? g_pop_colour != 'a' : g_pop_colour == 'a');
+        const bool tv = gen && (tone[0] == 'l' ? g_pop_colour != 'a' : g_pop_colour == 'a');
         const bool tb = g_pop_title.size() <= 8, vb = g_pop_value.size() <= 6;
         put_flag((std::string("pop_") + tone + "_tb").c_str(), tv && tb);
         put_flag((std::string("pop_") + tone + "_ts").c_str(), tv && !tb);
@@ -4221,6 +4271,8 @@ void on_frame(double dt, void *)
     // under a SC drew the race layout for one tick before the SC one (the user's flicker)
     // 2.0.1: the car and pit pages have their own safety car / VSC layouts too ('e', 't')
     g_fps = !g_team ? 0 : g_page == 1 ? (g_fcy ? 'e' : 'd') : g_page == 2 ? (g_fcy ? 't' : 'p') : g_quali ? 'q' : g_fcy ? 's' : 'r';
+    if (g_fps && r.red_out && scr_is("mercedes")) // 2.3.30: its red pages while the red flag is out
+        g_fps = g_page == 1 ? 'u' : g_page == 2 ? 'v' : g_quali ? 'y' : 'x';
     g_fp = g_fps != 0;
     if (scr_classic()) put_flag("p0q", g_page == 0 && g_quali);  // 2.1.0: the classic screen's
     if (scr_classic()) put_flag("p0r", g_page == 0 && !g_quali);  // 2.1.0: the classic screen's

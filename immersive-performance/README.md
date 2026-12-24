@@ -1,6 +1,6 @@
 # Immersive Performance
 
-By Sedz. A Swofty addon for F1 25 (Steam and EA app, Swofty Launcher 1.10.41 or later). Version 1.0.35. Tested on the Steam copy; not tested on the EA app copy yet.
+By Sedz. A Swofty addon for F1 25 (Steam and EA app, Swofty Launcher 1.10.41 or later). Version 1.0.37. Tested on the Steam copy; not tested on the EA app copy yet.
 
 In the stock game the backmarkers stay backmarkers for your whole career and the top teams stay on top. With Immersive Performance every career season is different, and the order changes during a season too.
 
@@ -62,7 +62,7 @@ With **Sometimes** or **Every season**, Immersive Performance runs the regulatio
 - Each department in a change gets either a **full reset** (every upgrade back to zero) or a **partial reset** (half of each team's upgrades in that department taken back, the newest first, so the earlier ones and their order in the tree stay). Full resets are kept for the big milestones; the rest are partial.
 - From the season's halfway Team HQ visit, a popup announces which departments the change covers and whether each is a full or partial reset, and in the R&D menu those departments' names end in **FULL RESET** or **PARTIAL RESET** and their descriptions say what happens next season, until the season ends.
 - From the announcement the AI teams stop developing those departments: each team keeps what it has there until the reset, so nobody pours R&D into parts that are about to be lost.
-- At the start of the next season (a few seconds after it begins, or at the first Team HQ visit if that comes first), every team's upgrades in those departments are taken back (all of them, or half in a partial reset), yours included, and a popup says so.
+- At the start of the next season (a few seconds after it begins, or at the first Team HQ visit if that comes first; in a career you have just started or loaded, never before you reach Team HQ), every team's upgrades in those departments are taken back (all of them, or half in a partial reset), yours included, and a popup says so.
 - The AI teams then rebuild those departments along their curves (from zero, or from half after a partial reset), reaching their curve's level three quarters of the way through the season. You rebuild yours with your own R&D.
 
 ## Faulty upgrades
@@ -135,7 +135,7 @@ The 2025 cars keep their own rules; only the regulation-reset timeline applies t
 
 Every line in `swofty/loader.log` starts with `[immersive-performance]`:
 
-1. `loaded 1.0.35` and `Team HQ event on; career R&D library found`.
+1. `loaded 1.0.37` and `Team HQ event on; career R&D library found`.
 2. `career ... loaded`, then at Team HQ `N team rows read from the game database`.
 3. One line per team: `R&D williams: engine 0->12/31 aero 0->9/24 ... | +40 -0, 0 refused`. The numbers are upgrades before -> target / in the tree. In My Team the AI teams' facilities unlock only part of each tree, so the share is of the unlocked part: `aero 3->6/8(of 25)` means 8 of the 25 upgrades are unlocked.
 4. `R&D set for the season's start: N upgrade(s) moved across 11 teams` and the season table with each team's pace now. From the second season, a team's start shows `(last year 0.95, roll 0.16)`.
@@ -144,6 +144,7 @@ Every line in `swofty/loader.log` starts with `[immersive-performance]`:
 7. `regulations for season N: a change to the aerodynamics and chassis` (or `no change`), `regulation change announced for next season: ... (popup ok)` and `R&D marker: on the ... (full reset)` at the halfway visit, and `new regulations for season N: ... on every team, N upgrade(s) taken back` at the next season's start (each department marked `(full reset)` or `(partial reset)`). `regulation changes: the addon's, sometimes (rumour weekend 99 ...)` (98 = every season) shows the game's own changes are off; with Off it says `the game's own (setting Off)`.
 7. `R&D ferrari (yours): engine 2->7/17 ... (this season's start share, added once; ...)` at the season's first visit, then `R&D <your team> (yours): left to you` at each later visit.
 8. `last refusal:` says why the game refused an upgrade.
+9. `R&D: the career isn't ready yet (late answer, ...): trying again in 10 s`: the launcher couldn't change the R&D yet. Nothing is marked as done and the addon tries again until it goes through.
 
 ## Limits
 

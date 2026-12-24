@@ -4,7 +4,7 @@ Formerly Immersive Trophies. The addon id is still `sedz.immersive-trophies`.
 
 Gives each Grand Prix its own podium trophy, based on real life versions and original designs, instead of one of the
 game's generic ones. Immersive Podiums is a trophy engine: it adds trophies to the game as podium trophy types of their own
-and gives each one to its track. Every other track, Monaco included, keeps the game's trophy.
+and gives each one to its track. Every other track keeps the game's trophy.
 
 ## Trophies
 
@@ -18,6 +18,7 @@ and gives each one to its track. Every other track, Monaco included, keeps the g
 | Miami | Miami International Autodrome (`miami`) |
 | Emilia Romagna | Imola (`imola`, `imola24`) |
 | Canada | Montreal (`montreal`) |
+| Monaco | Circuit de Monaco (`monaco`) |
 | Madrid | Madring (`madrid`) |
 | Spain | Barcelona-Catalunya (`catalunya`) |
 | Britain | Silverstone (`silverstone`, `silverstone_reverse`, `silverstone_int`) |
@@ -37,6 +38,10 @@ and gives each one to its track. Every other track, Monaco included, keeps the g
 | Malaysia | Sepang (`sepang`, with the Sepang track mod) |
 | India | Buddh International Circuit (`delhi`, with the Delhi track mod) |
 | Vietnam | Hanoi (`hanoi26`, with the Hanoi track mod by pajko) |
+| Laguna Seca | WeatherTech Raceway Laguna Seca (`laguna_seca`, with the Laguna Seca track mod) |
+| Road America | Road America, Elkhart Lake (`roadame`, with the Road America track mod) |
+| South Korea | Korea International Circuit (`korea`, with the Korea track mod) |
+| Jerez | Circuito de Jerez (`jerez`, with the Jerez track mod) |
 | Singapore | Marina Bay (`singapore`) |
 | United States | Circuit of the Americas (`texas`) |
 | Mexico City | Autodromo Hermanos Rodriguez (`mexico`) |
@@ -63,6 +68,15 @@ lead engineer files (`erp\`), and a small plugin (`native\src\podium_team_member
 picks one when a podium starts. It uses three of the launcher's named bindings
 (`Game_CutSceneScript_SpawnLeadEngineer`, `Game_Scene_FindByName`, `Game_GridLeadEngineer_Initialise`), has no network
 access and starts no programs. Its lines in `swofty/loader.log` start with `[immersive-podiums]`.
+
+### Season addons
+
+The game picks the engineer's file by the name of the team's kit. SWOFTY 2008 to 2024 and F1 1990 give their teams kit
+names of their own that have no engineer file, so nobody came for the constructors' trophy and the champagne bottle moved
+on its own. `assets\season_engineers.json` registers the missing names on the files of the stock teams those teams are made
+from. The kit is the one the season addon gives the team's crew. A name whose addon isn't installed is never used, and
+the launcher skips a name the game already has. `tools\build_engineers.py` writes the list from the installed season
+addons. Other season addons work if their teams keep stock kit names or bring their own engineers.
 
 ## Trophy engine
 
@@ -100,12 +114,13 @@ stay.
      `trophy_<your track code>`. When two packs use one id, the first in load order keeps it.
    - `grip` is the stock trophy whose hand pose the winner takes it with (each trophy type has its own grip; the rest
      of the podium animation is the same for all). Pick the one closest to yours where the hand holds it, or `"none"`
-     for no hand pose (as Monaco's). Your trophy is scaled to that trophy's height unless you give `"height"` in
+     for no hand pose (as the game's own Monaco trophy). Your trophy is scaled to that trophy's height unless you give `"height"` in
      metres.
    - `offset` (optional), `[right, front]` in metres, moves the trophy sideways in the hand, seen from its front. Every
      grip closes on the model's centre line; Malaysia's twin towers use it so the winner holds one tower.
      `"offset_winner_only": true` leaves the other three trophies where they stand; it needs room for the model's
-     vertices twice (Australia, Austria).
+     vertices twice (Australia, Austria), unless the other three are a `second_source` trophy with
+     `"constructor": "podium"` (Jerez).
    - `donor` (optional) is the stock trophy whose model layout yours takes. Leave it out: the default,
      `trophy_closed_a`, holds the most vertices (see [Limits](#limits)).
    - `tracks` are the track codes it goes to automatically.
@@ -146,9 +161,12 @@ At build, the launcher helper (`bin\immersive-trophies.exe`, source in `helper\`
 
 1. reads this addon's pack (`pack\`) and the `immersive-trophies\` folder of every enabled addon;
 2. pairs each track in the profile with a trophy: one the track's own addon names for it, else one this addon names,
-   else none (the code for a player's own pick is there for a later Trophies page, which 1.0 doesn't have);
+   else none (the code for a player's own pick is there for a later Trophies page, which 1.0 doesn't have). The launcher
+   lists the tracks of the last build, so the helper also reads the op files (`track.add`) of the enabled addons: a
+   track addon you just turned on gets its trophy at the first Play;
 3. adds each paired trophy's resources to `cinematicspodium.erp` (its model and textures; game materials it reuses
-   are copied from the game's archives);
+   are copied from the game's archives), and Monaco's trophy to `cinematicspodiummonaco.erp` as well, the archive of
+   Monaco's podium;
 4. adds a scene and five winner's clips for each paired trophy, the clips copied from its grip trophy's, to the clean
    `podiums2019.scene` and sequences, and replaces them in all seven podium archives that carry the scene (and the two
    that carry the sequences), with TSMD size headers made from the edited files plus the stock headers' margin;
@@ -274,7 +292,7 @@ By default all four are the same model with the same textures.
 - **Constructors' trophy:** it is the winner's by default. `"constructor": "2nd"` (or `"3rd"`) gives it that place's
   trophy instead, for a Grand Prix with one gold trophy (Britain: the gold RAC trophy is the winner's alone).
   `"constructor": "podium"` gives it the `second_source` trophy with that model's maps without a `_2nd`/`_3rd`
-  suffix (Belgium: a gold podium trophy for the constructor, silver and bronze ones for 2nd and 3rd).
+  suffix (Belgium and Jerez: a gold podium trophy for the constructor, silver and bronze ones for 2nd and 3rd).
 - **Podium trophy size:** a `second_source` trophy is scaled as the winner's, unless `"second_height"` gives its
   own height in metres (Belgium: a 0.42 m winner's trophy, 0.347 m podium trophies).
 
@@ -294,7 +312,8 @@ By default all four are the same model with the same textures.
   can't read.
 - The surface map's red and green channels are inferred (occlusion and gloss), not confirmed.
 - One LOD (the podium trophies have one).
-- Trophies work at every podium but Monaco's, which has its own trophy and archive.
+- Monaco's podium has an archive of its own (`cinematicspodiummonaco.erp`), so the trophy paired with `monaco` is
+  added to that one as well.
 - Build packs with the game closed: while it runs, the game folder holds the launcher's modded podium archives, and
   `build_pack.py` stops (`trophy.stock_check`).
 - A pack is built against the stock podium archive of one game build. A game update that changes the donor trophy's
