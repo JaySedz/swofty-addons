@@ -1,5 +1,13 @@
 # Immersive Pitstops 1.1.8: what to test
 
+## 1.1.20
+
+Fix for a player's crashes 5 to 17 s after an AI car got the wrong tyres (1.1.19). Wrong tyres now only uses sets the
+game allows in the race. Turn on **AI wrong tyres every stop (testing)** and run a race weekend with practice and
+qualifying, long enough for every AI car to stop. No crash; the log shows `loaded 1.1.20`, `AI car N picked ..., the
+crew fit ...`, and now and then `no other usable ... set`, which is a stop that kept the right tyres. `the game's tyre
+set check isn't found` should not appear on Steam.
+
 ## 1.1.17
 
 The Terminal Damage garage push is off again (1.1.16 test: no push, odd physics from the torn-off wheel). A stuck nut

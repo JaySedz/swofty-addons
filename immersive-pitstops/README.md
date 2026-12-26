@@ -78,6 +78,7 @@ game's own retirement.
 
 **Wrong tyres.** Now and then the crew fit a different compound from the one you picked (**Wrong tyres chance**),
 always one for the current weather, and you're told once you leave the box. The AI teams get it too, with no alert.
+Only a set the game itself allows in the race is fitted; if there is none, the crew fit the right tyres.
 
 **Loose wheel.** Now and then a normal stop sends you out with a wheel that isn't on properly (**Loose wheel
 chance**): "LOOSE WHEEL - box this lap". Pit and you get a normal stop that fixes it. Cross the line on track
@@ -207,6 +208,8 @@ All teams from them if you pressed Play with 1.0.42, else from the defaults. Fer
   build except the tyre change (wrong tyres), which it searches for. Its code is protected, so the plugin follows jump
   stubs when it reads the retirement and crew call-out messages from the game's code, and logs when it does.
 - Every part checks before it acts and falls back to the stock game instead of writing anything it can't confirm:
+  - the game's tyre set check (`Car_Tyre_IsCompoundAllowed`) not found on the build: wrong tyres only use sets handed
+    out for the race or with no session tag;
   - the tyre change not found on the build: only wrong tyres stay off (logged at load). If one of the other game
     functions is missing, the launcher turns the whole plugin off and pit stops are the stock game's;
   - the box hold needs the launcher to report your car's garage, to confirm the pit lane record; without it the hold

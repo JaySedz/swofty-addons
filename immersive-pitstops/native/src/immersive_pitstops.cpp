@@ -1485,8 +1485,34 @@ bool group(uintptr_t alloc, int g, Group &out)
     return true;
 }
 
-// A usable set of group g: its record says group g and its own index, and it isn't damaged or handed back. A set
-// still new for the race (tag 0x0f or 0) is preferred. -1 none.
+// 1.1.20: the game's own "may this set be used in this session" (Car_Tyre_IsCompoundAllowed, a launcher binding that
+// only reads the set's record). The race strategy lists only the sets that pass it, and a car on a compound with none
+// (a practice or qualifying set was fitted) left it an empty list, the likely cause of a crash 5-17 s later
+// (F1_25.exe+0x36a1b40, 1.1.19, AI wrong tyres every stop). Not found on this build: only a set tagged for the race or
+// with no session tag (0x0f, 0), which the check accepts in every race session.
+using allowed_t = bool (*)(const void *);
+bool set_allowed(uintptr_t set, int32_t tag)
+{
+    static allowed_t check = nullptr; // game thread only
+    if (!check && swofty::api && swofty::api->resolve)
+        check = reinterpret_cast<allowed_t>(swofty::api->resolve("Car_Tyre_IsCompoundAllowed"));
+    if (!check) {
+        static bool told = false;
+        if (!told)
+            swofty::log("[immersive-pitstops] wrong tyres: the game's tyre set check isn't found on this build; only "
+                        "race sets are used");
+        told = true;
+        return tag == 0x0f || tag == 0;
+    }
+    __try {
+        return check(reinterpret_cast<const void *>(set));
+    } __except (EXCEPTION_EXECUTE_HANDLER) {
+        return false;
+    }
+}
+
+// A usable set of group g: its record says group g and its own index, it isn't damaged or handed back, and the game
+// allows it in this session. A set still new for the race (tag 0x0f or 0) is preferred. -1 none.
 int usable_set(const Group &gr, int g, int fitted_group, int fitted_index)
 {
     int pick = -1;
@@ -1498,6 +1524,8 @@ int usable_set(const Group &gr, int g, int fitted_group, int fitted_index)
             !swofty::mem::read(r + 9, flags) || grp != g || idx != k || (flags & 9))
             continue;
         if (g == fitted_group && int(k) == fitted_index) // 1.0.39: the set already on the car (20261126-094413)
+            continue;
+        if (!set_allowed(r, tag))
             continue;
         if (tag == 0x0f || tag == 0)
             return int(k);
